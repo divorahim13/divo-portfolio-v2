@@ -27,26 +27,54 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   const activeService = services[openIdx] ?? services[0];
   const previewProject = projectById(activeService.previewId);
 
-  // Real-time rasterized 'v' chevron preview matrix
+  // Real-time rasterized 'v' chevron preview matrix (cached image sampling + offscreen pause)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !previewProject) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const cols = 42;
+    const rows = 24;
+    let lumaGrid: Float32Array | null = null;
+    let raf = 0;
+    let disposed = false;
+    let isVisible = true;
+
     const img = new Image();
     img.src = previewProject.image;
 
-    const off = document.createElement('canvas');
-    const octx = off.getContext('2d');
-    let raf = 0;
-    let disposed = false;
+    const cacheImageLuma = () => {
+      if (disposed || !img.complete || img.naturalWidth <= 0) return;
+      const off = document.createElement('canvas');
+      off.width = cols;
+      off.height = rows;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+      octx.drawImage(img, 0, 0, cols, rows);
+      const data = octx.getImageData(0, 0, cols, rows).data;
+      const grid = new Float32Array(cols * rows);
+      for (let i = 0; i < cols * rows; i++) {
+        const idx = i * 4;
+        grid[i] = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+      }
+      lumaGrid = grid;
+    };
 
-    const render = (now: number) => {
-      if (disposed) return;
+    if (img.complete && img.naturalWidth > 0) {
+      cacheImageLuma();
+    } else {
+      img.onload = () => {
+        cacheImageLuma();
+        if (!disposed) drawFrame(performance.now());
+      };
+    }
+
+    const drawFrame = (now: number) => {
+      if (disposed || !isVisible) return;
       const w = canvas.clientWidth || 640;
       const h = canvas.clientHeight || 360;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (canvas.width !== Math.floor(w * dpr)) {
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
@@ -54,30 +82,17 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const cols = 42;
-      const rows = 24;
       const cw = w / cols;
       const ch = h / rows;
-
-      let pixels: Uint8ClampedArray | null = null;
-      if (img.complete && img.naturalWidth > 0 && octx) {
-        off.width = cols;
-        off.height = rows;
-        octx.drawImage(img, 0, 0, cols, rows);
-        pixels = octx.getImageData(0, 0, cols, rows).data;
-      }
-
       const waveT = motionEnabled ? now * 0.0025 : 0;
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const px = (c + 0.5) * cw;
           const py = (r + 0.5) * ch;
-
-          let luma = 0.25 + 0.2 * Math.sin(c * 0.25 + waveT) * Math.cos(r * 0.3);
-          if (pixels) {
-            const idx = (r * cols + c) * 4;
-            luma = (0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2]) / 255;
-          }
+          const luma = lumaGrid
+            ? lumaGrid[r * cols + c]
+            : 0.25 + 0.2 * Math.sin(c * 0.25 + waveT) * Math.cos(r * 0.3);
 
           let hoverBoost = 0;
           if (pointerRef.current.inside) {
@@ -104,16 +119,29 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         }
       }
 
-      if (motionEnabled) {
-        raf = requestAnimationFrame(render);
+      if (motionEnabled && isVisible) {
+        raf = requestAnimationFrame(drawFrame);
       }
     };
 
-    img.onload = () => render(performance.now());
-    raf = requestAnimationFrame(render);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const nextVis = entries[0]?.isIntersecting ?? true;
+        if (nextVis !== isVisible) {
+          isVisible = nextVis;
+          cancelAnimationFrame(raf);
+          if (isVisible) raf = requestAnimationFrame(drawFrame);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
+
+    raf = requestAnimationFrame(drawFrame);
 
     return () => {
       disposed = true;
+      observer.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [previewProject, motionEnabled]);

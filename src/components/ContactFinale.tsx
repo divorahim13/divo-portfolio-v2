@@ -20,9 +20,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const wordmarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -999, y: -999 });
+  const scheduleBgDrawRef = useRef<() => void>(() => {});
   const [copied, setCopied] = useState(false);
 
-  // Subtle ambient chevron grid across background with orange hover ripple
+  // Draw ambient chevron grid on mount, resize, and pointer move (zero idle 60fps burn)
   useEffect(() => {
     const canvas = bgCanvasRef.current;
     if (!canvas) return;
@@ -30,11 +31,12 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
     if (!ctx) return;
 
     let raf = 0;
-    const render = () => {
+    const draw = () => {
+      raf = 0;
       const w = canvas.clientWidth || window.innerWidth;
       const h = canvas.clientHeight || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== Math.floor(w * dpr)) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
       }
@@ -49,7 +51,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       for (let y = gapY; y < h; y += gapY) {
         for (let x = gapX; x < w; x += gapX) {
           const dist = Math.hypot(x - px, y - py);
-          const near = Math.max(0, 1 - dist / 140);
+          const near = motionEnabled ? Math.max(0, 1 - dist / 140) : 0;
           ctx.strokeStyle = near > 0.08 ? `rgba(251, 94, 40, ${0.12 + near * 0.65})` : 'rgba(242, 242, 239, 0.055)';
           ctx.lineWidth = near > 0.25 ? 1.5 : 1;
           const s = 3.2 + near * 1.4;
@@ -60,14 +62,21 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
           ctx.stroke();
         }
       }
-
-      if (motionEnabled) {
-        raf = requestAnimationFrame(render);
-      }
     };
 
-    raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
+    const scheduleDraw = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(draw);
+    };
+
+    scheduleBgDrawRef.current = scheduleDraw;
+    scheduleDraw();
+    window.addEventListener('resize', scheduleDraw);
+    return () => {
+      window.removeEventListener('resize', scheduleDraw);
+      if (raf) cancelAnimationFrame(raf);
+      scheduleBgDrawRef.current = () => {};
+    };
   }, [motionEnabled]);
 
   // Monumental chevron-rasterized display wordmark: "Divo Tarjono."
@@ -190,6 +199,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        scheduleBgDrawRef.current();
       }}
     >
       <canvas ref={bgCanvasRef} className="finale__bg-canvas" aria-hidden="true" />

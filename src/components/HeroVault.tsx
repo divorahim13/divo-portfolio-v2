@@ -101,7 +101,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -197,61 +197,79 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       }
     );
 
-    const populateFallbackCards = () => {
-      const geo = new THREE.BoxGeometry(1.5, 0.92, 0.05);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.4, metalness: 0.65 });
-      disposables.push(geo, mat);
-      buildCorridorLayout(geo, mat);
-    };
-
-    const buildCorridorLayout = (templateObj: THREE.Object3D | THREE.BufferGeometry, fallbackMat?: THREE.Material) => {
-      const createCard = () => {
-        if (templateObj instanceof THREE.BufferGeometry && fallbackMat) {
-          return new THREE.Mesh(templateObj, fallbackMat);
-        }
-        return (templateObj as THREE.Object3D).clone();
+    const collectCardMatrices = (): THREE.Matrix4[] => {
+      const matrices: THREE.Matrix4[] = [];
+      const dummy = new THREE.Object3D();
+      const pushCard = (x: number, y: number, z: number, rx = 0, ry = 0) => {
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(rx, ry, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        matrices.push(dummy.matrix.clone());
       };
 
       const zStep = 1.95;
       const bays = 19;
       for (let i = 0; i < bays; i++) {
         const z = 1.8 - i * zStep;
-        // Left wall vertical stack (3 rows)
         for (const y of [-1.85, -0.35, 1.15]) {
-          const cL = createCard();
-          cL.position.set(-4.35, y, z);
-          cL.rotation.y = Math.PI / 2;
-          vaultGroup.add(cL);
-
-          const cR = createCard();
-          cR.position.set(4.35, y, z);
-          cR.rotation.y = -Math.PI / 2;
-          vaultGroup.add(cR);
+          pushCard(-4.35, y, z, 0, Math.PI / 2);
+          pushCard(4.35, y, z, 0, -Math.PI / 2);
         }
-
-        // Top outer wing cards
         for (const x of [-3.0, -1.75, 1.75, 3.0]) {
-          const cTop = createCard();
-          cTop.position.set(x, 2.75, z);
-          cTop.rotation.x = Math.PI / 2.6;
-          vaultGroup.add(cTop);
+          pushCard(x, 2.75, z, Math.PI / 2.6, 0);
         }
-
-        // Bottom flank rows
         for (const x of [-3.2, 3.2]) {
-          const cBot = createCard();
-          cBot.position.set(x, -2.95, z);
-          cBot.rotation.x = -Math.PI / 3.2;
-          vaultGroup.add(cBot);
+          pushCard(x, -2.95, z, -Math.PI / 3.2, 0);
         }
       }
+      return matrices;
+    };
+
+    const cardMatrices = collectCardMatrices();
+
+    const populateFallbackCards = () => {
+      const geo = new THREE.BoxGeometry(1.5, 0.92, 0.05);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.4, metalness: 0.65 });
+      const inst = new THREE.InstancedMesh(geo, mat, cardMatrices.length);
+      cardMatrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
+      inst.instanceMatrix.needsUpdate = true;
+      vaultGroup.add(inst);
+      disposables.push(geo, mat, inst);
+    };
+
+    const buildInstancedCorridor = (sceneObj: THREE.Object3D) => {
+      sceneObj.updateMatrixWorld(true);
+      const childMeshes: THREE.Mesh[] = [];
+      sceneObj.traverse((node) => {
+        if ((node as THREE.Mesh).isMesh) {
+          childMeshes.push(node as THREE.Mesh);
+        }
+      });
+
+      if (childMeshes.length === 0) {
+        populateFallbackCards();
+        return;
+      }
+
+      const combined = new THREE.Matrix4();
+      childMeshes.forEach((srcMesh) => {
+        const inst = new THREE.InstancedMesh(srcMesh.geometry, srcMesh.material, cardMatrices.length);
+        cardMatrices.forEach((cardM, idx) => {
+          combined.copy(cardM).multiply(srcMesh.matrixWorld);
+          inst.setMatrixAt(idx, combined);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        vaultGroup.add(inst);
+        disposables.push(srcMesh.geometry, inst);
+      });
     };
 
     loader.load(
       './models/vault_card.glb',
       (gltf) => {
         if (disposed) return;
-        buildCorridorLayout(gltf.scene);
+        buildInstancedCorridor(gltf.scene);
       },
       undefined,
       () => {
@@ -273,9 +291,20 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     let raf = 0;
     let currentZ = 0;
     let prevTarget = 0;
+    let isVisible = true;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
 
     const animate = (now: number) => {
       raf = requestAnimationFrame(animate);
+      if (!isVisible) return;
+
       const t = now * 0.001;
 
       const targetZ = targetZRef.current;
@@ -309,6 +338,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
     return () => {
       disposed = true;
+      observer.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       disposables.forEach((d) => d.dispose());
