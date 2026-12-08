@@ -536,6 +536,14 @@ a {
 .hero {
   position: relative;
   width: 100%;
+  height: 460vh;
+  background: var(--bg);
+}
+
+.hero__pin {
+  position: sticky;
+  top: 0;
+  width: 100%;
   height: 100vh;
   min-height: 620px;
   overflow: hidden;
@@ -566,7 +574,7 @@ a {
 
 .hero__frame-wrap {
   position: relative;
-  width: min(50vw, 700px);
+  width: min(46vw, 660px);
   aspect-ratio: 16 / 9;
   border-radius: 16px;
   overflow: hidden;
@@ -577,7 +585,8 @@ a {
     0 0 70px rgba(251, 94, 40, 0.14);
   pointer-events: auto;
   transform-origin: top center;
-  transition: transform 0.55s var(--ease-out);
+  will-change: transform, opacity;
+  transition: box-shadow 0.45s var(--ease-out);
 }
 
 .hero__frame-wrap.is-switching {
@@ -728,21 +737,8 @@ a {
 }
 
 .hero__dot-btn.is-active .hero__dot-bar {
-  width: 38px;
-  background: rgba(251, 94, 40, 0.28);
-}
-
-.hero__dot-btn.is-active .hero__dot-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+  width: 34px;
   background: var(--accent);
-  transform-origin: left;
-  animation: dotFill 6.5s linear forwards;
-}
-
-.hero__dot-btn.is-active.is-paused .hero__dot-bar::after {
-  animation-play-state: paused;
 }
 
 @keyframes dotFill {

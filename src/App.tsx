@@ -95,8 +95,13 @@ export const App: React.FC = () => {
   // Track scroll position to clean up fixed header & floating contact CTA on inner sections
   useEffect(() => {
     const updateScrollState = () => {
-      const y = window.scrollY;
-      setPastHero(y > window.innerHeight * 0.52);
+      const topEl = document.getElementById('top');
+      if (topEl && viewMode === 'featured') {
+        const topRect = topEl.getBoundingClientRect();
+        setPastHero(topRect.bottom <= window.innerHeight * 0.65);
+      } else {
+        setPastHero(window.scrollY > window.innerHeight * 0.52);
+      }
       const contactEl = document.getElementById('contact');
       if (contactEl) {
         const rect = contactEl.getBoundingClientRect();

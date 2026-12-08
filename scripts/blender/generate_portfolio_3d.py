@@ -167,8 +167,8 @@ def add_studio_floor(mat, z=-0.02):
 
 def build_gantry_glb():
     clear_scene()
-    steel_dark = make_mat("GantrySteelDark", (0.04, 0.046, 0.058, 1.0), metallic=0.90, roughness=0.30)
-    steel_bright = make_mat("GantrySteelBright", (0.28, 0.31, 0.36, 1.0), metallic=0.96, roughness=0.22)
+    steel_dark = make_mat("GantrySteelDark", (0.06, 0.068, 0.082, 1.0), metallic=0.88, roughness=0.28)
+    steel_bright = make_mat("GantrySteelBright", (0.58, 0.60, 0.65, 1.0), metallic=0.92, roughness=0.22)
     rubber_blk = make_mat("RubberCable", (0.018, 0.020, 0.024, 1.0), metallic=0.05, roughness=0.72)
     led_orange = make_mat(
         "LedOrange", (0.98, 0.37, 0.16, 1.0), metallic=0.1, roughness=0.2,
@@ -213,17 +213,60 @@ def build_gantry_glb():
 
 def build_vault_card_glb():
     clear_scene()
-    rim_mat = make_mat("CardRim", (0.11, 0.13, 0.17, 1.0), metallic=0.88, roughness=0.26, coat=0.35)
-    face_mat = make_mat("CardArtFace", (0.85, 0.85, 0.85, 1.0), metallic=0.18, roughness=0.42, coat=0.25)
+    rim_mat = make_mat("CardRim", (0.22, 0.24, 0.29, 1.0), metallic=0.72, roughness=0.34, coat=0.35)
+    face_mat = make_mat("CardArtFace", (0.90, 0.90, 0.90, 1.0), metallic=0.14, roughness=0.40, coat=0.22)
 
-    # Upright rounded archival sleeve cartridge (1.36w x 1.88h x 0.055d in XZ -> stands upright in GLTF)
-    add_box("VaultCardRim", (0, 0, 0), (1.36, 0.055, 1.88), rim_mat, bevel=0.028)
+    # Thick landscape rounded archival tablet cartridge (2.46w x 1.56h x 0.095d; X=width, Y=depth, Z=height in Blender)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    rim = bpy.context.active_object
+    rim.name = "VaultCardRim"
+    rim.scale = (2.46, 0.095, 1.56)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
-    # Front UV-mapped artwork plane facing -Y in Blender (+Z in Three.js)
-    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.029, 0), rotation=(math.pi / 2, 0, 0))
+    # Round the 4 front-to-back outer corners (edges parallel to Y axis) for true tablet silhouette
+    bm = bmesh.new()
+    bm.from_mesh(rim.data)
+    corner_edges = [
+        e for e in bm.edges
+        if abs(e.verts[0].co.y - e.verts[1].co.y) > 0.04
+        and abs(e.verts[0].co.x - e.verts[1].co.x) < 0.01
+        and abs(e.verts[0].co.z - e.verts[1].co.z) < 0.01
+    ]
+    bmesh.ops.bevel(
+        bm,
+        geom=corner_edges,
+        offset=0.14,
+        offset_type="OFFSET",
+        segments=6,
+        profile=0.5,
+        affect="EDGES",
+        clamp_overlap=True,
+    )
+    # Subtle front/back edge chamfer so inner vertical edge catches corridor rim light cleanly
+    rim_edges = [
+        e for e in bm.edges
+        if abs(e.verts[0].co.y - e.verts[1].co.y) < 0.01
+    ]
+    bmesh.ops.bevel(
+        bm,
+        geom=rim_edges,
+        offset=0.014,
+        offset_type="OFFSET",
+        segments=2,
+        profile=0.5,
+        affect="EDGES",
+        clamp_overlap=True,
+    )
+    bm.to_mesh(rim.data)
+    bm.free()
+    bpy.ops.object.shade_smooth()
+    rim.data.materials.append(rim_mat)
+
+    # Front UV-mapped rounded-inset landscape artwork plane facing -Y in Blender (+Z in Three.js)
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.0485, 0), rotation=(math.pi / 2, 0, 0))
     face_front = bpy.context.active_object
     face_front.name = "VaultCardFace"
-    face_front.scale = (1.26, 1.78, 1.0)
+    face_front.scale = (2.34, 1.44, 1.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     face_front.data.materials.append(face_mat)
 
@@ -777,8 +820,9 @@ def render_fintech_saas():
 
 
 def main():
-    render_showreel_hero()
-    print("[Blender] Aurora showreel_hero.png updated cleanly.")
+    build_gantry_glb()
+    build_vault_card_glb()
+    print("[Blender] Exported upgraded gantry_rig.glb and landscape rounded vault_card.glb.")
 
 
 if __name__ == "__main__":
