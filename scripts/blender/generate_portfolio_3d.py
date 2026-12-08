@@ -529,12 +529,137 @@ def render_deutschplayer():
     bpy.ops.render.render(write_still=True)
 
 
+def render_edge_srs_dark():
+    clear_scene()
+    configure_cycles(res_x=960, res_y=540, samples=22)
+    floor_mat = make_mat("SrsFloor", (0.012, 0.015, 0.022, 1.0), metallic=0.45, roughness=0.30)
+    add_studio_floor(floor_mat)
+    slab_dark = make_mat("SrsSlab", (0.045, 0.056, 0.075, 1.0), metallic=0.78, roughness=0.22, coat=0.4)
+    glass_slab = make_mat("SrsGlass", (0.07, 0.11, 0.16, 1.0), metallic=0.1, roughness=0.10, transmission=0.75)
+    cyan_bus = make_mat("SrsCyan", (0.18, 0.90, 0.86, 1.0),
+                        emission_color=(0.18, 0.90, 0.86, 1.0), emission_strength=4.2)
+    orange_bus = make_mat("SrsOrange", (0.98, 0.37, 0.16, 1.0),
+                          emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8)
+
+    # 3 stacked relational D1 storage tiers connected by glowing index spines
+    for tier, z in enumerate((0.36, 0.92, 1.48)):
+        mat = glass_slab if tier == 1 else slab_dark
+        add_box(f"D1Tier_{tier}", (0, 0, z), (2.2 - tier * 0.18, 1.5 - tier * 0.12, 0.16), mat, bevel=0.025)
+    for px, py, m in ((-0.65, -0.38, cyan_bus), (0.65, -0.38, orange_bus), (-0.65, 0.38, orange_bus), (0.65, 0.38, cyan_bus)):
+        add_cyl(f"Spine_{px}_{py}", (px, py, 0.92), 0.032, 1.32, m, segs=20)
+    add_torus("EdgeIndexHalo", (0, 0, 0.92), 1.58, 0.016, orange_bus, rot=(math.radians(78), 0.14, 0), maj_seg=52, min_seg=14)
+
+    add_area_light("CoolKey", (3.6, -4.0, 4.0), (0, 0, 0.9), energy=260, size=3.4, color=(0.76, 0.92, 1.0))
+    add_area_light("OrangeRim", (-3.5, 3.2, 2.5), (0, 0, 0.9), energy=260, size=2.5, color=(0.98, 0.38, 0.16))
+    setup_camera_target((3.2, -4.1, 2.05), (0.0, 0.0, 0.88), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "edge_srs_dark.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_healthcare_emr():
+    clear_scene()
+    configure_cycles(res_x=960, res_y=540, samples=22)
+    floor_mat = make_mat("EmrFloor", (0.012, 0.015, 0.022, 1.0), metallic=0.35, roughness=0.34)
+    add_studio_floor(floor_mat)
+    chassis = make_mat("EmrBody", (0.055, 0.065, 0.084, 1.0), metallic=0.82, roughness=0.25, coat=0.3)
+    emr_glass = make_mat("EmrGlass", (0.03, 0.05, 0.07, 1.0), metallic=0.1, roughness=0.14)
+    mint_vital = make_mat("EmrMint", (0.14, 0.88, 0.58, 1.0),
+                          emission_color=(0.14, 0.88, 0.58, 1.0), emission_strength=4.2)
+    coral_accent = make_mat("EmrCoral", (0.98, 0.37, 0.16, 1.0),
+                            emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5)
+
+    # Dark clinic EMR console + sculpted cross emblem + vitals telemetry halo
+    add_box("EmrBase", (0, 0, 0.08), (1.7, 1.1, 0.16), chassis, bevel=0.025)
+    add_box("EmrScreenSlab", (0, -0.05, 1.06), (2.25, 0.09, 1.38), chassis, rot=(math.radians(-10), 0, 0), bevel=0.03)
+    add_box("EmrViewport", (0, -0.095, 1.06), (2.06, 0.015, 1.20), emr_glass, rot=(math.radians(-10), 0, 0))
+    # Minimalist cross & waveform pills on glass front
+    add_box("CrossV", (-0.58, -0.115, 1.14), (0.12, 0.02, 0.42), mint_vital, rot=(math.radians(-10), 0, 0), bevel=0.008)
+    add_box("CrossH", (-0.58, -0.115, 1.14), (0.42, 0.02, 0.12), mint_vital, rot=(math.radians(-10), 0, 0), bevel=0.008)
+    for k in range(5):
+        bh = 0.14 + (k % 3) * 0.14
+        add_box(f"RxRow_{k}", (0.28, -0.112, 1.32 - k * 0.14), (0.86 - k * 0.08, 0.018, 0.045),
+                coral_accent if k == 0 else mint_vital, rot=(math.radians(-10), 0, 0), bevel=0.005)
+    add_torus("VitalsHalo", (0, 0.14, 1.06), 1.48, 0.016, coral_accent, rot=(math.radians(74), 0.18, 0), maj_seg=52, min_seg=14)
+
+    add_area_light("CoolKey", (3.5, -4.2, 3.8), (0, 0, 1.0), energy=260, size=3.4, color=(0.78, 0.94, 0.95))
+    add_area_light("WarmRim", (-3.6, 3.0, 2.4), (0, 0, 1.0), energy=240, size=2.4, color=(0.98, 0.38, 0.16))
+    setup_camera_target((2.3, -4.4, 1.78), (0.0, 0.0, 0.98), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "healthcare_emr.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_ai_automation():
+    clear_scene()
+    configure_cycles(res_x=960, res_y=540, samples=22)
+    floor_mat = make_mat("AiFloor", (0.012, 0.015, 0.022, 1.0), metallic=0.45, roughness=0.28)
+    add_studio_floor(floor_mat)
+    node_dark = make_mat("AiNode", (0.05, 0.058, 0.078, 1.0), metallic=0.85, roughness=0.24, coat=0.35)
+    orange_edge = make_mat("AiOrange", (0.98, 0.37, 0.16, 1.0),
+                           emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8)
+    cyan_edge = make_mat("AiCyan", (0.20, 0.90, 0.92, 1.0),
+                         emission_color=(0.20, 0.90, 0.92, 1.0), emission_strength=3.8)
+
+    # Central AI agent core + 6 orbiting n8n/RAG hexagonal pillars + linking ring
+    add_cyl("AgentCore", (0, 0, 1.05), 0.42, 1.05, node_dark, segs=6)
+    add_torus("CoreOrbit", (0, 0, 1.05), 0.62, 0.018, orange_edge, rot=(math.radians(80), 0.22, 0), maj_seg=52, min_seg=14)
+    add_torus("OuterWorkflowRing", (0, 0, 0.72), 1.65, 0.014, cyan_edge, rot=(math.radians(88), 0, 0), maj_seg=64, min_seg=12)
+
+    for i in range(6):
+        ang = (i / 6.0) * math.pi * 2.0
+        px = math.cos(ang) * 1.65
+        py = math.sin(ang) * 1.65
+        h_node = 0.55 + (i % 2) * 0.28
+        add_cyl(f"WorkflowNode_{i}", (px, py, h_node * 0.5 + 0.18), 0.24, h_node, node_dark, segs=6)
+        add_cyl(f"WorkflowCap_{i}", (px, py, h_node + 0.20), 0.14, 0.03, orange_edge if i % 2 == 0 else cyan_edge, segs=6)
+
+    add_area_light("CoolTop", (3.6, -3.8, 4.2), (0, 0, 0.9), energy=260, size=3.5, color=(0.82, 0.90, 1.0))
+    add_area_light("OrangeBack", (-3.6, 3.2, 2.4), (0, 0, 0.9), energy=270, size=2.6, color=(0.98, 0.37, 0.16))
+    setup_camera_target((3.2, -4.1, 2.25), (0.0, 0.0, 0.85), lens=42.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "ai_automation.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_fintech_saas():
+    clear_scene()
+    configure_cycles(res_x=960, res_y=540, samples=22)
+    floor_mat = make_mat("FinFloor", (0.012, 0.015, 0.022, 1.0), metallic=0.5, roughness=0.26)
+    add_studio_floor(floor_mat)
+    obsidian = make_mat("FinObsidian", (0.04, 0.048, 0.064, 1.0), metallic=0.82, roughness=0.25, coat=0.4)
+    brass = make_mat("FinBrass", (0.84, 0.64, 0.28, 1.0), metallic=0.95, roughness=0.22)
+    orange_bar = make_mat("FinOrange", (0.98, 0.37, 0.16, 1.0),
+                          emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5)
+    mint_bar = make_mat("FinMint", (0.16, 0.86, 0.62, 1.0),
+                        emission_color=(0.16, 0.86, 0.62, 1.0), emission_strength=3.6)
+
+    # Stepped multi-tenant ledger cards & ascending revenue telemetry pillars
+    add_box("LedgerBack", (-0.55, 0.28, 0.98), (1.75, 0.08, 1.12), obsidian, rot=(0, 0, math.radians(14)), bevel=0.025)
+    add_box("LedgerFront", (0.28, -0.18, 0.92), (1.85, 0.09, 1.18), obsidian, rot=(0, 0, math.radians(-8)), bevel=0.025)
+    add_box("BrassChip", (-0.28, -0.24, 1.16), (0.32, 0.025, 0.22), brass, rot=(0, 0, math.radians(-8)), bevel=0.012)
+    add_box("StripeLine", (0.28, -0.24, 0.62), (1.35, 0.02, 0.045), orange_bar, rot=(0, 0, math.radians(-8)))
+
+    for k in range(5):
+        kx = 0.95 + k * 0.22
+        kh = 0.28 + k * 0.22
+        add_box(f"MetricCol_{k}", (kx, -0.45 + k * 0.12, kh * 0.5), (0.12, 0.12, kh),
+                orange_bar if k == 4 else mint_bar, bevel=0.012)
+
+    add_area_light("GoldKey", (3.8, -3.6, 4.0), (0, 0, 0.9), energy=260, size=3.4, color=(1.0, 0.88, 0.72))
+    add_area_light("OrangeRim", (-3.4, 3.0, 2.2), (0, 0, 0.9), energy=240, size=2.4, color=(0.98, 0.37, 0.16))
+    setup_camera_target((2.6, -4.4, 1.95), (0.1, 0.0, 0.88), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "fintech_saas.png")
+    bpy.ops.render.render(write_still=True)
+
+
 def main():
-    render_showreel_hero()
-    render_bg_remover()
-    render_cafe_pos()
-    render_deutschplayer()
-    print("[Blender] Upgraded 4 studio PNG renders generated successfully.")
+    render_edge_srs_dark()
+    render_healthcare_emr()
+    render_ai_automation()
+    render_fintech_saas()
+    print("[Blender] 4 dark-mode studio PNG renders generated successfully.")
 
 
 if __name__ == "__main__":

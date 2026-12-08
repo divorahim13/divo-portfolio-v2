@@ -221,6 +221,10 @@ export const App: React.FC = () => {
             setContactScope('');
             setContactOpen(true);
           }}
+          onOpenContactChannel={(channelScope) => {
+            setContactScope(channelScope);
+            setContactOpen(true);
+          }}
           onReplayIntro={handleReplayIntro}
           onToggleMotion={() => setMotionEnabled((m) => !m)}
         />

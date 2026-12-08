@@ -2,6 +2,11 @@ import type { Lang } from './i18n';
 
 export type ProjectStatus = 'Live' | 'Shipped' | 'Client' | 'Blueprint';
 
+export interface ProjectKpi {
+  value: string;
+  label: string;
+}
+
 export interface LocalizedTextBlock {
   title?: string;
   category?: string;
@@ -9,6 +14,10 @@ export interface LocalizedTextBlock {
   architecture?: string;
   highlights?: string[];
   telemetryTag?: string;
+  client?: string;
+  role?: string;
+  duration?: string;
+  kpis?: ProjectKpi[];
 }
 
 export interface ProjectItem {
@@ -18,7 +27,13 @@ export interface ProjectItem {
   status: ProjectStatus;
   year: string;
   image: string;
+  gallery?: string[];
   darkSafe?: boolean;
+  isDummy?: boolean;
+  client?: string;
+  role?: string;
+  duration?: string;
+  kpis?: ProjectKpi[];
   telemetryTag: string;
   summary: string;
   architecture: string;
@@ -83,10 +98,11 @@ export const PROFILE = {
   location: 'East Jakarta, Indonesia',
   timezone: 'UTC+7',
   education: 'Computer Science Undergraduate — BINUS Online Learning',
-  telegramUrl: '',
-  whatsappUrl: '',
-  linkedinUrl: '',
-  upworkUrl: '',
+  // Replaceable demo channel labels — swap URLs/handles cleanly before final deploy:
+  linkedinLabel: 'LinkedIn',
+  upworkLabel: 'Upwork',
+  telegramHandle: '@divotarjono (Demo)',
+  whatsappHandle: '+62 812-0000-0000 (Demo)',
 };
 
 export const GATE_DISCIPLINES = [
@@ -105,7 +121,7 @@ export const GATE_DISCIPLINES = [
 ];
 
 export const PROJECTS: ProjectItem[] = [
-  // ================= RIGHT ARC: LATEST FEATURED, LIVE, SHIPPED & CLIENT WORK =================
+  // ================= RIGHT ARC: 16 FEATURED, LIVE, SHIPPED & CLIENT WORK =================
   {
     id: 'showreel-2026',
     title: 'Showreel 2026',
@@ -113,7 +129,21 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/showreel_hero.png',
+    gallery: [
+      './renders/showreel_hero.png',
+      './renders/div_lang_live.png',
+      './renders/deutschpintar_live.png',
+      './renders/ronda_bareng.png',
+    ],
     darkSafe: true,
+    client: 'Portfolio Keynote Selection',
+    role: 'Lead Solo Architect & 3D Engineer',
+    duration: '2024 – 2026 Span',
+    kpis: [
+      { value: '314K req/s', label: 'HTTP Reactor Peak' },
+      { value: '16,240+', label: 'Live SaaS Flashcards' },
+      { value: '0.797s', label: 'CUDA GPU AI Matting' },
+    ],
     telemetryTag: 'SHOWREEL · RUST · CLOUDFLARE · CUDA · BLENDER 5.1',
     summary:
       'Unified showcase spanning native compiler engineering, production SaaS serving 50+ learners, RTX 5070 Ti local AI tools, multi-outlet F&B POS, and real-time 3D worlds.',
@@ -131,6 +161,9 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'Sistem, Full-Stack, AI & 3D',
+        client: 'Kurasi Karya Utama 2026',
+        role: 'Arsitek Tunggal & Engineer 3D',
+        duration: 'Rentang 2024 – 2026',
         summary:
           'Kurasi menyeluruh mulai dari compiler native, SaaS produksi untuk 50+ pelajar, aplikasi AI GPU RTX 5070 Ti lokal, kasir POS multi-cabang, hingga game 3D.',
         architecture:
@@ -138,6 +171,9 @@ export const PROJECTS: ProjectItem[] = [
       },
       de: {
         category: 'Systeme, Full-Stack, KI & 3D',
+        client: 'Portfolio-Gesamtschau',
+        role: 'Solo-Architekt & 3D-Entwickler',
+        duration: 'Zeitraum 2024 – 2026',
         summary:
           'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, Filial-Kassensysteme und 3D-Spiele.',
         architecture:
@@ -152,7 +188,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Live',
     year: '2026',
     image: './renders/div_lang_live.png',
+    gallery: ['./renders/div_lang_live.png', './renders/div_lang.png'],
     darkSafe: true,
+    client: 'Open-Source MIT Ecosystem',
+    role: 'Language & Compiler Author',
+    duration: '14 Rust Crates · Active',
+    kpis: [
+      { value: '314,357/s', label: 'HTTP Keep-Alive @128c' },
+      { value: '1,076 B', label: 'Live WASM32 SIMD128' },
+      { value: '129 / 129', label: 'Rust + div Test Pass' },
+    ],
     telemetryTag: 'DIV v1.1.0 · 314,357 REQ/S · 1,076 B WASM · 101/101 TESTS',
     summary:
       'MIT-licensed systems programming language featuring Value + Region + Affine (VRA) memory safety, deterministic RAII, Cranelift JIT + LLVM Clang 20 AVX2 backends, and live WASM32 docs portal.',
@@ -171,11 +216,15 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'Compiler & Runtime · MIT',
+        client: 'Proyek Open-Source MIT',
+        role: 'Pembuat Bahasa & Compiler',
         summary:
           'Bahasa pemrograman sistem berlisensi MIT dengan keamanan memori VRA (Value+Region+Affine), RAII deterministik, backend Cranelift + LLVM AVX2, dan portal dokumentasi WASM32.',
       },
       de: {
         category: 'Compiler & Laufzeit · MIT',
+        client: 'Open-Source-Ökosystem (MIT)',
+        role: 'Sprach- & Compiler-Autor',
         summary:
           'MIT-lizenzierte Systemprogrammiersprache mit VRA-Speichersicherheit, deterministischem RAII, Cranelift-JIT + LLVM-AVX2-Backends und Live-WASM32-Portal.',
       },
@@ -188,7 +237,20 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Live',
     year: '2025–2026',
     image: './renders/deutschpintar_live.png',
+    gallery: [
+      './renders/deutschpintar_live.png',
+      './renders/deutschpintar_cards.png',
+      './renders/edge_srs_dark.png',
+    ],
     darkSafe: true,
+    client: 'Production SaaS · B2C Indonesia',
+    role: 'Founder & Full-Stack Engineer',
+    duration: 'Production Live · 2025–2026',
+    kpis: [
+      { value: '16,240+', label: 'A1–B2 SM-2 Flashcards' },
+      { value: '36 Packs', label: 'Goethe CBT Simulations' },
+      { value: '936 Tracks', label: 'EBU-R128 Audio Drills' },
+    ],
     telemetryTag: 'DEUTSCHPINTAR.MY.ID · 16,240+ CARDS · 36 CBT · 936 AUDIO',
     summary:
       'Live German learning platform (A1–B2) serving 16,240+ SM-2 flashcards, 36 Goethe-Zertifikat CBT exam simulations, 936 EBU-R128 calibrated audio tracks, Artikel Rush, and Sociabuzz checkout.',
@@ -206,11 +268,15 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'SaaS Produksi · EdTech',
+        client: 'Produk SaaS Mandiri · Live',
+        role: 'Founder & Engineer Full-Stack',
         summary:
           'Platform belajar bahasa Jerman live (A1–B2) dengan 16.240+ flashcard SM-2, 36 paket simulasi CBT Goethe, 936 audio terkalibrasi EBU-R128, Artikel Rush, & checkout Sociabuzz.',
       },
       de: {
         category: 'Produktive SaaS · EdTech',
+        client: 'Eigenes SaaS-Produkt (Live)',
+        role: 'Gründer & Full-Stack-Entwickler',
         summary:
           'Produktive Deutsch-Lernplattform (A1–B2) mit 16.240+ Karteikarten, 36 Goethe-CBT-Prüfungssets, 936 EBU-R128-Audiodateien und vollautomatischer Lizenzvergabe.',
       },
@@ -223,7 +289,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/deutschplayer.png',
+    gallery: ['./renders/deutschplayer.png', './renders/deutschpintar_live.png'],
     darkSafe: true,
+    client: 'Local GPU Study Studio',
+    role: 'Python Qt & CUDA AI Developer',
+    duration: '6 Weeks · Shipped Desktop',
+    kpis: [
+      { value: '100% Local', label: 'CUDA Faster-Whisper ASR' },
+      { value: 'DE + ID', label: 'Dual Ollama / NLLB Subs' },
+      { value: '1-Click', label: 'Anki Audio & Frame Export' },
+    ],
     telemetryTag: 'PYSIDE6 + LIBMPV + FASTER-WHISPER CUDA · ANKI EXPORT',
     summary:
       'Offline AI language-immersion desktop video player pairing libmpv playback with GPU faster-whisper German ASR, local Ollama/NLLB-200 dual subtitles, click-word lemma lookup, and Anki card export.',
@@ -240,11 +315,13 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'Desktop Media AI · GPU',
+        client: 'Aplikasi Desktop Studi AI Lokal',
         summary:
           'Pemutar video pembelajaran Jerman offline dengan libmpv, transkripsi GPU faster-whisper, subtitle ganda DE+ID via Ollama/NLLB-200, kamus klik-kata, dan ekspor ke Anki.',
       },
       de: {
         category: 'Desktop KI-Player · GPU',
+        client: 'Lokale GPU-Lernumgebung',
         summary:
           'Offline-Sprachlernplayer mit libmpv, GPU faster-whisper Spracherkennung, lokalen Ollama/NLLB-200 Doppeluntertiteln, Klick-Lemma-Analyse und Anki-Export.',
       },
@@ -257,7 +334,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/bg_remover.png',
+    gallery: ['./renders/bg_remover.png', './renders/ai_automation.png'],
     darkSafe: true,
+    client: 'Offline Studio Tooling',
+    role: 'AI Systems & React Engineer',
+    duration: '4 Weeks · RTX 5070 Ti',
+    kpis: [
+      { value: '0.797s', label: 'Median 1024px Cutout' },
+      { value: '0 Cloud', label: '100% Private Local GPU' },
+      { value: '20x Batch', label: 'ZIP Export & Trimap' },
+    ],
     telemetryTag: 'BIREFNET + CUDA 13 · 0.797S MEDIAN @ 1024PX · 100% OFFLINE',
     summary:
       '100% offline Windows AI background-removal studio engineered for NVIDIA RTX 5070 Ti Blackwell using BiRefNet models, zero cloud uploads, and instant split-view masking.',
@@ -291,7 +377,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/lintas_live.png',
+    gallery: ['./renders/lintas_live.png', './renders/lintas_dl.png'],
     darkSafe: true,
+    client: 'Native Windows 11 Utility',
+    role: 'Rust / Tauri Systems Engineer',
+    duration: '5 Weeks · NSIS Installer',
+    kpis: [
+      { value: '21 / 21', label: 'Automated Suite Green' },
+      { value: '8 Streams', label: 'Parallel aria2c Mirrors' },
+      { value: 'SHA-256', label: 'Mandatory Integrity Check' },
+    ],
     telemetryTag: 'TAURI 2 + RUST + ARIA2C 1.37 · 21/21 TESTS · SHA-256',
     summary:
       'High-speed Windows 11 desktop download manager pairing parallel multi-mirror acceleration with deterministic SHA-256 verification and crash-safe SQLite recovery.',
@@ -324,7 +419,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/ronda_bareng.png',
+    gallery: ['./renders/ronda_bareng.png', './renders/showreel_hero.png'],
     darkSafe: true,
+    client: 'Indie 3D Vertical Slice',
+    role: 'Game Designer, Shader & Blender Artist',
+    duration: '8 Weeks · Playable Co-Op',
+    kpis: [
+      { value: '53 / 53', label: 'Headless Smoke Tests' },
+      { value: '22 GLB', label: 'Custom Blender 5.1 Assets' },
+      { value: '1–4P ENet', label: '3D Proximity Voice Chat' },
+    ],
     telemetryTag: 'GODOT 4.7.2 + BLENDER 5.1 · 22 GLB · 53/53 SMOKE PASS',
     summary:
       'Indonesian night-watch (siskamling) 1–4P co-op horror-comedy featuring mic-reactive Pocong AI, 2-flashlight Kuntilanak counters, Tuyul capture, Kafan rescue, and WebSocket streamer triggers.',
@@ -358,7 +462,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/torrent_live.png',
+    gallery: ['./renders/torrent_live.png', './renders/lintas_dl.png'],
     darkSafe: true,
+    client: 'Loopback P2P Desktop Tool',
+    role: 'Backend Networking & React Dev',
+    duration: '3 Weeks · Audit Hardened',
+    kpis: [
+      { value: '5 / 5', label: 'Security Audit Phases' },
+      { value: 'v2.1', label: 'libtorrent-rasterbar Core' },
+      { value: '<50 ms', label: 'SQLite Fast-Resume Boot' },
+    ],
     telemetryTag: 'LIBTORRENT 2.1 · FASTAPI + WS · 5/5 SECURITY AUDIT PASS',
     summary:
       'Loopback-hardened BitTorrent desktop/web engine powered by libtorrent-rasterbar v2.1, real-time WebSocket peer telemetry, SQLite fast-resume, and magnet/torrent ingestion.',
@@ -390,7 +503,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Client',
     year: '2026',
     image: './renders/mlbb_live.png',
+    gallery: ['./renders/mlbb_live.png', './renders/fintech_saas.png'],
     darkSafe: true,
+    client: 'Esports Boosting & VIP Community',
+    role: 'Product Engineer (UI + Cloud Sync)',
+    duration: '3 Weeks · Production Live',
+    kpis: [
+      { value: '3 : 2', label: 'Auto Revenue Split Engine' },
+      { value: '90+ Logs', label: 'Match Ledger Synced' },
+      { value: 'Vercel', label: 'Cloud Blob Persistence' },
+    ],
     telemetryTag: 'REACT 19 + VERCEL BLOB · LIVE PARTY QUEUE & 3:2 SPLIT',
     summary:
       'Real-time cloud-synced operations & accounting dashboard managing 5v5 gaming lobby queues, multi-account match quotas, automated 3:2 profit splits, and wallet ledgers.',
@@ -423,6 +545,11 @@ export const PROJECTS: ProjectItem[] = [
     year: '2026',
     image: './renders/div_lang.png',
     darkSafe: true,
+    kpis: [
+      { value: '25 KB', label: 'Native EXE Size' },
+      { value: '6.29 MB', label: 'Peak Resident RAM' },
+      { value: '307×', label: 'Prompt Cache Speedup' },
+    ],
     telemetryTag: '25 KB EXE · 6.29 MB RAM · 307X PROMPT CACHE SPEEDUP',
     summary:
       'Ultra-lightweight AI API Gateway built in DIV featuring persistent CRC32 WAL prompt caching, hard spend caps, and multi-provider fallback.',
@@ -454,6 +581,11 @@ export const PROJECTS: ProjectItem[] = [
     year: '2026',
     image: './renders/lintas_dl.png',
     darkSafe: true,
+    kpis: [
+      { value: '258,556/s', label: 'ShortGate RPS' },
+      { value: '3.0×', label: 'Faster Than Axum' },
+      { value: '0 Leaks', label: 'Arena Memory Model' },
+    ],
     telemetryTag: '258,556 REQ/S · 3X FASTER THAN RUST AXUM',
     summary:
       'Zero-dependency URL router & micro-gateway benchmarking DIV bare-metal WSAPoll reactor throughput against Rust Axum baselines.',
@@ -483,8 +615,21 @@ export const PROJECTS: ProjectItem[] = [
     category: 'BINUS CS Research',
     status: 'Shipped',
     year: '2026',
-    image: './renders/deutschpintar_arch.png',
-    darkSafe: false,
+    image: './renders/edge_srs_dark.png',
+    gallery: [
+      './renders/edge_srs_dark.png',
+      './renders/deutschpintar_live.png',
+      './renders/deutschpintar_arch.png',
+    ],
+    darkSafe: true,
+    client: 'BINUS University · CS Thesis',
+    role: 'Lead Researcher & System Author',
+    duration: 'DSR Production Audit · 51 Users',
+    kpis: [
+      { value: '2,718×', label: 'Quiz Query Speedup' },
+      { value: '99.993%', label: 'Write Payload Reduction' },
+      { value: '38 / 38', label: 'Security & Migration Tests' },
+    ],
     telemetryTag: '2,718X QUERY SPEEDUP · 99.993% PAYLOAD DROP · 38/38 TESTS',
     summary:
       'BINUS Computer Science thesis refactoring EdTech JSON blobs into normalized relational Cloudflare D1 tables and server-authoritative SRS scheduling.',
@@ -500,10 +645,12 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'Riset Skripsi CS BINUS',
+        client: 'BINUS University · Skripsi S1',
         summary: 'Skripsi Teknik Informatika BINUS yang menormalisasi JSON blob EdTech ke tabel relasional D1: mempercepat kueri 2.718,26x & menekan payload 99,993%.',
       },
       de: {
         category: 'BINUS Informatik-Thesis',
+        client: 'BINUS University · Bachelorarbeit',
         summary: 'Bachelorarbeit (DSR) zur Normalisierung produktiver EdTech-JSON-Blobs auf Cloudflare D1: 2.718,26x Abfragebeschleunigung und 99,993% weniger Payload.',
       },
     },
@@ -515,7 +662,16 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Client',
     year: '2025',
     image: './renders/cafe_pos.png',
+    gallery: ['./renders/cafe_pos.png', './renders/fintech_saas.png'],
     darkSafe: true,
+    client: 'Commercial F&B Group (10 Outlets)',
+    role: 'Full-Stack & Android Capacitor Dev',
+    duration: '12 Weeks · Live Across 10 Branches',
+    kpis: [
+      { value: '10 Outlets', label: 'Active Synced Branches' },
+      { value: '3-Tier RBAC', label: 'Owner · Manager · Cashier' },
+      { value: '<80 ms', label: 'Edge Worker Query p95' },
+    ],
     telemetryTag: '10 ACTIVE OUTLETS · CAPACITOR ANDROID + CLOUDFLARE D1',
     summary:
       'Cross-platform Android POS and owner analytics dashboard deployed across 10 active F&B outlets with granular RBAC.',
@@ -530,10 +686,12 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'F&B Multi-Cabang · Android',
+        client: 'Grup F&B Komersial (10 Outlet)',
         summary: 'Sistem kasir POS Android (Capacitor) & dashboard analitik owner untuk 10 cabang aktif dengan RBAC ketat di atas Cloudflare Workers & D1.',
       },
       de: {
         category: 'Filial-Kassensystem · Android',
+        client: 'Gastronomie-Gruppe (10 Filialen)',
         summary: 'Plattformübergreifende Android-POS-Kasse und Analyse-Plattform für 10 aktive Gastronomie-Filialen mit Cloudflare Workers & D1.',
       },
     },
@@ -545,6 +703,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2025',
     image: './renders/nusaforge.png',
+    gallery: ['./renders/nusaforge.png', './renders/ai_automation.png'],
     darkSafe: true,
     telemetryTag: 'PIDI DIGDAYA X SOLO ENTRY · MULTI-MODEL LLM PIPELINE',
     summary:
@@ -573,8 +732,13 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Interactive German Drills',
     status: 'Shipped',
     year: '2026',
-    image: './renders/kapitel11_live.png',
-    darkSafe: false,
+    image: './renders/deutschpintar_live.png',
+    gallery: [
+      './renders/deutschpintar_live.png',
+      './renders/kapitel11_live.png',
+      './renders/kapitel8_live.png',
+    ],
+    darkSafe: true,
     telemetryTag: 'KAPITEL 8 & 11 · NETZWERK NEU B1 · GRAMMAR & RECALL',
     summary:
       'Interactive Goethe-Zertifikat B1 preparation suites covering Kapitel 8 & Kapitel 11 grammar structures, recall reference tables, instant checking, and Wortschatz drills.',
@@ -603,7 +767,9 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Client',
     year: '2024–2025',
     image: './renders/client_web.png',
+    gallery: ['./renders/client_web.png', './renders/commerce_3d.png'],
     darkSafe: true,
+    client: '4 Hospitality & Grooming Brands',
     telemetryTag: '4 DELIVERED BRANDS · KATALOJI · KABITA · RELATIVES · CREW CUTS',
     summary:
       'Four delivered commercial brand portals—Kataloji Coffee, Kabita Coffee, Relatives Coffee, and Crew Cuts Barbershop—crafted with editorial typography and fast mobile conversion flows.',
@@ -617,16 +783,18 @@ export const PROJECTS: ProjectItem[] = [
     i18n: {
       id: {
         category: 'Website Brand Klien Komersial',
+        client: '4 Brand Kopi & Barbershop Lokal',
         summary: 'Empat situs komersial yang telah dirilis: Kataloji Coffee, Kabita Coffee, Relatives Coffee, dan Crew Cuts Barbershop dengan performa cepat & mobile-first.',
       },
       de: {
         category: 'Kommerzielle Kundenwebsites',
+        client: '4 Marken (Gastronomie & Studio)',
         summary: 'Vier umgesetzte Marken-Websites: Kataloji Coffee, Kabita Coffee, Relatives Coffee & Crew Cuts Barbershop mit modernem Editorial-Design.',
       },
     },
   },
 
-  // ================= LEFT ARC: READY-TO-BUILD UMKM & UPWORK BLUEPRINTS =================
+  // ================= LEFT ARC: 16 READY-TO-BUILD UMKM & UPWORK BLUEPRINTS =================
   {
     id: 'bp-commerce-3d',
     title: 'OmniCommerce 3D',
@@ -634,7 +802,9 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/commerce_3d.png',
+    gallery: ['./renders/commerce_3d.png', './renders/client_web.png'],
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'THREE.JS + BLENDER GLB · STRIPE & MIDTRANS',
     summary:
       'Interactive 3D product configurator & D2C storefront for custom furniture, packaging, or hardware with live material switching and export RFQ.',
@@ -664,6 +834,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/cafe_pos.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'TABLE QR SCAN · KITCHEN DISPLAY · QRIS SPLIT',
     summary:
       'Contactless table QR menu ordering synced live to a Kitchen Display System (KDS) and multi-branch POS cashier queue.',
@@ -691,8 +862,10 @@ export const PROJECTS: ProjectItem[] = [
     category: 'n8n + WhatsApp AI',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/nusaforge.png',
+    image: './renders/ai_automation.png',
+    gallery: ['./renders/ai_automation.png', './renders/nusaforge.png'],
     darkSafe: true,
+    isDummy: true,
     telemetryTag: '24/7 RAG CHATBOT · KANBAN PIPELINE · N8N FLOWS',
     summary:
       '24/7 AI customer agent grounded in business PDFs/catalogs that qualifies leads into a visual Kanban CRM with human handoff.',
@@ -720,8 +893,9 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Receipt & Invoice AI',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/bg_remover.png',
+    image: './renders/ai_automation.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'RECEIPT / PDF OCR -> EXCEL / LEDGER SYNC',
     summary:
       'Extract line items, tax, and totals from crumpled supplier receipts or PDF invoices into structured Excel/accounting ledgers in seconds.',
@@ -751,6 +925,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/client_web.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'REAL-TIME SLOTS · DP CHECKOUT · AUTO REMINDERS',
     summary:
       'Appointment scheduling engine for clinics, barbershops, courts, and consultants with automated reminders and deposit links.',
@@ -778,6 +953,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/commerce_3d.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'ROOM MAP · AUTO BILLING · ICAL SYNC',
     summary:
       'Property management system tracking occupancy maps, automated monthly rent/utility billing, maintenance tickets, and villa calendars.',
@@ -805,6 +981,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/lintas_dl.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'BARCODE FIFO · SUPPLIER PO · LIVE POD PHOTO',
     summary:
       'Warehouse inventory control with barcode scanning, FIFO expiry alerts, PDF surat jalan, and driver Proof-of-Delivery capture.',
@@ -832,6 +1009,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/cafe_pos.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'GEOFENCE CHECK-IN · SHIFT ROSTER · PDF PAYSLIP',
     summary:
       'Lightweight HR & shift management portal featuring GPS radius attendance, leave approvals, and deterministic monthly PDF payslips.',
@@ -857,8 +1035,9 @@ export const PROJECTS: ProjectItem[] = [
     category: 'B2B Billing Hub',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/client_web.png',
+    image: './renders/fintech_saas.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'QUOTE -> PDF INVOICE -> RECURRING CASHFLOW',
     summary:
       'Unified B2B client portal converting approved quotes into tax-ready PDF invoices, payment links, milestones, and cashflow charts.',
@@ -884,8 +1063,9 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Startup MVP Core',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/div_lang.png',
+    image: './renders/fintech_saas.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'ORG RBAC · USAGE METERS · WEBHOOKS · API KEYS',
     summary:
       'Production-grade B2B SaaS MVP architecture with team workspaces, role permissions, metered quotas, API keys, and admin analytics.',
@@ -911,8 +1091,10 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Healthcare Ops',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/deutschpintar_bench.png',
-    darkSafe: false,
+    image: './renders/healthcare_emr.png',
+    gallery: ['./renders/healthcare_emr.png', './renders/edge_srs_dark.png'],
+    darkSafe: true,
+    isDummy: true,
     telemetryTag: 'QUEUE · SOAP NOTES · RX -> PHARMACY STOCK',
     summary:
       'Streamlined outpatient clinic & dental EMR connecting patient queues, SOAP clinical notes, prescriptions, pharmacy inventory, and cashier.',
@@ -940,6 +1122,7 @@ export const PROJECTS: ProjectItem[] = [
     year: 'Suite',
     image: './renders/deutschpintar_live.png',
     darkSafe: true,
+    isDummy: true,
     telemetryTag: 'VIDEO MODULES · CERTIFICATES · QR CHECK-IN',
     summary:
       'Course & event portal combining gated video cohorts, automated PDF certificates, unique QR tickets, and anti-duplicate check-in.',
@@ -959,6 +1142,155 @@ export const PROJECTS: ProjectItem[] = [
       },
     },
   },
+  {
+    id: 'bp-export-b2b',
+    title: 'Export B2B Catalog',
+    category: 'Global Trade Portal',
+    status: 'Blueprint',
+    year: 'Suite',
+    image: './renders/fintech_saas.png',
+    gallery: ['./renders/fintech_saas.png', './renders/commerce_3d.png'],
+    darkSafe: true,
+    isDummy: true,
+    client: 'Demo Suite · Export Exporters',
+    role: 'Principal Web & SEO Architect',
+    duration: '2–3 Weeks Turnkey',
+    kpis: [
+      { value: '42+ Countries', label: 'Multi-Currency RFQ' },
+      { value: '3.2×', label: 'Projected Lead Lift' },
+      { value: '0.7s', label: 'Edge Global LCP' },
+    ],
+    telemetryTag: 'MULTILINGUAL RFQ · FOB/CIF CALC · MOQ CATALOG',
+    summary:
+      'High-converting B2B export showcase built for Indonesian manufacturers, furniture makers, and commodity exporters targeting EU, US, and GCC buyers.',
+    architecture:
+      'Next.js edge SSR catalog with dynamic MOQ/FOB container calculator, downloadable technical spec sheets, and direct WhatsApp + HubSpot RFQ routing.',
+    highlights: [
+      'Engineered to win global Upwork & direct exporter engagements outside local templates',
+    ],
+    stack: ['Next.js', 'TypeScript', 'Edge Caching', 'HubSpot API', 'Multi-Locale'],
+    arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Katalog Ekspor B2B Global',
+        summary: 'Portal ekspor B2B berkecepatan tinggi dengan kalkulator kontainer FOB/CIF, lembar spesifikasi PDF, dan routing prospek buyer Eropa/AS/Timur Tengah.',
+      },
+      de: {
+        category: 'B2B-Exportkatalog Global',
+        summary: 'Konversionsstarkes B2B-Exportportal mit FOB/CIF-Containerrechner, PDF-Datenblättern und direktem HubSpot-/Anfrage-Routing.',
+      },
+    },
+  },
+  {
+    id: 'bp-telemetry-cloud',
+    title: 'SaaS Telemetry Cloud',
+    category: 'Observability & Logs',
+    status: 'Blueprint',
+    year: 'Suite',
+    image: './renders/ai_automation.png',
+    gallery: ['./renders/ai_automation.png', './renders/edge_srs_dark.png'],
+    darkSafe: true,
+    isDummy: true,
+    client: 'Demo Suite · DevTools & Ops',
+    role: 'Systems & Telemetry Architect',
+    duration: '3–4 Weeks Turnkey',
+    kpis: [
+      { value: '99.98%', label: 'Edge Ingestion SLA' },
+      { value: '1.2M/m', label: 'Event Stream Capacity' },
+      { value: '<40 ms', label: 'Anomaly Alert Trigger' },
+    ],
+    telemetryTag: 'OTEL INGEST · TIMESERIES D1/PG · ANOMALY ALERTS',
+    summary:
+      'Low-overhead observability and API usage telemetry dashboard tracking p95 latency, error budgets, token burn, and automated webhook alerts.',
+    architecture:
+      'Streamed worker ingestion ring buffer writing time-window rollups with WebSocket live log tails and Slack/Discord incident hooks.',
+    highlights: ['Built for AI SaaS startups and DevOps teams needing Datadog simplicity without steep billing'],
+    stack: ['Cloudflare Workers', 'ClickHouse / PG', 'React 19', 'WebSocket'],
+    arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Cloud Telemetri & Observability',
+        summary: 'Dashboard observabilitas ringkas untuk memantau latensi API p95, konsumsi token AI, error rate, dan alert anomali instan.',
+      },
+      de: {
+        category: 'SaaS-Telemetrie & Monitoring',
+        summary: 'Schlanke Observability-Plattform für API-Latenz, KI-Token-Verbrauch, Error-Budgets und Echtzeit-Webhook-Alarme.',
+      },
+    },
+  },
+  {
+    id: 'bp-fintech-escrow',
+    title: 'Fintech Escrow API',
+    category: 'Payments & Ledger',
+    status: 'Blueprint',
+    year: 'Suite',
+    image: './renders/fintech_saas.png',
+    darkSafe: true,
+    isDummy: true,
+    client: 'Demo Suite · Marketplaces',
+    role: 'Ledger & Webhook Architect',
+    duration: '4 Weeks · Audited Core',
+    kpis: [
+      { value: '0 Drift', label: 'Double-Entry Ledger' },
+      { value: 'T+1', label: 'Automated Split Payout' },
+      { value: 'Idempotent', label: 'Signed Webhook Lock' },
+    ],
+    telemetryTag: 'DOUBLE-ENTRY SQL · MIDTRANS / STRIPE · SPLIT ESCROW',
+    summary:
+      'Double-entry marketplace escrow engine holding customer funds securely until service completion before executing split disbursements.',
+    architecture:
+      'Serializable PostgreSQL transaction ledger guarded by idempotency keys, HMAC webhook verification, and dispute freeze states.',
+    highlights: ['Powers service marketplaces, creative agencies, and digital goods platforms cleanly'],
+    stack: ['PostgreSQL', 'Node / Go', 'Stripe Connect', 'Midtrans IRIS', 'Audit Log'],
+    arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'API Escrow & Pembukuan Fintech',
+        summary: 'Mesin escrow marketplace dengan pembukuan double-entry anti-selisih, pencairan bagi hasil otomatis T+1, dan pengunci idempotensi.',
+      },
+      de: {
+        category: 'Fintech-Treuhand & Ledger-API',
+        summary: 'Doppik-gesicherte Treuhand-API für Marktplätze mit automatisierten Split-Auszahlungen und Idempotenzschutz.',
+      },
+    },
+  },
+  {
+    id: 'bp-arch-twin',
+    title: '3D Architectural Twin',
+    category: 'WebGL & Spatial UI',
+    status: 'Blueprint',
+    year: 'Suite',
+    image: './renders/commerce_3d.png',
+    gallery: ['./renders/commerce_3d.png', './renders/showreel_hero.png'],
+    darkSafe: true,
+    isDummy: true,
+    client: 'Demo Suite · Real Estate & Studio',
+    role: '3D WebGL & Blender Generalist',
+    duration: '3 Weeks · <8 MB Bundle',
+    kpis: [
+      { value: '60 FPS', label: 'Instanced WebGL Viewport' },
+      { value: '<8 MB', label: 'Draco Compressed GLB' },
+      { value: 'Real-Time', label: 'Floorplan & Sun Study' },
+    ],
+    telemetryTag: 'THREE.JS + BLENDER CYCLES BAKED · UNIT HOTSPOTS',
+    summary:
+      'Interactive 3D architectural visualization allowing villa or commercial property buyers to orbit units, inspect floorplans, and simulate sunlight hours.',
+    architecture:
+      'Lightmapped Blender GLB scenes compressed with Draco, paired with Three.js camera splines and unit availability reservation forms.',
+    highlights: ['Turns static property brochures into immersive WebGL sales rooms on desktop & mobile'],
+    stack: ['Three.js', 'Blender 5.1', 'Draco GLB', 'React', 'GLSL'],
+    arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Kembar Digital & Properti 3D WebGL',
+        summary: 'Visualisasi properti & villa 3D interaktif langsung di browser menggunakan aset Blender ringan (<8 MB) dan hotspot ketersediaan unit.',
+      },
+      de: {
+        category: '3D-Architektur-Zwilling (WebGL)',
+        summary: 'Interaktive 3D-Immobilienvisualisierung direkt im Browser mit komprimierten Blender-GLB-Szenen, Sonnenstand und Grundriss-Hotspots.',
+      },
+    },
+  },
 ];
 
 export const FEATURED_REELS = PROJECTS.filter((p) => p.featured);
@@ -972,7 +1304,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'Full-stack web & SaaS platforms',
     summary:
       'Production React, Next.js & TypeScript web apps backed by Cloudflare Workers, Hono, D1 or PostgreSQL—engineered with hardened auth, payment webhooks, and high web vitals.',
-    relatedIds: ['deutschpintar', 'nusaforge', 'bp-saas-starter', 'bp-client-invoice'],
+    relatedIds: ['deutschpintar', 'nusaforge', 'bp-saas-starter', 'bp-telemetry-cloud'],
     previewId: 'deutschpintar',
     i18n: {
       id: {
@@ -992,7 +1324,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'POS, retail & F&B operations',
     summary:
       'Custom Android Capacitor POS terminals, QR table self-ordering, live lobby queues, profit-split accounting, and real-time multi-branch owner dashboards.',
-    relatedIds: ['cafe-management', 'mlbb-vip-manager', 'bp-qr-order', 'bp-wms-fleet'],
+    relatedIds: ['cafe-management', 'mlbb-vip-manager', 'bp-qr-order', 'bp-export-b2b'],
     previewId: 'cafe-management',
     i18n: {
       id: {
@@ -1052,7 +1384,7 @@ export const SERVICES: ServiceItem[] = [
     title: 'Edge databases & API engineering',
     summary:
       'Normalized schema migrations, SuperMemo-2 scheduling engines, PBKDF2 security hardening, idempotent billing APIs, and thesis-proven thousand-fold SQLite speedups.',
-    relatedIds: ['thesis-edge-srs', 'div-shortgate', 'goethe-b1-trainers'],
+    relatedIds: ['thesis-edge-srs', 'div-shortgate', 'goethe-b1-trainers', 'bp-fintech-escrow'],
     previewId: 'thesis-edge-srs',
     i18n: {
       id: {
@@ -1072,7 +1404,7 @@ export const SERVICES: ServiceItem[] = [
     title: '3D web, Blender & interactive games',
     summary:
       'Procedural Blender 5.1 asset pipelines, real-time Three.js product configurators, custom GLSL shaders, and multiplayer Godot 4 experiences with proximity voice.',
-    relatedIds: ['ronda-bareng', 'bp-commerce-3d', 'showreel-2026'],
+    relatedIds: ['ronda-bareng', 'bp-commerce-3d', 'bp-arch-twin', 'showreel-2026'],
     previewId: 'ronda-bareng',
     isExternal: true,
     i18n: {
@@ -1251,18 +1583,60 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
   },
 ];
 
+function defaultCaseMeta(p: ProjectItem, lang: Lang): Required<Pick<ProjectItem, 'client' | 'role' | 'duration' | 'kpis'>> {
+  const isBp = p.status === 'Blueprint';
+  const clientByLang = {
+    en: isBp ? 'Turnkey Blueprint · SME & Upwork' : 'Independent / Commercial Build',
+    id: isBp ? 'Cetak Biru Siap Bangun · UMKM & Upwork' : 'Karya Mandiri / Komersial',
+    de: isBp ? 'Schlüsselfertiger Blueprint · KMU & Upwork' : 'Eigen- / Kundenprojekt',
+  }[lang];
+  const roleByLang = {
+    en: 'End-to-End Architecture & UI',
+    id: 'Arsitek Sistem & UI End-to-End',
+    de: 'End-to-End-Architektur & UI',
+  }[lang];
+  const durationByLang = {
+    en: isBp ? '2–4 Weeks Est. Turnkey' : p.year,
+    id: isBp ? 'Est. 2–4 Minggu Siap Rilis' : p.year,
+    de: isBp ? 'ca. 2–4 Wochen Umsetzung' : p.year,
+  }[lang];
+
+  const defaultKpis: ProjectKpi[] = isBp
+    ? [
+        { value: '< 1.0s', label: lang === 'id' ? 'Target Muat Edge' : lang === 'de' ? 'Ziel-Ladezeit' : 'Target Edge FCP' },
+        { value: '2–4 Wks', label: lang === 'id' ? 'Estimasi MVP' : lang === 'de' ? 'Umsetzungsdauer' : 'MVP Turnkey' },
+        { value: 'IDR / USD', label: lang === 'id' ? 'Siap Lokal & Global' : lang === 'de' ? 'Lokal & Global Bereit' : 'Dual Market Ready' },
+      ]
+    : [
+        { value: p.status, label: lang === 'id' ? 'Status Rilis' : lang === 'de' ? 'Release-Status' : 'Release Stage' },
+        { value: p.stack[0] || 'Full-Stack', label: lang === 'id' ? 'Core Teknologi' : lang === 'de' ? 'Haupt-Technologie' : 'Primary Core' },
+        { value: p.year, label: lang === 'id' ? 'Tahun Produksi' : lang === 'de' ? 'Zeitraum' : 'Shipped Year' },
+      ];
+
+  return {
+    client: p.client ?? clientByLang,
+    role: p.role ?? roleByLang,
+    duration: p.duration ?? durationByLang,
+    kpis: p.kpis ?? defaultKpis,
+  };
+}
+
 export function localizeProject(p: ProjectItem, lang: Lang): ProjectItem {
-  if (lang === 'en' || !p.i18n) return p;
-  const ov = p.i18n[lang];
-  if (!ov) return p;
+  const ov = lang !== 'en' && p.i18n ? p.i18n[lang] : undefined;
+  const fallback = defaultCaseMeta(p, lang);
   return {
     ...p,
-    title: ov.title ?? p.title,
-    category: ov.category ?? p.category,
-    summary: ov.summary ?? p.summary,
-    architecture: ov.architecture ?? p.architecture,
-    highlights: ov.highlights ?? p.highlights,
-    telemetryTag: ov.telemetryTag ?? p.telemetryTag,
+    title: ov?.title ?? p.title,
+    category: ov?.category ?? p.category,
+    summary: ov?.summary ?? p.summary,
+    architecture: ov?.architecture ?? p.architecture,
+    highlights: ov?.highlights ?? p.highlights,
+    telemetryTag: ov?.telemetryTag ?? p.telemetryTag,
+    client: ov?.client ?? fallback.client,
+    role: ov?.role ?? fallback.role,
+    duration: ov?.duration ?? fallback.duration,
+    kpis: ov?.kpis ?? fallback.kpis,
+    gallery: p.gallery && p.gallery.length > 0 ? p.gallery : [p.image],
   };
 }
 

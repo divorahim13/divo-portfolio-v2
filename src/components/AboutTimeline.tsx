@@ -190,18 +190,19 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
       ctx.lineTo(midX, h * 0.88);
       ctx.stroke();
 
-      // Year tick mark + label beside center line
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.48)';
+      // Year tick mark placed cleanly above the active card on its own side
+      const tickY = Math.max(24, h * 0.26 - 16);
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.55)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(midX - dir * 10, orbY - 56);
-      ctx.lineTo(midX, orbY - 56);
+      ctx.moveTo(midX, tickY);
+      ctx.lineTo(midX + dir * 10, tickY);
       ctx.stroke();
 
       ctx.font = '500 11px "Martian Mono", monospace';
-      ctx.fillStyle = 'rgba(242, 242, 239, 0.65)';
-      ctx.textAlign = alignRight ? 'right' : 'left';
-      ctx.fillText(chapters[activeIdx]?.year ?? '', midX - dir * 16, orbY - 52);
+      ctx.fillStyle = 'rgba(242, 242, 239, 0.72)';
+      ctx.textAlign = alignRight ? 'left' : 'right';
+      ctx.fillText(chapters[activeIdx]?.year ?? '', midX + dir * 16, tickY + 4);
 
       // Glowing orange orb at spine node
       const grad = ctx.createRadialGradient(orbX, orbY, 2, orbX, orbY, 20);
@@ -310,6 +311,7 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
                 role="tab"
                 aria-selected={idx === activeIdx}
                 aria-label={`${item.index} ${item.year} ${item.role}`}
+                title={`${item.index} · ${item.year} — ${item.role}`}
                 className={`op__chapter-dot${idx === activeIdx ? ' is-active' : ''}`}
                 onClick={() => jumpToChapter(idx)}
               />

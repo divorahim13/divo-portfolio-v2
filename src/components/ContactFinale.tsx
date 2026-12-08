@@ -6,6 +6,7 @@ interface ContactFinaleProps {
   t: I18nStrings;
   motionEnabled: boolean;
   onOpenContact: () => void;
+  onOpenContactChannel?: (channelScope: string) => void;
   onReplayIntro: () => void;
   onToggleMotion: () => void;
 }
@@ -14,6 +15,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   t,
   motionEnabled,
   onOpenContact,
+  onOpenContactChannel,
   onReplayIntro,
   onToggleMotion,
 }) => {
@@ -261,6 +263,11 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       <div className="finale__spacer" aria-label={PROFILE.fullName} />
 
       <div className="finale__content">
+        <div className="finale__avail">
+          <span className="finale__avail-dot" aria-hidden="true" />
+          <span>{t.availabilityBadge}</span>
+        </div>
+
         <p className="finale__bio">{t.contactBio}</p>
 
         <div className="finale__meta">
@@ -300,18 +307,37 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
           <a href={PROFILE.deutschPintarUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
             DeutschPintar
           </a>
+
+          <a href={PROFILE.divUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
+            DIV Lang
+          </a>
+
+          {[PROFILE.linkedinLabel, PROFILE.upworkLabel, `Telegram · ${PROFILE.telegramHandle}`, `WhatsApp · ${PROFILE.whatsappHandle}`].map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              className="finale__link finale__link--demo"
+              onClick={() => (onOpenContactChannel ? onOpenContactChannel(`Via ${ch}`) : onOpenContact())}
+              data-cursor="Open"
+            >
+              {ch.split(' · ')[0]}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="finale__bottom-bar">
-        <span>{t.footerMotto}</span>
-        <button type="button" className="finale__util-btn" onClick={onReplayIntro}>
-          <span>&#8634; {t.replayGate}</span>
-        </button>
-        <button type="button" className="finale__util-btn" onClick={onToggleMotion}>
-          <span style={{ color: 'var(--accent)' }}>&#9679;</span>
-          <span>{motionEnabled ? t.motionOn : t.motionOff}</span>
-        </button>
+      <div className="finale__bottom-wrap">
+        <div className="finale__bottom-bar">
+          <span>{t.footerMotto}</span>
+          <button type="button" className="finale__util-btn" onClick={onReplayIntro}>
+            <span>&#8634; {t.replayGate}</span>
+          </button>
+          <button type="button" className="finale__util-btn" onClick={onToggleMotion}>
+            <span style={{ color: 'var(--accent)' }}>&#9679;</span>
+            <span>{motionEnabled ? t.motionOn : t.motionOff}</span>
+          </button>
+        </div>
+        <div className="finale__demo-note">{t.footerDemoNote}</div>
       </div>
     </footer>
   );

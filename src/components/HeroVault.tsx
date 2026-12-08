@@ -46,8 +46,8 @@ function makeGlowSpriteTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
-    g.addColorStop(0, 'rgba(255, 118, 58, 0.82)');
-    g.addColorStop(0.24, 'rgba(251, 94, 40, 0.36)');
+    g.addColorStop(0, 'rgba(255, 118, 58, 0.85)');
+    g.addColorStop(0.24, 'rgba(251, 94, 40, 0.38)');
     g.addColorStop(0.65, 'rgba(251, 94, 40, 0.05)');
     g.addColorStop(1, 'rgba(9, 12, 18, 0)');
     ctx.fillStyle = g;
@@ -66,7 +66,9 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
   const targetZRef = useRef(0);
+  const swipeStartRef = useRef<number | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   const activeReel = reels[activeIndex] ?? reels[0];
 
@@ -76,6 +78,15 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const t = window.setTimeout(() => setSwitching(false), 300);
     return () => window.clearTimeout(t);
   }, [activeIndex]);
+
+  // Subtle auto-advance showreel timer (paused on hover or reduced motion)
+  useEffect(() => {
+    if (!motionEnabled || paused || reels.length <= 1) return;
+    const id = window.setInterval(() => {
+      onSelectIndex((activeIndex + 1) % reels.length);
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, [activeIndex, reels.length, motionEnabled, paused, onSelectIndex]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -108,7 +119,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x090c12);
-    scene.fog = new THREE.FogExp2(0x090c12, 0.056);
+    scene.fog = new THREE.FogExp2(0x090c12, 0.058);
 
     const camera = new THREE.PerspectiveCamera(
       45,
@@ -118,26 +129,26 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     );
     camera.position.set(0, 0.04, 5.2);
 
-    // Subtle gallery corridor lighting
+    // Gallery corridor lighting: cool slate wall rim + focused center warm horizon glow
     scene.add(new THREE.AmbientLight(0x161d29, 1.05));
 
     const overheadCool = new THREE.DirectionalLight(0xbcc9e2, 1.25);
     overheadCool.position.set(1.2, 6.0, 3.8);
     scene.add(overheadCool);
 
-    const backOrange = new THREE.PointLight(0xfb5e28, 26, 42, 1.35);
+    const backOrange = new THREE.PointLight(0xfb5e28, 18, 28, 1.5);
     backOrange.position.set(0, 0.3, -18.5);
     scene.add(backOrange);
 
-    const midOrange = new THREE.PointLight(0xe55222, 7, 16, 1.5);
+    const midOrange = new THREE.PointLight(0xe55222, 4.5, 16, 1.5);
     midOrange.position.set(0, 1.55, -3.2);
     scene.add(midOrange);
 
-    const sideRimL = new THREE.PointLight(0x3a4e70, 5.5, 22, 1.5);
+    const sideRimL = new THREE.PointLight(0x2a3b58, 4.5, 22, 1.5);
     sideRimL.position.set(-4.2, -0.4, -5);
     scene.add(sideRimL);
 
-    const sideRimR = new THREE.PointLight(0x3a2c2b, 3.2, 20, 1.5);
+    const sideRimR = new THREE.PointLight(0x2a3b58, 4.5, 22, 1.5);
     sideRimR.position.set(4.2, -0.4, -5);
     scene.add(sideRimR);
 
@@ -147,7 +158,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       new THREE.SpriteMaterial({
         map: glowTex,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       })
@@ -217,12 +228,10 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       const bays = 28;
       for (let i = 0; i < bays; i++) {
         const z = 1.4 - i * zStep;
-        // Dense narrow archive racks along left & right walls
         for (const y of [-1.52, -0.45, 0.62, 1.68]) {
           pushCard(-3.88, y, z, 0, Math.PI / 2, 0, 0.52, 0.86);
           pushCard(3.88, y, z, 0, -Math.PI / 2, 0, 0.52, 0.86);
         }
-        // Subtle overhead corridor ceiling fins (no bottom foreground corners)
         for (const x of [-2.45, -1.45, 1.45, 2.45]) {
           pushCard(x, 2.68, z, Math.PI / 2.45, 0, 0, 0.52, 0.86);
         }
@@ -234,7 +243,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
     const populateFallbackCards = () => {
       const geo = new THREE.BoxGeometry(1.45, 0.9, 0.05);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x0c1017, roughness: 0.36, metalness: 0.78 });
+      const mat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.28, metalness: 0.86 });
       const inst = new THREE.InstancedMesh(geo, mat, cardMatrices.length);
       cardMatrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
       inst.instanceMatrix.needsUpdate = true;
@@ -261,12 +270,10 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         if (srcMesh.name.includes('CornerPlay')) return;
         const srcMat = srcMesh.material as THREE.MeshStandardMaterial;
         const clonedMat = srcMat.clone();
-        if (clonedMat.color) {
-          clonedMat.color.multiplyScalar(0.24);
-        }
+        clonedMat.color.setHex(0x0b0f17);
         clonedMat.emissiveIntensity = 0;
-        clonedMat.metalness = 0.78;
-        clonedMat.roughness = 0.36;
+        clonedMat.metalness = 0.86;
+        clonedMat.roughness = 0.28;
 
         const inst = new THREE.InstancedMesh(srcMesh.geometry, clonedMat, cardMatrices.length);
         cardMatrices.forEach((cardM, idx) => {
@@ -337,7 +344,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       camera.position.y += (0.04 - my * 0.18 - camera.position.y) * 0.06;
       camera.lookAt(0, 0.02, -12);
 
-      backOrange.intensity = 24 + (motionEnabled ? Math.sin(t * 1.8) * 2.5 : 0);
+      backOrange.intensity = 17 + (motionEnabled ? Math.sin(t * 1.8) * 2.0 : 0);
 
       renderer?.render(scene, camera);
     };
@@ -372,6 +379,23 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           tabIndex={0}
           aria-label={`Open ${activeReel.title}`}
           data-cursor="Inspect"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onPointerDown={(e) => {
+            swipeStartRef.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            if (swipeStartRef.current !== null) {
+              const dx = e.clientX - swipeStartRef.current;
+              swipeStartRef.current = null;
+              if (Math.abs(dx) > 48) {
+                onSelectIndex(
+                  dx < 0 ? (activeIndex + 1) % reels.length : (activeIndex - 1 + reels.length) % reels.length
+                );
+                return;
+              }
+            }
+          }}
           onClick={() => onOpenProject(activeReel)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -380,7 +404,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             }
           }}
         >
-          <img className="hero__img" src={activeReel.image} alt={`${activeReel.title} showcase`} />
+          <img
+            key={activeReel.id}
+            className={`hero__img${motionEnabled ? ' is-live' : ''}`}
+            src={activeReel.image}
+            alt={`${activeReel.title} showcase`}
+          />
           <div className="hero__frame-vignette" />
 
           <div className="hero__telemetry">
@@ -409,7 +438,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             role="tab"
             aria-selected={idx === activeIndex}
             aria-label={item.title}
-            className={`hero__dot-btn${idx === activeIndex ? ' is-active' : ''}`}
+            className={`hero__dot-btn${idx === activeIndex ? ' is-active' : ''}${paused ? ' is-paused' : ''}`}
             onClick={() => onSelectIndex(idx)}
           >
             <span className="hero__dot-bar" />

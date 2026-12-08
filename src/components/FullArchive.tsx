@@ -120,7 +120,7 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
 
   const getItemAngle = (side: 'left' | 'right', idx: number, total: number) => {
     const frac = total > 1 ? idx / (total - 1) : 0.5;
-    const maxSin = side === 'right' ? 0.88 : 0.84;
+    const maxSin = 0.88;
     const u = -maxSin + frac * (maxSin * 2);
     return side === 'right' ? Math.asin(u) : Math.PI - Math.asin(u);
   };
@@ -134,8 +134,12 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
   return (
     <section id="top" className="archive" aria-label="Full archive">
       <div className="archive__ArcHeaders">
-        <div className="archive__group-label">{t.fullLeftTitle}</div>
-        <div className="archive__group-label">{t.fullRightTitle}</div>
+        <div className="archive__group-label">
+          {t.fullLeftTitle} ({leftItems.length})
+        </div>
+        <div className="archive__group-label">
+          {t.fullRightTitle} ({rightItems.length})
+        </div>
       </div>
 
       <div ref={stageRef} className="archive__stage">

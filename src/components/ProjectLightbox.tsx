@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem } from '../data/projects';
 
@@ -19,7 +19,12 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
   onSelectProject,
   onInquireProject,
 }) => {
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
   const idx = project ? items.findIndex((p) => p.id === project.id) : -1;
+
+  useEffect(() => {
+    setActiveImgIdx(0);
+  }, [project?.id]);
 
   useEffect(() => {
     if (!project) return;
@@ -44,6 +49,8 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
 
   const prevItem = items[(idx - 1 + items.length) % items.length];
   const nextItem = items[(idx + 1) % items.length];
+  const gallery = project.gallery && project.gallery.length > 0 ? project.gallery : [project.image];
+  const activeImg = gallery[activeImgIdx] ?? project.image;
 
   return (
     <div
@@ -61,11 +68,27 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
         </button>
 
         <div className="viewer__media">
-          <img src={project.image} alt={project.title} />
+          <img src={activeImg} alt={project.title} />
           <span className="viewer__status">
             {project.status} · {project.year}
           </span>
         </div>
+
+        {gallery.length > 1 && (
+          <div className="viewer__thumbs" role="group" aria-label={t.modalGalleryLabel}>
+            {gallery.map((src, gIdx) => (
+              <button
+                key={`${src}-${gIdx}`}
+                type="button"
+                className={`viewer__thumb${gIdx === activeImgIdx ? ' is-active' : ''}`}
+                onClick={() => setActiveImgIdx(gIdx)}
+                aria-label={`${project.title} preview ${gIdx + 1}`}
+              >
+                <img src={src} alt={`${project.title} frame ${gIdx + 1}`} />
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="viewer__head">
           <div className="viewer__title-meta">
@@ -78,25 +101,54 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
             </span>
           </div>
 
-          <div className="viewer__arrows">
-            <button
-              type="button"
-              className="viewer__arrow"
-              onClick={() => onSelectProject(prevItem)}
-              aria-label="Previous project"
-            >
-              &#8249;
-            </button>
-            <button
-              type="button"
-              className="viewer__arrow"
-              onClick={() => onSelectProject(nextItem)}
-              aria-label="Next project"
-            >
-              &#8250;
-            </button>
+          <div className="viewer__arrows-wrap">
+            <span className="viewer__key-hint">{t.modalKeyHint}</span>
+            <div className="viewer__arrows">
+              <button
+                type="button"
+                className="viewer__arrow"
+                onClick={() => onSelectProject(prevItem)}
+                aria-label="Previous project"
+              >
+                &#8249;
+              </button>
+              <button
+                type="button"
+                className="viewer__arrow"
+                onClick={() => onSelectProject(nextItem)}
+                aria-label="Next project"
+              >
+                &#8250;
+              </button>
+            </div>
           </div>
         </div>
+
+        <div className="viewer__meta-strip">
+          <div>
+            <span>{t.modalClientLabel}</span>
+            <strong>{project.client}</strong>
+          </div>
+          <div>
+            <span>{t.modalRoleLabel}</span>
+            <strong>{project.role}</strong>
+          </div>
+          <div>
+            <span>{t.modalDurationLabel}</span>
+            <strong>{project.duration}</strong>
+          </div>
+        </div>
+
+        {project.kpis && project.kpis.length > 0 && (
+          <div className="viewer__kpis" aria-label={t.modalMetricsTitle}>
+            {project.kpis.map((kpi) => (
+              <div key={kpi.label} className="viewer__kpi">
+                <strong>{kpi.value}</strong>
+                <span>{kpi.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="viewer__grid">
           <div className="viewer__box">
