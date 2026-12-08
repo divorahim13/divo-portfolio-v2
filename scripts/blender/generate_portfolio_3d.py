@@ -1,0 +1,504 @@
+import math
+import os
+import sys
+import bpy
+import bmesh
+from mathutils import Vector, Euler
+
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+MODELS_DIR = os.path.join(BASE_DIR, "public", "models")
+RENDERS_DIR = os.path.join(BASE_DIR, "public", "renders")
+os.makedirs(MODELS_DIR, exist_ok=True)
+os.makedirs(RENDERS_DIR, exist_ok=True)
+
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablock in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras):
+        for item in list(datablock):
+            if item.users == 0:
+                datablock.remove(item)
+
+
+def make_mat(name, base_color=(0.12, 0.14, 0.18, 1.0), metallic=0.2, roughness=0.45,
+             emission_color=None, emission_strength=0.0, coat=0.0, transmission=0.0):
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf is None:
+        return mat
+    bsdf.inputs["Base Color"].default_value = base_color
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = coat
+    if "Transmission Weight" in bsdf.inputs and transmission > 0.0:
+        bsdf.inputs["Transmission Weight"].default_value = transmission
+    if emission_color is not None and emission_strength > 0.0:
+        if "Emission Color" in bsdf.inputs:
+            bsdf.inputs["Emission Color"].default_value = emission_color
+        if "Emission Strength" in bsdf.inputs:
+            bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
+def add_box(name, loc, size, mat, rot=(0, 0, 0), bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel > 0.0:
+        mod = obj.modifiers.new(name="Bevel", type="BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    obj.data.materials.append(mat)
+    return obj
+
+
+def add_cyl(name, loc, radius, depth, mat, rot=(0, 0, 0), segs=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=segs, radius=radius, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.data.materials.append(mat)
+    return obj
+
+
+def add_torus(name, loc, major_r, minor_r, mat, rot=(0, 0, 0), maj_seg=36, min_seg=12):
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=major_r, minor_radius=minor_r,
+        major_segments=maj_seg, minor_segments=min_seg,
+        location=loc, rotation=rot
+    )
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.data.materials.append(mat)
+    return obj
+
+
+def configure_cycles(res_x=960, res_y=540, samples=22):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.max_bounces = 6
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 3
+    scene.cycles.transmission_bounces = 4
+    try:
+        scene.cycles.use_denoising = True
+    except Exception:
+        pass
+
+    configured_gpu = False
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for dev_type in ("OPTIX", "CUDA"):
+            try:
+                prefs.compute_device_type = dev_type
+                prefs.get_devices()
+                gpus = [d for d in prefs.devices if d.type != "CPU"]
+                if gpus:
+                    for d in prefs.devices:
+                        d.use = True
+                    scene.cycles.device = "GPU"
+                    configured_gpu = True
+                    print(f"[Blender] Cycles using GPU ({dev_type})")
+                    break
+            except Exception:
+                continue
+    except Exception:
+        pass
+    if not configured_gpu:
+        scene.cycles.device = "CPU"
+        print("[Blender] Cycles using CPU fallback")
+
+    scene.render.resolution_x = res_x
+    scene.render.resolution_y = res_y
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("StudioWorld")
+    scene.world.use_nodes = True
+    bg = scene.world.node_tree.nodes.get("Background")
+    if bg:
+        bg.inputs["Color"].default_value = (0.008, 0.011, 0.018, 1.0)
+        bg.inputs["Strength"].default_value = 0.25
+
+
+def setup_camera_target(cam_loc, target_loc, lens=42.0):
+    bpy.ops.object.camera_add(location=cam_loc)
+    cam = bpy.context.active_object
+    cam.data.lens = lens
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_distance = (Vector(target_loc) - Vector(cam_loc)).length
+    cam.data.dof.aperture_fstop = 4.0
+    direction = Vector(target_loc) - Vector(cam_loc)
+    rot_quat = direction.to_track_quat("-Z", "Y")
+    cam.rotation_euler = rot_quat.to_euler()
+    bpy.context.scene.camera = cam
+    return cam
+
+
+def add_area_light(name, loc, target_loc, energy, size, color=(1.0, 1.0, 1.0)):
+    bpy.ops.object.light_add(type="AREA", location=loc)
+    lobj = bpy.context.active_object
+    lobj.name = name
+    lobj.data.energy = energy
+    lobj.data.size = size
+    lobj.data.color = color
+    direction = Vector(target_loc) - Vector(loc)
+    lobj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    return lobj
+
+
+def add_studio_floor(mat, z=-0.02):
+    bpy.ops.mesh.primitive_plane_add(size=36.0, location=(0, 0, z))
+    floor = bpy.context.active_object
+    floor.name = "StudioFloor"
+    floor.data.materials.append(mat)
+    return floor
+
+
+def build_gantry_glb():
+    clear_scene()
+    steel_dark = make_mat("GantrySteelDark", (0.045, 0.05, 0.062, 1.0), metallic=0.88, roughness=0.34)
+    steel_mid = make_mat("GantrySteelMid", (0.14, 0.16, 0.19, 1.0), metallic=0.92, roughness=0.28)
+    rubber_blk = make_mat("RubberCable", (0.02, 0.022, 0.026, 1.0), metallic=0.05, roughness=0.78)
+    led_orange = make_mat(
+        "LedOrange", (0.98, 0.37, 0.16, 1.0), metallic=0.1, roughness=0.2,
+        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5
+    )
+
+    # Bottom clamp saddle sits right at origin (0,0,0) -> top of hero screen
+    add_box("ClampJawBase", (0, 0, 0.04), (0.72, 0.14, 0.08), steel_dark, bevel=0.012)
+    add_box("ClampFrontLip", (0, -0.055, -0.02), (0.68, 0.03, 0.09), steel_mid, bevel=0.006)
+    add_box("ClampBackLip", (0, 0.055, -0.02), (0.68, 0.03, 0.09), steel_mid, bevel=0.006)
+    add_box("ClampLedStrip", (0, -0.072, 0.045), (0.34, 0.012, 0.018), led_orange)
+
+    # Gimbal collar & twin knuckle bolts
+    add_cyl("GimbalDrum", (0, 0, 0.18), 0.11, 0.24, steel_mid, rot=(0, math.pi / 2, 0))
+    add_box("GimbalYoke", (0, 0, 0.30), (0.28, 0.16, 0.20), steel_dark, bevel=0.012)
+
+    # Vertical telescoping mast + side struts
+    add_cyl("MainMastLower", (0, 0, 0.92), 0.068, 1.12, steel_mid)
+    add_cyl("MainMastUpper", (0, 0, 1.85), 0.095, 1.08, steel_dark)
+    add_cyl("MastCollar", (0, 0, 1.36), 0.125, 0.10, steel_mid)
+    add_cyl("SidePistonL", (-0.15, 0, 1.18), 0.026, 1.65, steel_mid)
+    add_cyl("SidePistonR", (0.15, 0, 1.18), 0.026, 1.65, steel_mid)
+
+    # Coiled umbilical cable along mast
+    for i in range(9):
+        z_ring = 0.44 + i * 0.16
+        add_torus(f"Coil_{i}", (0.105, -0.02, z_ring), 0.055, 0.013, rubber_blk,
+                  rot=(math.radians(14), math.radians(10), 0))
+
+    # Overhead gantry carriage & dual longitudinal ceiling rails (Y in Blender -> Z in GLTF)
+    add_box("CarriageBlock", (0, 0, 2.48), (0.86, 0.62, 0.22), steel_dark, bevel=0.02)
+    add_box("CarriageOrangeAccent", (0, -0.31, 2.48), (0.42, 0.02, 0.04), led_orange)
+    add_box("RailLeft", (-0.52, 0, 2.66), (0.12, 22.0, 0.16), steel_dark, bevel=0.012)
+    add_box("RailRight", (0.52, 0, 2.66), (0.12, 22.0, 0.16), steel_dark, bevel=0.012)
+
+    for y in range(-9, 10, 3):
+        add_box(f"CrossTie_{y}", (0, float(y), 2.75), (1.28, 0.14, 0.10), steel_mid, bevel=0.008)
+
+    out_path = os.path.join(MODELS_DIR, "gantry_rig.glb")
+    bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)
+    print(f"[Blender] Exported {out_path}")
+
+
+def build_vault_card_glb():
+    clear_scene()
+    body_mat = make_mat("CardSlate", (0.045, 0.054, 0.072, 1.0), metallic=0.65, roughness=0.38, coat=0.35)
+    trim_mat = make_mat("CardTrim", (0.12, 0.14, 0.18, 1.0), metallic=0.85, roughness=0.25)
+    ring_mat = make_mat(
+        "CardPlayRing", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.3,
+        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=1.2
+    )
+    dot_mat = make_mat("CardIconInk", (0.88, 0.88, 0.86, 1.0), metallic=0.1, roughness=0.4,
+                       emission_color=(0.88, 0.88, 0.86, 1.0), emission_strength=0.45)
+
+    # Card stands upright in XZ plane (facing -Y in Blender -> +Z in GLTF)
+    add_box("VaultCardBody", (0, 0, 0), (1.52, 0.055, 0.94), body_mat, bevel=0.022)
+    add_box("VaultCardInnerFrame", (0, -0.022, 0), (1.38, 0.016, 0.82), trim_mat, bevel=0.01)
+    # Corner play badge decal
+    add_torus("CornerPlayRing", (0.48, -0.036, -0.24), 0.085, 0.011, ring_mat,
+              rot=(math.pi / 2, 0, 0), maj_seg=28, min_seg=8)
+    add_cyl("CornerPlayCenter", (0.48, -0.036, -0.24), 0.032, 0.012, dot_mat,
+            rot=(math.pi / 2, 0, 0), segs=3)
+    # Side spine catches corridor backlight
+    add_box("SideHighlight", (-0.755, 0, 0), (0.02, 0.06, 0.88), trim_mat)
+
+    out_path = os.path.join(MODELS_DIR, "vault_card.glb")
+    bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)
+    print(f"[Blender] Exported {out_path}")
+
+
+def render_showreel_hero():
+    clear_scene()
+    configure_cycles(samples=24)
+    obsidian = make_mat("ObsidianGround", (0.014, 0.018, 0.026, 1.0), metallic=0.35, roughness=0.52)
+    glass_ring = make_mat("CyanRing", (0.18, 0.95, 0.84, 1.0), metallic=0.1, roughness=0.15,
+                          emission_color=(0.18, 0.95, 0.84, 1.0), emission_strength=3.6)
+    warm_ring = make_mat("WarmAccent", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.2,
+                         emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.2)
+    slate_rib = make_mat("SlateRib", (0.04, 0.048, 0.066, 1.0), metallic=0.75, roughness=0.32)
+
+    # Layered terrain ridges
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=36, size=18.0, location=(0, 0, 0))
+    grid = bpy.context.active_object
+    bm = bmesh.new()
+    bm.from_mesh(grid.data)
+    for v in bm.verts:
+        ridge = math.sin(v.co.x * 0.7) * 0.55 + math.cos(v.co.y * 0.55) * 0.35 + math.sin((v.co.x + v.co.y) * 1.4) * 0.16
+        v.co.z = ridge * (0.45 + 0.08 * abs(v.co.x))
+    bm.to_mesh(grid.data)
+    bm.free()
+    grid.data.materials.append(obsidian)
+
+    # Aurora ribbon arc & sculptural floating glass rings
+    for i in range(18):
+        x = -4.5 + i * 0.52
+        z = 1.65 + math.sin(i * 0.42) * 0.45
+        y = -1.2 + math.cos(i * 0.35) * 0.9
+        add_box(f"AuroraBar_{i}", (x, y, z), (0.055, 0.04, 1.7 + 0.5 * math.sin(i)), glass_ring,
+                rot=(0.08, 0.0, 0.25))
+
+    add_torus("HeroOrbitOuter", (0.0, -0.4, 2.05), 1.65, 0.028, slate_rib, rot=(math.radians(74), 0.15, 0.0))
+    add_torus("HeroOrbitGlow", (0.0, -0.4, 2.05), 1.32, 0.014, warm_ring, rot=(math.radians(66), -0.2, 0.2))
+
+    add_area_light("CyanHorizon", (0.0, -2.5, 4.0), (0, 0, 1.2), energy=260, size=5.0, color=(0.22, 0.96, 0.85))
+    add_area_light("OrangeRim", (-3.5, 2.8, 3.2), (0, -0.4, 1.5), energy=220, size=3.0, color=(0.98, 0.40, 0.18))
+    setup_camera_target((0.0, 6.2, 2.25), (0.0, -0.6, 1.35), lens=38.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "showreel_hero.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_div_lang():
+    clear_scene()
+    configure_cycles(samples=22)
+    floor_mat = make_mat("DarkFloor", (0.015, 0.018, 0.025, 1.0), metallic=0.4, roughness=0.35)
+    add_studio_floor(floor_mat)
+    silicon = make_mat("SiliconBody", (0.035, 0.042, 0.056, 1.0), metallic=0.82, roughness=0.22, coat=0.5)
+    alum = make_mat("AlumFin", (0.34, 0.37, 0.42, 1.0), metallic=0.95, roughness=0.26)
+    orange_bus = make_mat("OrangeBus", (0.98, 0.37, 0.16, 1.0), metallic=0.1, roughness=0.2,
+                          emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=6.0)
+    amber_bus = make_mat("AmberBus", (1.0, 0.65, 0.25, 1.0), metallic=0.1, roughness=0.2,
+                         emission_color=(1.0, 0.65, 0.25, 1.0), emission_strength=3.5)
+
+    # Stepped compiler monolith & heatsink blades
+    add_box("MonolithBase", (0, 0, 0.18), (3.4, 2.4, 0.36), silicon, bevel=0.04)
+    add_box("MonolithCore", (0, 0, 0.68), (2.2, 1.5, 0.72), silicon, bevel=0.04)
+    for i in range(11):
+        x = -0.92 + i * 0.184
+        add_box(f"Fin_{i}", (x, 0, 1.28), (0.045, 1.36, 0.56), alum, bevel=0.008)
+
+    # Glowing VRA / AVX2 data bus traces
+    for i, y in enumerate((-0.42, 0.0, 0.42)):
+        m = orange_bus if i == 1 else amber_bus
+        add_box(f"BusTrace_{i}", (0, y, 0.37), (3.6, 0.055, 0.04), m)
+    add_torus("CompilerHalo", (0, 0, 1.25), 1.55, 0.018, orange_bus, rot=(math.radians(82), math.radians(14), 0))
+
+    add_area_light("KeyWhite", (4.0, 4.0, 4.5), (0, 0, 0.9), energy=260, size=3.5, color=(0.88, 0.92, 1.0))
+    add_area_light("RimOrange", (-4.2, -3.0, 2.8), (0, 0, 0.9), energy=340, size=2.5, color=(0.98, 0.38, 0.16))
+    setup_camera_target((3.9, 4.1, 2.35), (0.0, 0.0, 0.85), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "div_lang.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_bg_remover():
+    clear_scene()
+    configure_cycles(samples=24)
+    floor_mat = make_mat("DarkFloor", (0.014, 0.017, 0.024, 1.0), metallic=0.35, roughness=0.32)
+    add_studio_floor(floor_mat)
+    marble = make_mat("MatteSculpture", (0.78, 0.77, 0.74, 1.0), metallic=0.05, roughness=0.38, coat=0.25)
+    glass_slab = make_mat("DarkPrism", (0.09, 0.12, 0.16, 1.0), metallic=0.1, roughness=0.08, transmission=0.82)
+    laser = make_mat("CutLaser", (0.98, 0.37, 0.16, 1.0), emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=6.5)
+
+    # Torus knot / abstract sculpture bisected by dark optical glass plane
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.28, major_segments=48, minor_segments=24,
+                                     location=(0, 0, 1.15), rotation=(math.radians(58), math.radians(24), 0))
+    obj = bpy.context.active_object
+    obj.data.materials.append(marble)
+
+    add_box("OpticalMaskPlane", (0.18, 0, 1.15), (0.05, 2.8, 2.4), glass_slab, rot=(0, 0, math.radians(-18)), bevel=0.01)
+    add_box("MaskEdgeGlow", (0.18, 0, 1.15), (0.065, 2.82, 0.025), laser, rot=(0, 0, math.radians(-18)))
+
+    add_area_light("PurpleBack", (-3.2, -3.5, 3.0), (0, 0, 1.1), energy=260, size=3.0, color=(0.55, 0.32, 0.98))
+    add_area_light("OrangeKey", (3.8, 3.2, 3.6), (0, 0, 1.1), energy=310, size=2.8, color=(0.98, 0.44, 0.22))
+    setup_camera_target((3.5, 4.3, 1.85), (0.0, 0.0, 1.05), lens=45.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "bg_remover.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_cafe_pos():
+    clear_scene()
+    configure_cycles(samples=22)
+    floor_mat = make_mat("CounterSlate", (0.015, 0.018, 0.026, 1.0), metallic=0.25, roughness=0.4)
+    add_studio_floor(floor_mat)
+    chassis = make_mat("AlumBody", (0.14, 0.16, 0.19, 1.0), metallic=0.9, roughness=0.28)
+    screen = make_mat("ScreenGlow", (0.06, 0.10, 0.16, 1.0), roughness=0.1,
+                      emission_color=(0.12, 0.22, 0.34, 1.0), emission_strength=1.4)
+    accent = make_mat("AccentNode", (0.98, 0.37, 0.16, 1.0),
+                      emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5)
+    mint = make_mat("MintNode", (0.12, 0.85, 0.56, 1.0),
+                    emission_color=(0.12, 0.85, 0.56, 1.0), emission_strength=3.0)
+
+    # Stand & POS tablet
+    add_box("StandFoot", (0, 0, 0.04), (1.1, 0.9, 0.08), chassis, bevel=0.02)
+    add_box("StandNeck", (0, -0.18, 0.42), (0.28, 0.12, 0.78), chassis, rot=(math.radians(18), 0, 0), bevel=0.015)
+    add_box("TabletFrame", (0, 0.06, 0.88), (1.95, 0.08, 1.28), chassis, rot=(math.radians(62), 0, 0), bevel=0.03)
+    add_box("TabletDisplay", (0, 0.082, 0.92), (1.76, 0.015, 1.12), screen, rot=(math.radians(62), 0, 0))
+
+    # 10 branch beacon nodes orbiting the POS terminal
+    for i in range(10):
+        ang = (i / 10.0) * math.pi * 2.0
+        px = math.cos(ang) * 2.05
+        py = math.sin(ang) * 1.45
+        m = accent if i % 3 == 0 else mint
+        add_box(f"Branch_{i}", (px, py, 0.16), (0.18, 0.18, 0.32), chassis, bevel=0.02)
+        add_box(f"BranchLed_{i}", (px, py, 0.34), (0.10, 0.10, 0.04), m)
+
+    add_area_light("WarmCafe", (3.5, 4.0, 4.2), (0, 0, 0.7), energy=260, size=3.2, color=(1.0, 0.88, 0.75))
+    add_area_light("OrangeBack", (-3.5, -2.5, 2.5), (0, 0, 0.7), energy=240, size=2.5, color=(0.98, 0.38, 0.16))
+    setup_camera_target((2.8, 4.6, 2.15), (0.0, 0.0, 0.65), lens=42.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "cafe_pos.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_lintas_dl():
+    clear_scene()
+    configure_cycles(samples=22)
+    floor_mat = make_mat("DarkFloor", (0.014, 0.017, 0.025, 1.0), metallic=0.35, roughness=0.36)
+    add_studio_floor(floor_mat)
+    titanium = make_mat("TitaniumCube", (0.16, 0.19, 0.24, 1.0), metallic=0.92, roughness=0.24)
+    lane_mat = make_mat("FiberLane", (0.07, 0.11, 0.16, 1.0), metallic=0.5, roughness=0.25)
+    sha_ring = make_mat("ShaRing", (0.98, 0.37, 0.16, 1.0),
+                        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=5.2)
+    cyan_pulse = make_mat("CyanPulse", (0.24, 0.88, 0.96, 1.0),
+                          emission_color=(0.24, 0.88, 0.96, 1.0), emission_strength=4.0)
+
+    # Central verified archive block + SHA-256 verification halos
+    add_box("CoreArchive", (0, 0, 0.95), (1.35, 1.35, 1.35), titanium, rot=(0.2, 0.15, math.radians(32)), bevel=0.06)
+    add_torus("HashRingA", (0, 0, 0.95), 1.35, 0.022, sha_ring, rot=(math.radians(72), 0.3, 0))
+    add_torus("HashRingB", (0, 0, 0.95), 1.65, 0.014, cyan_pulse, rot=(math.radians(-68), -0.25, 0.3))
+
+    # 8 parallel high-speed download conduits converging into core
+    for i in range(8):
+        x = -1.75 + i * 0.50
+        add_box(f"Conduit_{i}", (x, -1.8, 0.16 + (i % 2) * 0.08), (0.09, 3.2, 0.07), lane_mat, bevel=0.01)
+        add_box(f"Pulse_{i}", (x, -0.95 - (i % 3) * 0.45, 0.22 + (i % 2) * 0.08), (0.07, 0.36, 0.03),
+                sha_ring if i % 2 == 0 else cyan_pulse)
+
+    add_area_light("CoolKey", (4.2, 3.8, 4.0), (0, 0, 0.9), energy=260, size=3.4, color=(0.78, 0.90, 1.0))
+    add_area_light("WarmRim", (-3.8, -3.2, 2.4), (0, 0, 0.9), energy=280, size=2.6, color=(0.98, 0.37, 0.16))
+    setup_camera_target((3.6, 4.2, 2.25), (0.0, -0.2, 0.85), lens=42.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "lintas_dl.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_nusaforge():
+    clear_scene()
+    configure_cycles(samples=22)
+    floor_mat = make_mat("MirrorDark", (0.012, 0.015, 0.022, 1.0), metallic=0.6, roughness=0.22)
+    add_studio_floor(floor_mat)
+    gold = make_mat("NusaBrass", (0.82, 0.62, 0.26, 1.0), metallic=0.95, roughness=0.24)
+    obsidian = make_mat("NusaObsidian", (0.04, 0.048, 0.065, 1.0), metallic=0.75, roughness=0.3)
+    glow = make_mat("NusaCore", (0.98, 0.37, 0.16, 1.0),
+                    emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8)
+
+    # Nusantara diamond lattice + AI multi-agent floating shards
+    for r in range(3):
+        sz = 1.9 - r * 0.52
+        add_box(f"DiamondOuter_{r}", (0, 0, 0.85 + r * 0.22), (sz, sz, 0.08),
+                gold if r == 1 else obsidian, rot=(0, 0, math.radians(45 + r * 15)), bevel=0.025)
+    add_box("CenterPrism", (0, 0, 1.35), (0.52, 0.52, 0.52), glow,
+            rot=(math.radians(35), math.radians(45), 0), bevel=0.04)
+    add_torus("AgentRing", (0, 0, 1.35), 1.42, 0.02, gold, rot=(math.radians(80), 0.25, 0))
+
+    add_area_light("GoldKey", (3.8, 3.8, 4.2), (0, 0, 1.0), energy=280, size=3.2, color=(1.0, 0.86, 0.66))
+    add_area_light("OrangeRim", (-3.5, -3.5, 2.2), (0, 0, 1.0), energy=250, size=2.4, color=(0.98, 0.38, 0.16))
+    setup_camera_target((3.5, 4.4, 2.4), (0.0, 0.0, 1.05), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "nusaforge.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_client_web():
+    clear_scene()
+    configure_cycles(samples=22)
+    floor_mat = make_mat("StudioMatte", (0.015, 0.018, 0.026, 1.0), metallic=0.25, roughness=0.45)
+    add_studio_floor(floor_mat)
+    slab_dark = make_mat("SlabDark", (0.055, 0.065, 0.082, 1.0), metallic=0.72, roughness=0.26, coat=0.45)
+    coffee_bronze = make_mat("CoffeeBronze", (0.55, 0.32, 0.16, 1.0), metallic=0.85, roughness=0.30)
+    cream = make_mat("CreamStone", (0.88, 0.85, 0.78, 1.0), metallic=0.05, roughness=0.42)
+    dot_accent = make_mat("WebDot", (0.98, 0.37, 0.16, 1.0),
+                          emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5)
+
+    # 3 stepped editorial web viewport slabs
+    configs = [
+        ((-1.25, -0.45, 0.92), (1.7, 0.08, 1.15), (0, 0, math.radians(-16)), coffee_bronze),
+        ((0.0, 0.0, 1.12), (2.15, 0.09, 1.38), (0, 0, math.radians(-6)), slab_dark),
+        ((1.35, 0.42, 0.85), (1.55, 0.08, 1.05), (0, 0, math.radians(10)), cream),
+    ]
+    for idx, (loc, sz, rot, mat) in enumerate(configs):
+        add_box(f"ViewportSlab_{idx}", loc, sz, mat, rot=rot, bevel=0.03)
+    add_box("ActiveHeaderAccent", (-0.55, -0.06, 1.56), (0.85, 0.02, 0.06), dot_accent, rot=(0, 0, math.radians(-6)))
+
+    add_area_light("WarmEditorial", (3.6, 4.4, 3.8), (0, 0, 1.0), energy=290, size=3.4, color=(1.0, 0.89, 0.78))
+    add_area_light("BackRim", (-3.2, -3.4, 2.8), (0, 0, 1.0), energy=240, size=2.6, color=(0.98, 0.40, 0.18))
+    setup_camera_target((2.9, 4.9, 1.85), (0.0, 0.0, 1.0), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "client_web.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_commerce_3d():
+    clear_scene()
+    configure_cycles(samples=24)
+    floor_mat = make_mat("PodiumFloor", (0.014, 0.017, 0.024, 1.0), metallic=0.25, roughness=0.45)
+    add_studio_floor(floor_mat)
+    podium = make_mat("PodiumStone", (0.04, 0.045, 0.058, 1.0), metallic=0.3, roughness=0.55)
+    body_blk = make_mat("ProductMatte", (0.08, 0.09, 0.11, 1.0), metallic=0.55, roughness=0.32, coat=0.4)
+    copper = make_mat("ProductCopper", (0.98, 0.37, 0.16, 1.0), metallic=0.88, roughness=0.26)
+    cream = make_mat("ProductCeramic", (0.86, 0.84, 0.80, 1.0), metallic=0.02, roughness=0.28, coat=0.6)
+
+    # Sleek modular acoustic speaker / furniture product centerpiece on stepped plinth
+    add_cyl("Plinth", (0, 0, 0.14), 1.45, 0.28, podium, segs=48)
+    add_cyl("SpeakerBody", (0, 0, 0.92), 0.56, 1.28, body_blk, segs=40)
+    add_torus("WooferBezel", (0, 0.54, 1.02), 0.32, 0.032, copper, rot=(math.pi / 2, 0, 0))
+    add_cyl("CeramicDome", (0, 0, 1.62), 0.46, 0.14, cream, segs=36)
+    add_torus("ConfiguratorOrbit", (0, 0, 0.92), 1.15, 0.012, copper, rot=(math.radians(78), 0, 0))
+
+    add_area_light("StudioSoft", (3.8, 3.8, 4.0), (0, 0, 0.9), energy=280, size=3.5, color=(0.95, 0.95, 1.0))
+    add_area_light("RimWarm", (-3.5, -3.0, 2.5), (0, 0, 0.9), energy=260, size=2.4, color=(0.98, 0.39, 0.16))
+    setup_camera_target((3.2, 4.4, 2.05), (0.0, 0.0, 0.92), lens=45.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "commerce_3d.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    build_gantry_glb()
+    build_vault_card_glb()
+    render_showreel_hero()
+    render_div_lang()
+    render_bg_remover()
+    render_cafe_pos()
+    render_lintas_dl()
+    render_nusaforge()
+    render_client_web()
+    render_commerce_3d()
+    print("[Blender] All 2 GLB models + 8 PNG renders generated successfully.")
+
+
+if __name__ == "__main__":
+    main()
