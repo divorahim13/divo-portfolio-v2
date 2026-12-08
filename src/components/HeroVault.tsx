@@ -12,14 +12,14 @@ interface HeroVaultProps {
   onOpenProject: (item: ProjectItem) => void;
 }
 
-// Per-reel atmospheric corridor accent colors (matching skhiladze.com mood shifts as you scroll)
+// Refined architectural corridor accent colors per reel (cinematic, never oversaturated neon)
 const REEL_PALETTE = [
-  0xff5c1c, // Showreel 2026: warm amber-orange
-  0x9a34ff, // DIV Lang: electric violet-magenta
-  0x8ea8c9, // DeutschPintar: crisp cool silver-steel
-  0x18c493, // Lintas Download: deep emerald-teal
-  0xff8c24, // DIV-LLMGate: burnt amber-gold
-  0x3b82f6, // Local Torrent / others: cobalt steel
+  0xff6224, // Showreel 2026: warm copper-amber
+  0x8b44c9, // DIV Lang: muted cinema violet
+  0x8ea4be, // DeutschPintar: cool architectural silver-slate
+  0x269e8a, // Lintas Download: muted deep teal
+  0xd98032, // DIV-LLMGate: warm anodized bronze
+  0x4b74b8, // Local Torrent / others: refined steel blue
 ];
 
 function makeFloorChevronTexture(): THREE.CanvasTexture {
@@ -111,7 +111,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const frameWrapRef = useRef<HTMLDivElement | null>(null);
+  const frameRefs = useRef<(HTMLDivElement | null)[]>([]);
   const mouseRef = useRef({ x: 0, y: 0 });
   const manualZRef = useRef(0);
   const scrollProgressRef = useRef(0);
@@ -125,8 +125,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   onSelectIndexRef.current = onSelectIndex;
   const onOpenProjectRef = useRef(onOpenProject);
   onOpenProjectRef.current = onOpenProject;
-
-  const activeReel = reels[activeIndex] ?? reels[0];
 
   // Smoothly scroll the pinned runway to a specific featured reel index
   const scrollToReel = useCallback(
@@ -220,12 +218,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     scene.add(overheadCool);
 
     // Dynamic corridor core light (shifts hue smoothly per featured reel!)
-    const coreAccent = new THREE.PointLight(REEL_PALETTE[0], 42, 28, 1.38);
+    const coreAccent = new THREE.PointLight(REEL_PALETTE[0], 34, 28, 1.42);
     coreAccent.position.set(0, 1.35, -7.8);
     scene.add(coreAccent);
 
-    const gantryAccent = new THREE.PointLight(REEL_PALETTE[0], 11.0, 18, 1.45);
-    gantryAccent.position.set(0, 1.95, -2.4);
+    const gantryAccent = new THREE.PointLight(REEL_PALETTE[0], 9.0, 18, 1.48);
+    gantryAccent.position.set(0, 1.85, -2.4);
     scene.add(gantryAccent);
 
     scene.add(new THREE.HemisphereLight(0x30415c, 0x07090e, 1.05));
@@ -310,7 +308,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     scene.add(vaultGroup);
 
     const rigGroup = new THREE.Group();
-    rigGroup.position.set(0, 1.32, -1.62);
+    rigGroup.position.set(0, 1.08, -1.62);
     scene.add(rigGroup);
 
     // Build 12-tile 16:10 landscape archive atlas from Divo's real projects
@@ -493,9 +491,9 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
         const mat = isArtFace ? makeAtlasInstancedMaterial(srcMat) : srcMat.clone();
         if (!isArtFace) {
-          mat.color.setHex(0x323742);
-          mat.metalness = 0.68;
-          mat.roughness = 0.42;
+          mat.color.setHex(0x2e333e);
+          mat.metalness = 0.56;
+          mat.roughness = 0.50;
         } else {
           clonedGeo.setAttribute('aTileOffset', new THREE.InstancedBufferAttribute(tileOffsets, 2));
         }
@@ -703,38 +701,104 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
       // Smoothly interpolate scroll runway progress for silky Lenis-like 3D corridor travel
       const rawP = scrollProgressRef.current;
-      smoothProgress += (rawP - smoothProgress) * 0.11;
+      const prevSmooth = smoothProgress;
+      smoothProgress += (rawP - smoothProgress) * 0.105;
+      const scrollVel = (smoothProgress - prevSmooth) * 60;
       const rawReelPos = smoothProgress * Math.max(0, reelCount - 1);
 
-      const targetZ = rawReelPos * 4.6 + manualZRef.current;
+      const targetZ = rawReelPos * 4.8 + manualZRef.current;
       const deltaZ = targetZ - currentZ;
-      currentZ += deltaZ * 0.12;
+      currentZ += deltaZ * 0.125;
 
       // Positive modulo loops the 34-bay corridor seamlessly forward AND backward!
       vaultGroup.position.z = ((currentZ % zStep) + zStep) % zStep;
 
-      // Center clamped tablet retracts slightly in depth midway between reels (like skhiladze.com!)
-      const wrapEl = frameWrapRef.current;
-      if (wrapEl && reelCount > 1) {
-        const dist = Math.abs(rawReelPos - Math.round(rawReelPos)); // 0 at exact reel, 0.5 midway
-        const sc = 1 - dist * 0.24;
-        const ty = -dist * 16;
-        const op = 1 - dist * 0.34;
-        wrapEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
-        wrapEl.style.opacity = op.toFixed(3);
+      // 3D Depth Stack Transition with Dwell Plateaus:
+      // Each reel stays 100% solid & clamped across ±22% around its stop; between stops the outgoing card
+      // swoops forward past the camera while the incoming card glides out of the deep vault tunnel!
+      const baseIdx = Math.min(reelCount - 1, Math.floor(rawReelPos));
+      const nextIdx = Math.min(reelCount - 1, baseIdx + 1);
+      const frac = rawReelPos - baseIdx; // 0..1 inside interval [baseIdx, nextIdx]
+      // Dwell plateau [0..0.22] -> 0, cinematic fly-through [0.22..0.78] -> 0..1, dwell plateau [0.78..1] -> 1
+      const rawU = Math.min(1, Math.max(0, (frac - 0.22) / 0.56));
+      const u = rawU * rawU * (3 - 2 * rawU); // smoothstep 0..1
+      const visualReelPos = baseIdx + u;
+      const nearestIdx = Math.round(visualReelPos);
+      const transitionArc = Math.sin(u * Math.PI); // 0 when clamped at rest, 1 at exact transition midpoint
+
+      for (let i = 0; i < reelCount; i++) {
+        const el = frameRefs.current[i];
+        if (!el) continue;
+
+        if (i === baseIdx && u < 0.995) {
+          el.style.visibility = 'visible';
+          el.style.pointerEvents = u < 0.35 ? 'auto' : 'none';
+          el.style.zIndex = '32';
+          if (u <= 0.002) {
+            // 100% solid clamped resting state (zero ghosting!)
+            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            el.style.opacity = '1';
+            el.style.filter = 'none';
+          } else {
+            // Outgoing card flying forward & upward past the camera lens
+            const easeOut = u * u;
+            const sc = 1 + easeOut * 0.42;
+            const ty = -easeOut * 38;
+            const rx = easeOut * 8;
+            const op = Math.max(0, 1 - Math.pow(u / 0.68, 1.8));
+            const blurPx = easeOut * 9;
+            el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) perspective(1150px) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+            el.style.opacity = op.toFixed(3);
+            el.style.filter = blurPx < 0.15 ? 'none' : `blur(${blurPx.toFixed(2)}px)`;
+          }
+        } else if (i === nextIdx && nextIdx !== baseIdx && u > 0.005) {
+          el.style.visibility = 'visible';
+          el.style.pointerEvents = u > 0.65 ? 'auto' : 'none';
+          el.style.zIndex = '28';
+          if (u >= 0.998) {
+            // 100% solid clamped resting state (zero ghosting!)
+            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            el.style.opacity = '1';
+            el.style.filter = 'none';
+          } else {
+            // Incoming card emerging forward along the gantry rail from deep inside the corridor
+            const rem = 1 - u;
+            const easeRem = rem * rem * (3 - 2 * rem);
+            const sc = 1 - easeRem * 0.44;
+            const ty = -easeRem * 26;
+            const rx = -easeRem * 6.5;
+            const op = Math.min(1, Math.max(0, (u - 0.12) / 0.68));
+            const br = 1 - easeRem * 0.5;
+            el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) perspective(1150px) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+            el.style.opacity = op.toFixed(3);
+            el.style.filter = rem < 0.01 ? 'none' : `brightness(${br.toFixed(3)})`;
+          }
+        } else {
+          el.style.visibility = 'hidden';
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        }
       }
 
       // Smoothly transition corridor atmosphere color per featured reel
-      const paletteHex = REEL_PALETTE[activeIndexRef.current % REEL_PALETTE.length];
+      const paletteHex = REEL_PALETTE[nearestIdx % REEL_PALETTE.length];
       targetColor.setHex(paletteHex);
-      activeColor.lerp(targetColor, 0.07);
+      activeColor.lerp(targetColor, 0.075);
       coreAccent.color.copy(activeColor);
       gantryAccent.color.copy(activeColor);
       glowMat.color.copy(activeColor);
 
-      // Subtle gantry pitch while flying forward/backward through the tunnel
-      rigGroup.rotation.x = Math.max(-0.075, Math.min(0.075, deltaZ * 0.028));
-      rigGroup.position.y = 1.32 + (motionEnabled ? Math.sin(t * 1.4) * 0.012 : 0);
+      // Mechanical gantry carriage lifts & retracts smoothly as cards release/clamp during scroll transition!
+      rigGroup.rotation.x = Math.max(-0.085, Math.min(0.085, deltaZ * 0.032));
+      rigGroup.position.y = 1.08 + transitionArc * 0.16 + (motionEnabled ? Math.sin(t * 1.4) * 0.008 : 0);
+      rigGroup.position.z = -1.62 - transitionArc * 0.65;
+
+      // Subtle cinematic camera FOV speed surge while scrolling through the corridor
+      const targetFov = 46 + Math.min(3.8, Math.abs(scrollVel) * 1.45);
+      if (Math.abs(camera.fov - targetFov) > 0.02) {
+        camera.fov += (targetFov - camera.fov) * 0.12;
+        camera.updateProjectionMatrix();
+      }
 
       // Keep hover synchronized as cards glide beneath cursor during scroll
       if (pointerIn && !dragging && frame % 3 === 0) pick();
@@ -782,7 +846,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       camera.position.y += (0.08 - my * 0.16 - camera.position.y) * 0.06;
       camera.lookAt(0, 0.02, -12);
 
-      coreAccent.intensity = 40 + (motionEnabled ? Math.sin(t * 1.8) * 3.5 : 0);
+      coreAccent.intensity = 33 + (motionEnabled ? Math.sin(t * 1.8) * 2.8 : 0);
 
       renderer?.render(scene, camera);
     };
@@ -820,59 +884,71 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         <canvas ref={canvasRef} className="hero__webgl" aria-hidden="true" />
 
         <div className="hero__stage">
-          <div
-            ref={frameWrapRef}
-            className="hero__frame-wrap"
-            role="button"
-            tabIndex={0}
-            aria-label={`Open ${activeReel.title}`}
-            data-cursor="Inspect"
-            onPointerDown={(e) => {
-              swipeStartRef.current = e.clientX;
-            }}
-            onPointerUp={(e) => {
-              if (swipeStartRef.current !== null) {
-                const dx = e.clientX - swipeStartRef.current;
-                swipeStartRef.current = null;
-                if (Math.abs(dx) > 48) {
-                  scrollToReel(
-                    dx < 0 ? (activeIndex + 1) % reels.length : (activeIndex - 1 + reels.length) % reels.length
-                  );
-                  return;
-                }
-              }
-            }}
-            onClick={() => onOpenProject(activeReel)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpenProject(activeReel);
-              }
-            }}
-          >
-            <img
-              key={activeReel.id}
-              className={`hero__img${motionEnabled ? ' is-live' : ''}`}
-              src={activeReel.image}
-              alt={`${activeReel.title} showcase`}
-            />
-            <div className="hero__frame-vignette" />
+          <div className="hero__stack">
+            {reels.map((item, idx) => (
+              <div
+                key={item.id}
+                ref={(el) => {
+                  frameRefs.current[idx] = el;
+                }}
+                className="hero__frame-wrap"
+                role="button"
+                tabIndex={idx === activeIndex ? 0 : -1}
+                aria-label={`Open ${item.title}`}
+                aria-hidden={idx !== activeIndex}
+                data-cursor="Inspect"
+                style={{
+                  visibility: idx === 0 ? 'visible' : 'hidden',
+                  opacity: idx === 0 ? 1 : 0,
+                  pointerEvents: idx === 0 ? 'auto' : 'none',
+                }}
+                onPointerDown={(e) => {
+                  swipeStartRef.current = e.clientX;
+                }}
+                onPointerUp={(e) => {
+                  if (swipeStartRef.current !== null) {
+                    const dx = e.clientX - swipeStartRef.current;
+                    swipeStartRef.current = null;
+                    if (Math.abs(dx) > 48) {
+                      scrollToReel(
+                        dx < 0 ? (activeIndex + 1) % reels.length : (activeIndex - 1 + reels.length) % reels.length
+                      );
+                      return;
+                    }
+                  }
+                }}
+                onClick={() => onOpenProject(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenProject(item);
+                  }
+                }}
+              >
+                <img
+                  className={`hero__img${motionEnabled && idx === activeIndex ? ' is-live' : ''}`}
+                  src={item.image}
+                  alt={`${item.title} showcase`}
+                />
+                <div className="hero__frame-vignette" />
 
-            <div className="hero__telemetry">
-              <span className="hero__telemetry-dot" aria-hidden="true" />
-              <span>{activeReel.telemetryTag}</span>
-            </div>
+                <div className="hero__telemetry">
+                  <span className="hero__telemetry-dot" aria-hidden="true" />
+                  <span>{item.telemetryTag}</span>
+                </div>
 
-            <div className="hero__pill">
-              <span>{activeReel.title}</span>
-              <span className="hero__pill-sub">{activeReel.category}</span>
-            </div>
+                <div className="hero__pill">
+                  <span>{item.title}</span>
+                  <span className="hero__pill-sub">{item.category}</span>
+                </div>
 
-            <span className="hero__play" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="7 4 20 12 7 20 7 4" />
-              </svg>
-            </span>
+                <span className="hero__play" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="7 4 20 12 7 20 7 4" />
+                  </svg>
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
