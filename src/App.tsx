@@ -29,6 +29,7 @@ export const App: React.FC = () => {
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('skip') === '1';
 
   const [gateOpen, setGateOpen] = useState(!skipGate);
+  const [gateTuned, setGateTuned] = useState(skipGate);
   const [flockActive, setFlockActive] = useState(false);
   const [viewMode, setViewMode] = useState<'featured' | 'full'>('featured');
   const [activeReel, setActiveReel] = useState(0);
@@ -149,12 +150,13 @@ export const App: React.FC = () => {
 
   const handleReplayIntro = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    setGateTuned(false);
     setGateOpen(true);
   };
 
   return (
     <>
-      <CustomCursor enabled={motionEnabled} />
+      <CustomCursor enabled={motionEnabled && !gateOpen} />
 
       {gateOpen && (
         <IntroGate
@@ -162,6 +164,7 @@ export const App: React.FC = () => {
           hintLabel={t.gateHint}
           renders={gateRenders}
           motionEnabled={motionEnabled}
+          onTuneReady={() => setGateTuned(true)}
           onEnter={handleEnterGate}
         />
       )}
@@ -234,6 +237,7 @@ export const App: React.FC = () => {
         t={t}
         lang={lang}
         soundOn={soundOn}
+        hideDock={gateOpen && !gateTuned}
         hideFab={gateOpen || atContact || viewMode === 'full'}
         onSetLang={(l) => {
           setLang(l);

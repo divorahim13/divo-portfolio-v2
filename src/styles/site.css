@@ -294,6 +294,13 @@ a {
   backdrop-filter: blur(12px);
   font-size: 12px;
   font-weight: 600;
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+.dock.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
 }
 
 .dock__langs {
@@ -462,6 +469,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   opacity: 1;
   transition: opacity 0.65s var(--ease-out);
 }
@@ -471,31 +479,12 @@ a {
   pointer-events: none;
 }
 
-.gate__mosaic {
+.gate__canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.55;
-}
-
-.gate__center {
-  position: relative;
-  z-index: 2;
-  width: min(74vw, 560px);
-  height: min(74vw, 560px);
-  max-width: 560px;
-  max-height: 560px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.gate__dial {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  display: block;
 }
 
 .gate__wordmark {
@@ -507,20 +496,13 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-}
-
-.gate__tune {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--accent);
-  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .gate__name {
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.6vw, 44px);
+  font-size: clamp(34px, 4.1vw, 58px);
+  font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.05;
   color: var(--ink);

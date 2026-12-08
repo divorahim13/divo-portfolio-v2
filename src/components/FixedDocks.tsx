@@ -6,6 +6,7 @@ interface FixedDocksProps {
   t: I18nStrings;
   lang: Lang;
   soundOn: boolean;
+  hideDock?: boolean;
   hideFab?: boolean;
   onSetLang: (lang: Lang) => void;
   onToggleSound: () => void;
@@ -17,6 +18,7 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
   t,
   lang,
   soundOn,
+  hideDock = false,
   hideFab = false,
   onSetLang,
   onToggleSound,
@@ -59,7 +61,7 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
 
   return (
     <>
-      <aside className="dock" aria-label="Language and audio controls">
+      <aside className={`dock${hideDock ? ' is-hidden' : ''}`} aria-label="Language and audio controls">
         <div className="dock__langs" role="group" aria-label="Language">
           {(['en', 'id', 'de'] as Lang[]).map((code) => (
             <button
