@@ -17,6 +17,9 @@ const GATE_WEDGE_PAIRS: [string, string][] = [
   ['./renders/client_web.png', './renders/commerce_3d.png'],
 ];
 
+const SPOKES = 12;
+const RINGS = 6; // k=0 pinned at dial dot, k=1..4 spiderweb spiral rings, k=5 off-screen edge
+
 interface IntroGateProps {
   tuneInLabel: string;
   hintLabel: string;
@@ -49,6 +52,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hoveredWedgeRef = useRef<number>(-1);
   const hoverStartRef = useRef<number>(0);
+  const pointerRef = useRef({ x: -999, y: -999, vx: 0, vy: 0, inside: false });
   const radiusThresholdRef = useRef<number>(180);
   const onTuneReadyRef = useRef(onTuneReady);
   onTuneReadyRef.current = onTuneReady;
@@ -72,15 +76,64 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       }
     }
 
-    const step = (Math.PI * 2) / 12;
+    const step = (Math.PI * 2) / SPOKES;
     const sweepDuration = 2500;
     const startTime = performance.now();
-    const unlockTimes = new Float32Array(12).fill(-1);
-    const glow = new Float32Array(12).fill(0);
-    const zoom = new Float32Array(12).fill(1);
+    const unlockTimes = new Float32Array(SPOKES).fill(-1);
+    const glow = new Float32Array(SPOKES).fill(0);
+    const zoom = new Float32Array(SPOKES).fill(1);
+
+    // Polar elastic spiderweb mesh buffers (zero per-frame heap allocations)
+    const nodeCount = SPOKES * RINGS;
+    const angOff = new Float32Array(nodeCount);
+    const angVel = new Float32Array(nodeCount);
+    const radOff = new Float32Array(nodeCount);
+    const radVel = new Float32Array(nodeCount);
+    const targetAng = new Float32Array(nodeCount);
+    const targetRad = new Float32Array(nodeCount);
+    const wx = new Float32Array(nodeCount);
+    const wy = new Float32Array(nodeCount);
+    const baseRadii = new Float32Array(RINGS);
+
     let tunedFired = false;
     let raf = 0;
     let disposed = false;
+
+    const nIdx = (s: number, k: number) => s * RINGS + k;
+
+    const traceSpokeForward = (s: number, moveFirst: boolean) => {
+      const i0 = nIdx(s, 0);
+      const i1 = nIdx(s, 1);
+      if (moveFirst) ctx.moveTo(wx[i0], wy[i0]);
+      else ctx.lineTo(wx[i0], wy[i0]);
+
+      ctx.lineTo((wx[i0] + wx[i1]) * 0.5, (wy[i0] + wy[i1]) * 0.5);
+      for (let k = 1; k < RINGS - 1; k++) {
+        const cur = nIdx(s, k);
+        const nxt = nIdx(s, k + 1);
+        if (k < RINGS - 2) {
+          ctx.quadraticCurveTo(wx[cur], wy[cur], (wx[cur] + wx[nxt]) * 0.5, (wy[cur] + wy[nxt]) * 0.5);
+        } else {
+          ctx.quadraticCurveTo(wx[cur], wy[cur], wx[nxt], wy[nxt]);
+        }
+      }
+    };
+
+    const traceSpokeReverse = (s: number) => {
+      const last = nIdx(s, RINGS - 1);
+      const prev = nIdx(s, RINGS - 2);
+      ctx.lineTo(wx[last], wy[last]);
+      ctx.lineTo((wx[last] + wx[prev]) * 0.5, (wy[last] + wy[prev]) * 0.5);
+      for (let k = RINGS - 2; k >= 1; k--) {
+        const cur = nIdx(s, k);
+        const dst = nIdx(s, k - 1);
+        if (k > 1) {
+          ctx.quadraticCurveTo(wx[cur], wy[cur], (wx[cur] + wx[dst]) * 0.5, (wy[cur] + wy[dst]) * 0.5);
+        } else {
+          ctx.quadraticCurveTo(wx[cur], wy[cur], wx[dst], wy[dst]);
+        }
+      }
+    };
 
     const drawFrame = (now: number) => {
       if (disposed) return;
@@ -102,7 +155,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       const cx = w * 0.5;
       const cy = h * 0.5;
       const minDim = Math.min(w, h);
-      const maxR = Math.hypot(cx, cy) + 28;
+      const maxR = Math.hypot(cx, cy) + 36;
 
       const rTickInner = Math.max(115, minDim * 0.285);
       const rTickMinor = rTickInner + Math.max(7, minDim * 0.011);
@@ -113,11 +166,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       const rArcText = rTickInner - Math.max(22, minDim * 0.036);
       radiusThresholdRef.current = rTickInner * 0.88;
 
-      const concentricRadii = [
-        rSpokeStart + minDim * 0.085,
-        rSpokeStart + minDim * 0.21,
-        rSpokeStart + minDim * 0.35,
-      ];
+      baseRadii[0] = rSpokeStart;
+      baseRadii[1] = rSpokeStart + minDim * 0.085;
+      baseRadii[2] = rSpokeStart + minDim * 0.19;
+      baseRadii[3] = rSpokeStart + minDim * 0.315;
+      baseRadii[4] = rSpokeStart + minDim * 0.46;
+      baseRadii[5] = maxR + 18;
 
       const elapsed = motionEnabled ? now - startTime : 4200;
       const sweepDone = elapsed >= sweepDuration;
@@ -129,31 +183,29 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         onTuneReadyRef.current?.();
       }
 
-      // Unlock wedges progressively during 360° entrance sweep
-      for (let i = 0; i < 12; i++) {
-        if (sweepDone || sweepP * 12 >= i + 0.15) {
+      for (let i = 0; i < SPOKES; i++) {
+        if (sweepDone || sweepP * SPOKES >= i + 0.15) {
           if (unlockTimes[i] < 0) unlockTimes[i] = now;
         }
       }
 
       const hoverIdx = hoveredWedgeRef.current;
-      const autoIdx = sweepDone ? Math.floor((elapsed - sweepDuration) / 2400) % 12 : -1;
+      const autoIdx = sweepDone ? Math.floor((elapsed - sweepDuration) / 2400) % SPOKES : -1;
       const activeIdx = hoverIdx >= 0 ? hoverIdx : autoIdx;
 
-      // Update per-wedge illumination & subtle zoom
-      for (let i = 0; i < 12; i++) {
+      // Update per-wedge illumination glow & artwork zoom
+      for (let i = 0; i < SPOKES; i++) {
         let targetGlow = 0;
         let targetZoom = 1.0;
 
         if (unlockTimes[i] >= 0) {
           const age = Math.max(0, now - unlockTimes[i]);
           if (!sweepDone) {
-            // Brief bright reveal flash as the sweeping beam passes each wedge
-            targetGlow = Math.max(0, 1 - age / 650) * 0.85;
+            targetGlow = Math.max(0, 1 - age / 650) * 0.88;
             targetZoom = 1.0 + targetGlow * 0.03;
           } else if (i === hoverIdx) {
             targetGlow = 1.0;
-            targetZoom = 1.055;
+            targetZoom = 1.06;
           } else if (hoverIdx < 0 && i === autoIdx) {
             targetGlow = 0.82;
             targetZoom = 1.035;
@@ -165,23 +217,113 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         zoom[i] += (targetZoom - zoom[i]) * 0.1;
       }
 
-      // 1. Draw 12 unlocked radial mosaic wedges
-      for (let i = 0; i < 12; i++) {
+      // Compute elastic spiderweb spring targets
+      targetAng.fill(0);
+      targetRad.fill(0);
+
+      if (motionEnabled) {
+        // Organic gentle idle breeze shimmer across free web rings
+        for (let s = 0; s < SPOKES; s++) {
+          for (let k = 1; k < RINGS; k++) {
+            const id = nIdx(s, k);
+            const frac = k / (RINGS - 1);
+            targetAng[id] += Math.sin(now * 0.0013 + s * 0.78 + k * 0.82) * 0.006 * frac;
+            targetRad[id] += Math.cos(now * 0.0011 + s * 0.92 + k * 0.65) * 4.5 * frac;
+          }
+        }
+
+        // Signature skhiladze.com outward curved bow on lit/hovered wedges + connected neighbor pull
+        for (let i = 0; i < SPOKES; i++) {
+          const g = glow[i];
+          if (g < 0.01) continue;
+          const sL = i;
+          const sR = (i + 1) % SPOKES;
+          const sPrev = (i + SPOKES - 1) % SPOKES;
+          const sNext = (i + 2) % SPOKES;
+          const maxSpread = i === hoverIdx ? 0.092 : 0.052;
+          const maxRadFlex = i === hoverIdx ? 15 : 8;
+
+          for (let k = 1; k < RINGS; k++) {
+            const bow = Math.sin((k / (RINGS - 1)) * Math.PI * 0.84);
+            const spread = maxSpread * g * bow;
+            targetAng[nIdx(sL, k)] -= spread;
+            targetAng[nIdx(sR, k)] += spread;
+            targetAng[nIdx(sPrev, k)] -= spread * 0.24;
+            targetAng[nIdx(sNext, k)] += spread * 0.24;
+            targetRad[nIdx(sL, k)] += maxRadFlex * g * bow;
+            targetRad[nIdx(sR, k)] += maxRadFlex * g * bow;
+          }
+        }
+
+        // Direct cursor silk pull & twang impulse when moving over outer web
+        const ptr = pointerRef.current;
+        if (ptr.inside) {
+          const ptrAng = Math.atan2(ptr.y - cy, ptr.x - cx);
+          for (let s = 0; s < SPOKES; s++) {
+            const baseA = -Math.PI / 2 + (s - 0.5) * step;
+            for (let k = 1; k < RINGS - 1; k++) {
+              const id = nIdx(s, k);
+              const rx = cx + Math.cos(baseA) * baseRadii[k];
+              const ry = cy + Math.sin(baseA) * baseRadii[k];
+              const d = Math.hypot(ptr.x - rx, ptr.y - ry);
+              if (d < 250) {
+                const inf = Math.pow(1 - d / 250, 1.8);
+                const dA = Math.atan2(Math.sin(ptrAng - baseA), Math.cos(ptrAng - baseA));
+                const dR = Math.hypot(ptr.x - cx, ptr.y - cy) - baseRadii[k];
+                targetAng[id] += Math.max(-0.045, Math.min(0.045, dA * 0.28)) * inf;
+                targetRad[id] += Math.max(-18, Math.min(18, dR * 0.22)) * inf;
+                angVel[id] += Math.max(-0.004, Math.min(0.004, (ptr.vx * -Math.sin(baseA) + ptr.vy * Math.cos(baseA)) * 0.00018 * inf));
+              }
+            }
+          }
+          ptr.vx *= 0.8;
+          ptr.vy *= 0.8;
+        }
+      }
+
+      // Integrate springs & update world positions
+      for (let s = 0; s < SPOKES; s++) {
+        const baseA = -Math.PI / 2 + (s - 0.5) * step;
+        for (let k = 0; k < RINGS; k++) {
+          const id = nIdx(s, k);
+          if (k === 0) {
+            angOff[id] = 0;
+            radOff[id] = 0;
+          } else {
+            const clampedAngT = Math.max(-0.14, Math.min(0.14, targetAng[id]));
+            const clampedRadT = Math.max(-24, Math.min(28, targetRad[id]));
+            angVel[id] = (angVel[id] + (clampedAngT - angOff[id]) * 0.15) * 0.76;
+            angOff[id] += angVel[id];
+            radVel[id] = (radVel[id] + (clampedRadT - radOff[id]) * 0.15) * 0.76;
+            radOff[id] += radVel[id];
+          }
+          const finalA = baseA + angOff[id];
+          const finalR = baseRadii[k] + radOff[id];
+          wx[id] = cx + Math.cos(finalA) * finalR;
+          wy[id] = cy + Math.sin(finalA) * finalR;
+        }
+      }
+
+      // 1. Draw 12 unlocked elastic spiderweb wedges with catenary spiral silk rings inside each
+      for (let i = 0; i < SPOKES; i++) {
         if (unlockTimes[i] < 0) continue;
         const revAge = motionEnabled ? Math.min(1, (now - unlockTimes[i]) / 320) : 1;
         const midA = -Math.PI / 2 + i * step;
-        const a0 = midA - step * 0.5;
-        const a1 = midA + step * 0.5;
+        const sL = i;
+        const sR = (i + 1) % SPOKES;
         const g = glow[i];
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(cx, cy, maxR, a0, a1);
-        ctx.arc(cx, cy, rSpokeStart - 4, a1, a0, true);
+        traceSpokeForward(sL, true);
+        const a5L = Math.atan2(wy[nIdx(sL, RINGS - 1)] - cy, wx[nIdx(sL, RINGS - 1)] - cx);
+        const a5R = Math.atan2(wy[nIdx(sR, RINGS - 1)] - cy, wx[nIdx(sR, RINGS - 1)] - cx);
+        ctx.arc(cx, cy, maxR + 24, a5L, a5R, false);
+        traceSpokeReverse(sR);
+        ctx.arc(cx, cy, rSpokeStart, -Math.PI / 2 + (sR - 0.5) * step, -Math.PI / 2 + (sL - 0.5) * step, true);
         ctx.closePath();
         ctx.clip();
 
-        // Pick image pair frame (cross-swaps after lingering inside hovered wedge)
         const pair = GATE_WEDGE_PAIRS[i % GATE_WEDGE_PAIRS.length];
         const useAlt =
           i === hoverIdx
@@ -212,7 +354,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
           ctx.globalAlpha = 1;
         }
 
-        // Faint warm rim glow tint inside top wedge when orb is resting at 12 o'clock
+        // Faint warm rim glow tint inside top wedge when orb rests at 12 o'clock
         if (sweepDone && i === 0 && activeIdx !== 0) {
           const warm = ctx.createRadialGradient(
             cx,
@@ -228,36 +370,70 @@ export const IntroGate: React.FC<IntroGateProps> = ({
           ctx.fillRect(0, 0, w, h);
         }
 
-        // Brightened concentric rings inside glowing wedge (or faint global rings inside all revealed wedges)
-        ctx.strokeStyle = `rgba(242, 242, 239, ${0.075 + g * 0.34})`;
-        ctx.lineWidth = g > 0.2 ? 1.15 : 0.9;
-        for (const rArc of concentricRadii) {
+        // Catenary sagging spiderweb spiral threads (rings k = 1..4) across the wedge
+        const sagFactor = 0.044 - g * 0.015;
+        for (let k = 1; k < RINGS - 1; k++) {
+          const pL = nIdx(sL, k);
+          const pR = nIdx(sR, k);
+          const mx = (wx[pL] + wx[pR]) * 0.5;
+          const my = (wy[pL] + wy[pR]) * 0.5;
+          // Pull control point slightly toward center (cx, cy) for authentic scalloped cobweb drape
+          const ctrlX = mx + (cx - mx) * sagFactor;
+          const ctrlY = my + (cy - my) * sagFactor;
+
+          const ptr = pointerRef.current;
+          const ptrNear = ptr.inside ? Math.max(0, 1 - Math.hypot(ptr.x - mx, ptr.y - my) / 170) : 0;
+
           ctx.beginPath();
-          ctx.arc(cx, cy, rArc, a0, a1);
+          ctx.moveTo(wx[pL], wy[pL]);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, wx[pR], wy[pR]);
+          if (ptrNear > 0.28 && i === hoverIdx) {
+            ctx.strokeStyle = `rgba(251, 140, 96, ${0.22 + ptrNear * 0.36})`;
+          } else {
+            ctx.strokeStyle = `rgba(242, 242, 239, ${0.09 + g * 0.44})`;
+          }
+          ctx.lineWidth = g > 0.25 ? 1.15 : 0.85;
           ctx.stroke();
         }
 
         ctx.restore();
       }
 
-      // 2. Subtle radial spoke hairlines for unlocked wedges (starting strictly outside rSpokeStart)
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 12; i++) {
-        if (unlockTimes[i] < 0) continue;
-        const aBound = -Math.PI / 2 + (i - 0.5) * step;
-        const adjGlow = Math.max(glow[i], glow[(i + 11) % 12]);
-        ctx.strokeStyle =
-          adjGlow > 0.14
-            ? `rgba(242, 242, 239, ${0.15 + adjGlow * 0.72})`
-            : 'rgba(242, 242, 239, 0.13)';
-        ctx.lineWidth = adjGlow > 0.25 ? 1.35 : 0.95;
+      // 2. Curved elastic radial silk spokes (soft silk sheen + bright sharp strand + silk joint nodes)
+      for (let s = 0; s < SPOKES; s++) {
+        if (unlockTimes[s] < 0 && unlockTimes[(s + SPOKES - 1) % SPOKES] < 0) continue;
+        const adjGlow = Math.max(glow[s], glow[(s + SPOKES - 1) % SPOKES]);
+
+        if (adjGlow > 0.16) {
+          ctx.beginPath();
+          traceSpokeForward(s, true);
+          ctx.strokeStyle = `rgba(242, 242, 239, ${adjGlow * 0.14})`;
+          ctx.lineWidth = 3.6;
+          ctx.stroke();
+        }
+
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(aBound) * rSpokeStart, cy + Math.sin(aBound) * rSpokeStart);
-        ctx.lineTo(cx + Math.cos(aBound) * maxR, cy + Math.sin(aBound) * maxR);
+        traceSpokeForward(s, true);
+        ctx.strokeStyle =
+          adjGlow > 0.16
+            ? `rgba(242, 242, 239, ${0.16 + adjGlow * 0.74})`
+            : 'rgba(242, 242, 239, 0.14)';
+        ctx.lineWidth = adjGlow > 0.24 ? 1.35 : 0.95;
         ctx.stroke();
+
+        // Luminous silk knot joints at rings 1..4 on highlighted edges
+        if (adjGlow > 0.28) {
+          ctx.fillStyle = `rgba(242, 242, 239, ${adjGlow * 0.88})`;
+          for (let k = 1; k < RINGS - 1; k++) {
+            const id = nIdx(s, k);
+            ctx.beginPath();
+            ctx.arc(wx[id], wy[id], 1.65, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
-      // 3. Clean dark center disc & soft inner vignette
+      // 3. Clean dark center disc & soft edge feather
       const centerGrad = ctx.createRadialGradient(cx, cy, rTickInner * 0.85, cx, cy, rSpokeStart + 12);
       centerGrad.addColorStop(0, '#090c12');
       centerGrad.addColorStop(0.84, 'rgba(9, 12, 18, 0.98)');
@@ -267,7 +443,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       ctx.arc(cx, cy, rSpokeStart + 12, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4. 144 neutral fine radial dial ticks (12 ticks per 30° wedge; major tick at each label center)
+      // 4. 144 neutral fine radial dial ticks
       const totalTicks = 144;
       for (let i = 0; i < totalTicks; i++) {
         const wedgeIdx = Math.floor(((i + 6) % totalTicks) / 12);
@@ -283,18 +459,18 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.stroke();
       }
 
-      // 5. 12 perimeter boundary dots between discipline labels
-      for (let i = 0; i < 12; i++) {
-        if (unlockTimes[i] < 0) continue;
-        const aBound = -Math.PI / 2 + (i - 0.5) * step;
-        const lit = Math.max(glow[i], glow[(i + 11) % 12]) > 0.22;
+      // 5. 12 perimeter boundary dots pinned cleanly to silk spoke anchors
+      for (let s = 0; s < SPOKES; s++) {
+        if (unlockTimes[s] < 0 && unlockTimes[(s + SPOKES - 1) % SPOKES] < 0) continue;
+        const aBound = -Math.PI / 2 + (s - 0.5) * step;
+        const lit = Math.max(glow[s], glow[(s + SPOKES - 1) % SPOKES]) > 0.22;
         ctx.beginPath();
         ctx.arc(cx + Math.cos(aBound) * rDot, cy + Math.sin(aBound) * rDot, lit ? 2.2 : 1.5, 0, Math.PI * 2);
         ctx.fillStyle = lit ? 'rgba(242, 242, 239, 0.96)' : 'rgba(242, 242, 239, 0.36)';
         ctx.fill();
       }
 
-      // 6. 12 curved/tangent discipline labels centered inside each wedge
+      // 6. 12 tangent discipline labels centered inside each wedge
       const fontSize = Math.max(9.5, Math.min(11.5, minDim * 0.0125));
       ctx.font = `600 ${fontSize}px "Martian Mono", monospace`;
       ctx.textAlign = 'center';
@@ -378,6 +554,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   }, [motionEnabled, tuneInLabel]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const prev = pointerRef.current;
+    const vx = prev.inside ? e.clientX - prev.x : 0;
+    const vy = prev.inside ? e.clientY - prev.y : 0;
+
     const cx = window.innerWidth * 0.5;
     const cy = window.innerHeight * 0.5;
     const dx = e.clientX - cx;
@@ -386,13 +566,16 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
     if (dist < radiusThresholdRef.current) {
       hoveredWedgeRef.current = -1;
+      pointerRef.current = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, inside: false };
       return;
     }
 
-    const step = (Math.PI * 2) / 12;
+    pointerRef.current = { x: e.clientX, y: e.clientY, vx, vy, inside: true };
+
+    const step = (Math.PI * 2) / SPOKES;
     let rel = Math.atan2(dy, dx) - (-Math.PI / 2 - step * 0.5);
     rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const idx = Math.floor(rel / step) % 12;
+    const idx = Math.floor(rel / step) % SPOKES;
 
     if (idx !== hoveredWedgeRef.current) {
       hoveredWedgeRef.current = idx;
@@ -412,6 +595,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       onPointerMove={handlePointerMove}
       onPointerLeave={() => {
         hoveredWedgeRef.current = -1;
+        pointerRef.current = { x: -999, y: -999, vx: 0, vy: 0, inside: false };
       }}
       onClick={triggerEnter}
       role="button"
