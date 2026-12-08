@@ -82,19 +82,30 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
-  const targetZRef = useRef(0);
   const swipeStartRef = useRef<number | null>(null);
+  // Continuous (unwrapped) corridor position so the vault can travel backward as well as forward
+  const prevIndexRef = useRef(activeIndex);
+  const cumStepsRef = useRef(0);
+  const manualZRef = useRef(0);
+  const scrollZRef = useRef(0);
+  const onOpenProjectRef = useRef(onOpenProject);
+  onOpenProjectRef.current = onOpenProject;
   const [switching, setSwitching] = useState(false);
   const [paused, setPaused] = useState(false);
 
   const activeReel = reels[activeIndex] ?? reels[0];
 
   useEffect(() => {
-    targetZRef.current = activeIndex * 2.16;
+    const n = Math.max(1, reels.length);
+    let d = activeIndex - prevIndexRef.current;
+    if (d > n / 2) d -= n;
+    else if (d < -n / 2) d += n;
+    prevIndexRef.current = activeIndex;
+    cumStepsRef.current += d;
     setSwitching(true);
     const t = window.setTimeout(() => setSwitching(false), 300);
     return () => window.clearTimeout(t);
-  }, [activeIndex]);
+  }, [activeIndex, reels.length]);
 
   useEffect(() => {
     if (!motionEnabled || paused || reels.length <= 1) return;
@@ -223,12 +234,11 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     scene.add(rigGroup);
 
     // Build 12-tile 2K archive atlas from Divo's real projects
-    const atlasEntries = PROJECTS.filter((p) => p.darkSafe !== false && !p.isDummy)
-      .slice(0, 12)
-      .map((p) => ({ title: p.title, tag: p.category, image: p.image }));
-    while (atlasEntries.length < 12) {
-      atlasEntries.push(atlasEntries[atlasEntries.length % Math.max(1, atlasEntries.length)]);
+    const atlasProjects: ProjectItem[] = PROJECTS.filter((p) => p.darkSafe !== false && !p.isDummy).slice(0, 12);
+    while (atlasProjects.length < 12) {
+      atlasProjects.push(atlasProjects[atlasProjects.length % Math.max(1, atlasProjects.length)]);
     }
+    const atlasEntries = atlasProjects.map((p) => ({ title: p.title, tag: p.category, image: p.image }));
     const atlas = createVaultAtlasTexture(atlasEntries);
 
     const disposables: Array<{ dispose: () => void }> = [floorTex, glowTex, moteTex, moteGeo, moteMat, atlas];
@@ -258,8 +268,19 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const zStep = 0.72;
     interface CardSlot {
       matrix: THREE.Matrix4;
+      pos: THREE.Vector3;
+      quat: THREE.Quaternion;
+      scale: number;
       tileIdx: number;
     }
+
+    // Hoverable instanced parts (artwork face + sleeve body share instance ids)
+    interface HoverPart {
+      inst: THREE.InstancedMesh;
+      base: THREE.Matrix4;
+    }
+    const hoverParts: HoverPart[] = [];
+    let faceInst: THREE.InstancedMesh | null = null;
 
     // Arrange 28 dense upright filing-card bays flanking corridor & ceiling (matching skhiladze.com archive)
     const collectCardSlots = (): CardSlot[] => {
@@ -272,7 +293,13 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         dummy.rotation.set(rx, ry, rz);
         dummy.scale.setScalar(scale);
         dummy.updateMatrix();
-        slots.push({ matrix: dummy.matrix.clone(), tileIdx: (seq * 5) % atlas.tileCount });
+        slots.push({
+          matrix: dummy.matrix.clone(),
+          pos: dummy.position.clone(),
+          quat: dummy.quaternion.clone(),
+          scale,
+          tileIdx: (seq * 5) % atlas.tileCount,
+        });
         seq++;
       };
 
@@ -378,6 +405,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           inst.setMatrixAt(idx, combined);
         });
         inst.instanceMatrix.needsUpdate = true;
+        if (isArtFace) {
+          const white = new THREE.Color(1, 1, 1);
+          cardSlots.forEach((_, idx) => inst.setColorAt(idx, white));
+          faceInst = inst;
+        }
+        hoverParts.push({ inst, base: srcMesh.matrixWorld.clone() });
         vaultGroup.add(inst);
         disposables.push(clonedGeo, mat, inst);
       });
@@ -406,7 +439,136 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     };
     window.addEventListener('resize', onResize);
 
+    // ---- Page scroll scrubs the corridor (scroll down = forward, scroll up = backward) ----
+    const onScroll = () => {
+      const y = Math.min(Math.max(window.scrollY, 0), window.innerHeight);
+      scrollZRef.current = y * 0.009;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // ---- Pointer hover / click / drag on the instanced card racks ----
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const hoverAmt = new Float32Array(cardSlots.length);
+    const animating = new Set<number>();
+    const tmpV = new THREE.Vector3();
+    const tmpS = new THREE.Vector3();
+    const tmpM = new THREE.Matrix4();
+    const tmpCombined = new THREE.Matrix4();
+    const tmpC = new THREE.Color();
+    let hoverIdx = -1;
+    let pointerIn = false;
+    let dragging = false;
+    let dragLastX = 0;
+    let dragDist = 0;
+
+    const applyHover = (idx: number, h: number) => {
+      const s = cardSlots[idx];
+      if (!s) return;
+      tmpV.set(0, 0, 1).applyQuaternion(s.quat).multiplyScalar(0.3 * h).add(s.pos);
+      const k = s.scale * (1 + 0.09 * h);
+      tmpS.set(k, k, k);
+      tmpM.compose(tmpV, s.quat, tmpS);
+      hoverParts.forEach((part) => {
+        tmpCombined.copy(tmpM).multiply(part.base);
+        part.inst.setMatrixAt(idx, tmpCombined);
+        part.inst.instanceMatrix.needsUpdate = true;
+      });
+      if (faceInst) {
+        tmpC.setRGB(1 + 0.8 * h, 1 + 0.5 * h, 1 + 0.25 * h);
+        faceInst.setColorAt(idx, tmpC);
+        if (faceInst.instanceColor) faceInst.instanceColor.needsUpdate = true;
+      }
+    };
+
+    const setHover = (idx: number) => {
+      if (idx === hoverIdx) return;
+      if (hoverIdx >= 0) animating.add(hoverIdx);
+      hoverIdx = idx;
+      if (idx >= 0) animating.add(idx);
+      canvas.style.cursor = idx >= 0 ? 'pointer' : '';
+      if (idx >= 0) canvas.setAttribute('data-cursor', 'Inspect');
+      else canvas.removeAttribute('data-cursor');
+    };
+
+    const pick = () => {
+      if (!faceInst || !pointerIn || dragging) {
+        setHover(-1);
+        return;
+      }
+      vaultGroup.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObject(faceInst, false);
+      const id = hits.length > 0 ? hits[0].instanceId : undefined;
+      setHover(id !== undefined ? id : -1);
+    };
+
+    const updatePointer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    };
+
+    const onCanvasMove = (e: PointerEvent) => {
+      pointerIn = true;
+      updatePointer(e);
+      if (dragging) {
+        const dx = e.clientX - dragLastX;
+        dragLastX = e.clientX;
+        dragDist += Math.abs(dx);
+        manualZRef.current -= dx * 0.014;
+      }
+      pick();
+    };
+    const onCanvasLeave = () => {
+      pointerIn = false;
+      pick();
+    };
+    const onCanvasDown = (e: PointerEvent) => {
+      dragging = true;
+      dragLastX = e.clientX;
+      dragDist = 0;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    };
+    const onCanvasUp = (e: PointerEvent) => {
+      dragging = false;
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      updatePointer(e);
+      pick();
+    };
+    const onCanvasClick = () => {
+      if (dragDist > 6) return;
+      if (hoverIdx >= 0) {
+        const proj = atlasProjects[cardSlots[hoverIdx]?.tileIdx ?? 0];
+        if (proj) onOpenProjectRef.current(proj);
+      }
+    };
+    // Horizontal wheel / Shift+wheel over the racks also scrubs the corridor (page scroll stays native)
+    const onCanvasWheel = (e: WheelEvent) => {
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+        manualZRef.current += (e.deltaX || e.deltaY) * 0.01;
+      }
+    };
+    canvas.addEventListener('pointermove', onCanvasMove);
+    canvas.addEventListener('pointerleave', onCanvasLeave);
+    canvas.addEventListener('pointerdown', onCanvasDown);
+    canvas.addEventListener('pointerup', onCanvasUp);
+    canvas.addEventListener('pointercancel', onCanvasUp);
+    canvas.addEventListener('click', onCanvasClick);
+    canvas.addEventListener('wheel', onCanvasWheel, { passive: false });
+
     let raf = 0;
+    let frame = 0;
     let currentZ = 0;
     let prevTarget = 0;
     let isVisible = true;
@@ -424,11 +586,28 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (!isVisible) return;
 
       const t = now * 0.001;
-      const targetZ = targetZRef.current;
+      frame++;
+      const targetZ = cumStepsRef.current * 2.16 + manualZRef.current + scrollZRef.current;
       const deltaZ = targetZ - currentZ;
       currentZ += deltaZ * 0.085;
 
-      vaultGroup.position.z = currentZ % zStep;
+      // Positive modulo -> the corridor loops seamlessly in both directions
+      vaultGroup.position.z = ((currentZ % zStep) + zStep) % zStep;
+
+      // Cards slide under a still pointer while scrubbing, so keep hover in sync
+      if (pointerIn && !dragging && frame % 3 === 0) pick();
+
+      if (animating.size > 0) {
+        animating.forEach((idx) => {
+          const target = idx === hoverIdx ? 1 : 0;
+          let h = hoverAmt[idx];
+          h += (target - h) * 0.18;
+          if (Math.abs(target - h) < 0.004) h = target;
+          hoverAmt[idx] = h;
+          applyHover(idx, h);
+          if (h === target && target === 0) animating.delete(idx);
+        });
+      }
 
       const vel = targetZ - prevTarget;
       prevTarget += vel * 0.1;
@@ -463,6 +642,16 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       observer.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
+      canvas.removeEventListener('pointermove', onCanvasMove);
+      canvas.removeEventListener('pointerleave', onCanvasLeave);
+      canvas.removeEventListener('pointerdown', onCanvasDown);
+      canvas.removeEventListener('pointerup', onCanvasUp);
+      canvas.removeEventListener('pointercancel', onCanvasUp);
+      canvas.removeEventListener('click', onCanvasClick);
+      canvas.removeEventListener('wheel', onCanvasWheel);
+      canvas.style.cursor = '';
+      canvas.removeAttribute('data-cursor');
       disposables.forEach((d) => d.dispose());
       renderer?.dispose();
     };
