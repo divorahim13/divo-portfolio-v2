@@ -137,8 +137,10 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dotsRef = useRef<HTMLDivElement | null>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
   const scrollProgressRef = useRef(0);
+  const exitProgressRef = useRef(0);
   const lastScrollTimeRef = useRef(0);
   const [showreelCut, setShowreelCut] = useState(0);
   const setShowreelCutRef = useRef<((cut: number) => void) | null>(null);
@@ -174,21 +176,25 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       const sec = sectionRef.current;
       if (!sec) return;
       const runway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const targetTop = sec.offsetTop + (clamped / Math.max(1, reels.length - 1)) * runway;
+      const targetTop = sec.offsetTop + (clamped / Math.max(1, reels.length - 1)) * (runway * 0.88);
       window.scrollTo({ top: targetTop, behavior: 'smooth' });
     },
     [reels.length, onSelectIndex]
   );
 
-  // Sync vertical scroll inside pinned 460vh Hero runway
+  // Sync vertical scroll inside pinned 500vh Hero runway (0..88% stations, 88%..100% exit glide into #work)
   useEffect(() => {
     const syncScroll = () => {
       const sec = sectionRef.current;
       if (!sec) return;
       const rect = sec.getBoundingClientRect();
       const runway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -rect.top / runway));
+      const rawP = -rect.top / runway;
+      const p = Math.min(1, Math.max(0, rawP / 0.88));
       scrollProgressRef.current = p;
+
+      const exitRaw = (-rect.top - runway * 0.88) / (runway * 0.12 + window.innerHeight * 0.55);
+      exitProgressRef.current = Math.min(1, Math.max(0, exitRaw));
       lastScrollTimeRef.current = performance.now();
 
       const count = Math.max(1, reelsRef.current.length);
@@ -391,7 +397,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       blending: THREE.AdditiveBlending,
     });
     const hoverDot = new THREE.Sprite(hoverDotMat);
-    hoverDot.scale.set(0.14, 0.14, 1);
+    hoverDot.scale.set(0.068, 0.068, 1);
     hoverDot.renderOrder = 25;
     scene.add(hoverDot);
 
@@ -588,7 +594,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             : kind === 'right'
             ? (0.5 - fracHash) * 2 * staggerRange
             : 0;
-        const staggerY = kind === 'top-left' || kind === 'top-right' ? (fracHash - 0.5) * 0.05 : 0;
+        const staggerY = kind === 'top-left' || kind === 'top-right' ? fracHash * 0.04 : 0;
 
         dummy.position.set(x + staggerX, y + staggerY, z);
         dummy.rotation.set(0, 0, 0);
@@ -610,17 +616,17 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
       for (let i = 0; i < bays; i++) {
         const zBay = zStart - i * Z_STEP;
-        // Upper ceiling rack rows cleanly above flat guide track
-        pushCard(-2.74, CAM_Y + 0.75, zBay, 'top-left', 0);
-        pushCard(2.74, CAM_Y + 0.75, zBay, 'top-right', 0);
+        // Upper ceiling rack rows with clean air-gap clearance above flat divider rail
+        pushCard(-2.74, CAM_Y + 0.8, zBay, 'top-left', 0);
+        pushCard(2.74, CAM_Y + 0.8, zBay, 'top-right', 0);
 
-        // Middle wall rack rows (x_inner ≈ ±1.74)
-        pushCard(-2.84, 0.02, zBay - 0.14, 'left', 0.09);
-        pushCard(2.84, 0.02, zBay - 0.14, 'right', 0.09);
+        // Middle wall rack rows cleanly below horizontal divider rail
+        pushCard(-2.84, -0.01, zBay - 0.14, 'left', 0.09);
+        pushCard(2.84, -0.01, zBay - 0.14, 'right', 0.09);
 
-        // Lower wall rack rows framing dark chevron walkway (x_inner ≈ ±1.78)
-        pushCard(-2.88, -1.4, zBay - 0.28, 'left', 0.12);
-        pushCard(2.88, -1.4, zBay - 0.28, 'right', 0.12);
+        // Lower wall rack rows framing dark chevron walkway
+        pushCard(-2.88, -1.46, zBay - 0.28, 'left', 0.12);
+        pushCard(2.88, -1.46, zBay - 0.28, 'right', 0.12);
       }
       return slots;
     };
@@ -749,17 +755,22 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
       tmpV.copy(s.pos);
       if (s.kind === 'left') {
-        tmpV.x += 0.38 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.x += 0.36 * h;
+        tmpV.z += 0.035 * h;
       } else if (s.kind === 'right') {
-        tmpV.x -= 0.38 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.x -= 0.36 * h;
+        tmpV.z += 0.035 * h;
+      } else if (s.kind === 'top-left') {
+        tmpV.x += 0.34 * h;
+        tmpV.y -= 0.042 * h;
+        tmpV.z += 0.035 * h;
       } else {
-        tmpV.y -= 0.28 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.x -= 0.34 * h;
+        tmpV.y -= 0.042 * h;
+        tmpV.z += 0.035 * h;
       }
 
-      const k = s.scale * (1 + 0.02 * h);
+      const k = s.scale * (1 + 0.012 * h);
       tmpS.set(k, k, k);
       tmpM.compose(tmpV, s.quat, tmpS);
       hoverParts.forEach((part) => {
@@ -871,6 +882,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     let lastNow = performance.now();
     let smoothTrack = 0;
     let dockOffset = 0;
+    let smoothExit = 0;
     let isVisible = true;
     const activeColor = new THREE.Color(REEL_THEMES[0]);
     const colorA = new THREE.Color();
@@ -897,31 +909,43 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       frame++;
       const reelCount = Math.max(1, reelsRef.current.length);
 
-      // Silky linear scroll-to-corridor dolly + gentle idle docking (180ms after scroll stops)
+      // Silky linear scroll-to-corridor dolly + gentle idle docking + 3D Portal Exit Glide into Section 2
       const rawTrack = scrollProgressRef.current * Math.max(0, reelCount - 1);
       const timeSinceScroll = now - lastScrollTimeRef.current;
       const nearestStop = Math.round(rawTrack);
       const nearDiff = nearestStop - rawTrack;
-      const wantsDock = timeSinceScroll > 180 && Math.abs(nearDiff) < 0.32;
+      const wantsDock = exitProgressRef.current <= 0.02 && timeSinceScroll > 180 && Math.abs(nearDiff) < 0.32;
       dockOffset += ((wantsDock ? nearDiff : 0) - dockOffset) * (1 - Math.exp(-6.5 * dt));
 
       const prevTrack = smoothTrack;
       smoothTrack += (rawTrack + dockOffset - smoothTrack) * (1 - Math.exp(-8.2 * dt));
       const trackVel = (smoothTrack - prevTrack) / dt;
 
-      // World-space Z of camera travelling seamlessly forward/backward down corridor
-      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP;
+      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-7.5 * dt));
+      const exitEase = smoothExit * smoothExit * (3 - 2 * smoothExit);
 
-      // Subtle parallax + dynamic telephoto FOV breath during scroll
+      // World-space Z of camera travelling seamlessly forward/backward down corridor (+ exit portal advance)
+      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP - exitEase * 5.6;
+      vaultGroup.scale.x = 1 + exitEase * 0.12;
+      if (renderer) renderer.toneMappingExposure = 1.06 - exitEase * 0.56;
+
+      if (dotsRef.current) {
+        const dotsFade = Math.max(0, 1 - smoothExit * 1.6);
+        dotsRef.current.style.opacity = dotsFade.toFixed(3);
+        dotsRef.current.style.transform = `translate3d(-50%, ${((1 - dotsFade) * 14).toFixed(1)}px, 0)`;
+        dotsRef.current.style.pointerEvents = dotsFade > 0.2 ? 'auto' : 'none';
+      }
+
+      // Subtle parallax + dynamic telephoto FOV breath + downward chevron tilt on Section 2 portal exit
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
       const camAlpha = 1 - Math.exp(-5.8 * dt);
       camera.position.x += (mx * 0.18 - camera.position.x) * camAlpha;
       camera.position.y += (CAM_Y - my * 0.08 - camera.position.y) * camAlpha;
       camera.position.z = zCam;
-      camera.lookAt(camera.position.x * 0.14, CAM_Y, zCam - 16);
+      camera.lookAt(camera.position.x * 0.14, CAM_Y - exitEase * 0.36, zCam - 16);
 
-      const targetFov = 52 + Math.min(2.2, Math.abs(trackVel) * 0.85);
+      const targetFov = 52 + exitEase * 5.0 + Math.min(2.2, Math.abs(trackVel) * 0.85);
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
         camera.updateProjectionMatrix();
@@ -992,10 +1016,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (hoverRackIdx >= 0 && hoverAmt[hoverRackIdx] > 0.04) {
         const s = cardSlots[hoverRackIdx];
         const h = hoverAmt[hoverRackIdx];
-        const dx = s.kind === 'left' ? 0.38 * h : s.kind === 'right' ? -0.38 * h : 0;
-        const dy = s.kind === 'top-left' || s.kind === 'top-right' ? -0.28 * h : 0;
-        const cornerX = s.kind === 'left' || s.kind === 'top-left' ? 1.04 : -1.04;
-        const cornerY = -0.62;
+        const isLeft = s.kind === 'left' || s.kind === 'top-left';
+        const isTop = s.kind === 'top-left' || s.kind === 'top-right';
+        const dx = (isTop ? 0.34 : 0.36) * h * (isLeft ? 1 : -1);
+        const dy = isTop ? -0.042 * h : 0;
+        const cornerX = isLeft ? 0.98 : -0.98;
+        const cornerY = -0.54;
         hoverDot.position.set(s.pos.x + dx + cornerX, s.pos.y + dy + cornerY, s.pos.z + 0.045);
         hoverDotMat.opacity = Math.min(1, h * 1.2);
       } else {
@@ -1057,7 +1083,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           Inspect {activeReel.title}
         </button>
 
-        <div className="hero__dots" role="tablist" aria-label="Featured showcase selector">
+        <div ref={dotsRef} className="hero__dots" role="tablist" aria-label="Featured showcase selector">
           {reels.map((item, idx) => (
             <button
               key={item.id}

@@ -20,6 +20,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   onTick,
 }) => {
   const [openIdx, setOpenIdx] = useState(0);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -1, y: -1, inside: false });
@@ -29,15 +30,22 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   const activeService = services[openIdx] ?? services[0];
   const previewProject = projectById(activeService.previewId);
 
-  // Scroll-linked desktop accordion progression across 6 disciplines
+  // Scroll-linked bespoke entrance transition + desktop accordion progression across 6 disciplines
   useEffect(() => {
     const onScroll = () => {
-      if (window.innerWidth <= 760) return;
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const span = Math.max(1, el.offsetHeight - window.innerHeight);
-      if (rect.top > 40 || rect.bottom < window.innerHeight - 40) return;
+      const vh = window.innerHeight || 900;
+      const rawEnter = !motionEnabled ? 1 : 1 - Math.min(1, Math.max(0, rect.top / (vh * 0.88)));
+      const easeEnter = rawEnter * rawEnter * (3 - 2 * rawEnter);
+      if (sectionRef.current) {
+        sectionRef.current.style.setProperty('--make-enter', easeEnter.toFixed(4));
+      }
+
+      if (window.innerWidth <= 760) return;
+      const span = Math.max(1, el.offsetHeight - vh);
+      if (rect.top > 40 || rect.bottom < vh - 40) return;
       const p = Math.max(0, Math.min(0.999, -rect.top / span));
       const band = Math.min(services.length - 1, Math.floor(p * services.length));
       if (band !== lastScrollBandRef.current) {
@@ -46,8 +54,13 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [services.length]);
+    window.addEventListener('resize', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [services.length, motionEnabled]);
 
   // Real-time rasterized 'v' chevron preview matrix (52x30 crisp matrix, cached luma, IntersectionObserver pause)
   useEffect(() => {
@@ -170,8 +183,11 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   }, [previewProject, motionEnabled]);
 
   return (
-    <section id="work" className="make">
-      <div ref={trackRef} className="make__track">
+    <section ref={sectionRef} className="make">
+      <div className="make__bridge" aria-hidden="true">
+        <div className="make__horizon-beam" />
+      </div>
+      <div id="work" ref={trackRef} className="make__track">
         <div className="make__pin">
           <div className="make__side">
             <div className="wave-eyebrow">
