@@ -1,6 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { TRANSLATIONS, type Lang } from './data/i18n';
-import { FEATURED_REELS, PROJECTS, SERVICES, TIMELINE_CHAPTERS, type ProjectItem } from './data/projects';
+import {
+  DARK_GATE_IMAGES,
+  PROJECTS,
+  SERVICES,
+  TIMELINE_CHAPTERS,
+  localizeChapter,
+  localizeProject,
+  localizeService,
+  type ProjectItem,
+} from './data/projects';
 import { soundEngine } from './utils/audio';
 import { CustomCursor } from './components/CustomCursor';
 import { IntroGate } from './components/IntroGate';
@@ -26,29 +35,83 @@ export const App: React.FC = () => {
   const [lang, setLang] = useState<Lang>('en');
   const [soundOn, setSoundOn] = useState(false);
   const [motionEnabled, setMotionEnabled] = useState(true);
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactScope, setContactScope] = useState('');
+  const [pastHero, setPastHero] = useState(false);
+  const [atContact, setAtContact] = useState(false);
 
   const t = TRANSLATIONS[lang];
 
-  const gateRenders = useMemo(
-    () => [
-      './renders/showreel_hero.png',
-      './renders/div_lang.png',
-      './renders/deutschpintar_cards.png',
-      './renders/bg_remover.png',
-      './renders/cafe_pos.png',
-      './renders/lintas_dl.png',
-      './renders/nusaforge.png',
-      './renders/ronda_bareng.png',
-      './renders/client_web.png',
-      './renders/commerce_3d.png',
-      './renders/deutschpintar_arch.png',
-      './renders/deutschpintar_quiz.png',
-    ],
-    []
+  const localizedProjects = useMemo(
+    () => PROJECTS.map((p) => localizeProject(p, lang)),
+    [lang]
   );
+  const localizedFeatured = useMemo(
+    () => localizedProjects.filter((p) => p.featured),
+    [localizedProjects]
+  );
+  const localizedServices = useMemo(
+    () => SERVICES.map((s) => localizeService(s, lang)),
+    [lang]
+  );
+  const localizedChapters = useMemo(
+    () => TIMELINE_CHAPTERS.map((c) => localizeChapter(c, lang)),
+    [lang]
+  );
+
+  const selectedProject = useMemo(
+    () => localizedProjects.find((p) => p.id === selectedProjectId) ?? null,
+    [localizedProjects, selectedProjectId]
+  );
+
+  const gateRenders = useMemo(() => {
+    const out: string[] = [];
+    const src = DARK_GATE_IMAGES.length > 0 ? DARK_GATE_IMAGES : ['./renders/showreel_hero.png'];
+    for (let i = 0; i < 12; i++) {
+      out.push(src[i % src.length]);
+    }
+    return out;
+  }, []);
+
+  // Lock page scroll while IntroGate is open so no background scrollbar renders
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    if (gateOpen) {
+      html.style.overflow = 'hidden';
+      body.style.overflow = 'hidden';
+    } else {
+      html.style.overflow = '';
+      body.style.overflow = '';
+    }
+    return () => {
+      html.style.overflow = '';
+      body.style.overflow = '';
+    };
+  }, [gateOpen]);
+
+  // Track scroll position to clean up fixed header & floating contact CTA on inner sections
+  useEffect(() => {
+    const updateScrollState = () => {
+      const y = window.scrollY;
+      setPastHero(y > window.innerHeight * 0.52);
+      const contactEl = document.getElementById('contact');
+      if (contactEl) {
+        const rect = contactEl.getBoundingClientRect();
+        setAtContact(rect.top < window.innerHeight * 0.62);
+      } else {
+        setAtContact(false);
+      }
+    };
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState, { passive: true });
+    updateScrollState();
+    return () => {
+      window.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [viewMode]);
 
   const handleEnterGate = () => {
     setGateOpen(false);
@@ -71,7 +134,7 @@ export const App: React.FC = () => {
 
   const handleOpenProject = (item: ProjectItem) => {
     soundEngine.playOpen();
-    setSelectedProject(item);
+    setSelectedProjectId(item.id);
   };
 
   const handleScrollTo = (id: string) => {
@@ -105,12 +168,19 @@ export const App: React.FC = () => {
 
       <FlockTransition active={flockActive} onDone={() => setFlockActive(false)} />
 
-      <Header t={t} viewMode={viewMode} onSetViewMode={handleSetViewMode} onScrollTo={handleScrollTo} />
+      <Header
+        t={t}
+        viewMode={viewMode}
+        hidden={gateOpen}
+        compact={pastHero || viewMode === 'full'}
+        onSetViewMode={handleSetViewMode}
+        onScrollTo={handleScrollTo}
+      />
 
       <main>
         {viewMode === 'featured' ? (
           <HeroVault
-            reels={FEATURED_REELS}
+            reels={localizedFeatured}
             activeIndex={activeReel}
             motionEnabled={motionEnabled}
             onSelectIndex={(idx) => {
@@ -122,7 +192,7 @@ export const App: React.FC = () => {
         ) : (
           <FullArchive
             t={t}
-            items={PROJECTS}
+            items={localizedProjects}
             onOpenProject={handleOpenProject}
             onTick={() => soundEngine.playTick(690)}
           />
@@ -130,8 +200,8 @@ export const App: React.FC = () => {
 
         <WorkSection
           t={t}
-          services={SERVICES}
-          projects={PROJECTS}
+          services={localizedServices}
+          projects={localizedProjects}
           motionEnabled={motionEnabled}
           onOpenProject={handleOpenProject}
           onTick={() => soundEngine.playTick(580)}
@@ -139,8 +209,8 @@ export const App: React.FC = () => {
 
         <AboutTimeline
           t={t}
-          chapters={TIMELINE_CHAPTERS}
-          showcaseProjects={PROJECTS.slice(0, 6)}
+          chapters={localizedChapters}
+          showcaseProjects={localizedFeatured.slice(0, 6)}
           onOpenProject={handleOpenProject}
         />
 
@@ -160,6 +230,7 @@ export const App: React.FC = () => {
         t={t}
         lang={lang}
         soundOn={soundOn}
+        hideFab={gateOpen || atContact || viewMode === 'full'}
         onSetLang={(l) => {
           setLang(l);
           soundEngine.playTick(660);
@@ -174,12 +245,12 @@ export const App: React.FC = () => {
 
       <ProjectLightbox
         t={t}
-        items={PROJECTS}
+        items={localizedProjects}
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-        onSelectProject={(item) => setSelectedProject(item)}
+        onClose={() => setSelectedProjectId(null)}
+        onSelectProject={(item) => setSelectedProjectId(item.id)}
         onInquireProject={(item) => {
-          setSelectedProject(null);
+          setSelectedProjectId(null);
           setContactScope(`${item.title} (${item.category})`);
           setContactOpen(true);
         }}

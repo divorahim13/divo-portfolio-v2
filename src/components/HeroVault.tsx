@@ -19,8 +19,8 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.fillStyle = '#070a0f';
     ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(242, 242, 239, 0.065)';
+    ctx.lineWidth = 1.4;
     const step = 32;
     for (let y = 12; y < 512; y += step) {
       for (let x = 12; x < 512; x += step) {
@@ -35,7 +35,7 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 18);
+  tex.repeat.set(6, 20);
   return tex;
 }
 
@@ -46,9 +46,9 @@ function makeGlowSpriteTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
-    g.addColorStop(0, 'rgba(255, 132, 72, 0.72)');
-    g.addColorStop(0.28, 'rgba(251, 94, 40, 0.36)');
-    g.addColorStop(0.7, 'rgba(251, 94, 40, 0.06)');
+    g.addColorStop(0, 'rgba(255, 118, 58, 0.82)');
+    g.addColorStop(0.24, 'rgba(251, 94, 40, 0.36)');
+    g.addColorStop(0.65, 'rgba(251, 94, 40, 0.05)');
     g.addColorStop(1, 'rgba(9, 12, 18, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
@@ -73,7 +73,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   useEffect(() => {
     targetZRef.current = activeIndex * 2.1;
     setSwitching(true);
-    const t = window.setTimeout(() => setSwitching(false), 320);
+    const t = window.setTimeout(() => setSwitching(false), 300);
     return () => window.clearTimeout(t);
   }, [activeIndex]);
 
@@ -104,72 +104,78 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.02;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x090c12);
-    scene.fog = new THREE.FogExp2(0x090c12, 0.048);
+    scene.fog = new THREE.FogExp2(0x090c12, 0.056);
 
     const camera = new THREE.PerspectiveCamera(
-      46,
+      45,
       (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight),
       0.1,
       90
     );
-    camera.position.set(0, 0.05, 5.2);
+    camera.position.set(0, 0.04, 5.2);
 
-    // Atmosphere & Corridor Lighting
-    scene.add(new THREE.AmbientLight(0x1f2838, 1.3));
+    // Subtle gallery corridor lighting
+    scene.add(new THREE.AmbientLight(0x161d29, 1.05));
 
-    const overheadCool = new THREE.DirectionalLight(0xcdd8f0, 1.5);
-    overheadCool.position.set(1.5, 6.0, 3.5);
+    const overheadCool = new THREE.DirectionalLight(0xbcc9e2, 1.25);
+    overheadCool.position.set(1.2, 6.0, 3.8);
     scene.add(overheadCool);
 
-    const backOrange = new THREE.PointLight(0xfb5e28, 42, 42, 1.35);
-    backOrange.position.set(0, 0.25, -16);
+    const backOrange = new THREE.PointLight(0xfb5e28, 26, 42, 1.35);
+    backOrange.position.set(0, 0.3, -18.5);
     scene.add(backOrange);
 
-    const midOrange = new THREE.PointLight(0xff7a4d, 16, 20, 1.5);
-    midOrange.position.set(0, 1.75, -2.5);
+    const midOrange = new THREE.PointLight(0xe55222, 7, 16, 1.5);
+    midOrange.position.set(0, 1.55, -3.2);
     scene.add(midOrange);
 
-    const sideRimL = new THREE.PointLight(0x4a638d, 8, 22, 1.5);
-    sideRimL.position.set(-4.5, -0.5, -5);
+    const sideRimL = new THREE.PointLight(0x3a4e70, 5.5, 22, 1.5);
+    sideRimL.position.set(-4.2, -0.4, -5);
     scene.add(sideRimL);
 
-    const sideRimR = new THREE.PointLight(0x8c4728, 10, 22, 1.5);
-    sideRimR.position.set(4.5, -0.5, -5);
+    const sideRimR = new THREE.PointLight(0x3a2c2b, 3.2, 20, 1.5);
+    sideRimR.position.set(4.2, -0.4, -5);
     scene.add(sideRimR);
 
     // Vanishing point warm volumetric sprite
     const glowTex = makeGlowSpriteTexture();
     const glowSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
     );
-    glowSprite.position.set(0, 0.2, -24);
-    glowSprite.scale.set(16, 16, 1);
+    glowSprite.position.set(0, 0.25, -24);
+    glowSprite.scale.set(14.5, 14.5, 1);
     scene.add(glowSprite);
 
-    // Reflective faint chevron floor
+    // Subtle chevron corridor aisle floor
     const floorTex = makeFloorChevronTexture();
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 52),
+      new THREE.PlaneGeometry(13, 56),
       new THREE.MeshStandardMaterial({
         map: floorTex,
-        color: 0x161b24,
-        roughness: 0.52,
-        metalness: 0.45,
+        color: 0x11151e,
+        roughness: 0.48,
+        metalness: 0.52,
       })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, -3.15, -16);
+    floorMesh.position.set(0, -2.95, -18);
     scene.add(floorMesh);
 
     const vaultGroup = new THREE.Group();
     scene.add(vaultGroup);
 
     const rigGroup = new THREE.Group();
-    rigGroup.position.set(0, 1.52, -1.65);
+    rigGroup.position.set(0, 1.44, -1.62);
     scene.add(rigGroup);
 
     const disposables: Array<{ dispose: () => void }> = [floorTex, glowTex];
@@ -181,15 +187,14 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       (gltf) => {
         if (disposed) return;
         const rig = gltf.scene;
-        rig.scale.setScalar(1.08);
+        rig.scale.setScalar(1.06);
         rigGroup.add(rig);
       },
       undefined,
       () => {
-        // Fallback minimal geometric gantry if glb fails
         if (disposed) return;
         const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, 2.4, 0.18),
+          new THREE.BoxGeometry(0.16, 2.4, 0.16),
           new THREE.MeshStandardMaterial({ color: 0x202630, metalness: 0.8, roughness: 0.3 })
         );
         bar.position.y = 1.2;
@@ -197,30 +202,29 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       }
     );
 
+    const zStep = 0.82;
     const collectCardMatrices = (): THREE.Matrix4[] => {
       const matrices: THREE.Matrix4[] = [];
       const dummy = new THREE.Object3D();
-      const pushCard = (x: number, y: number, z: number, rx = 0, ry = 0) => {
+      const pushCard = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 0.56, sy = 0.88) => {
         dummy.position.set(x, y, z);
-        dummy.rotation.set(rx, ry, 0);
-        dummy.scale.set(1, 1, 1);
+        dummy.rotation.set(rx, ry, rz);
+        dummy.scale.set(sx, sy, 0.9);
         dummy.updateMatrix();
         matrices.push(dummy.matrix.clone());
       };
 
-      const zStep = 1.95;
-      const bays = 19;
+      const bays = 28;
       for (let i = 0; i < bays; i++) {
-        const z = 1.8 - i * zStep;
-        for (const y of [-1.85, -0.35, 1.15]) {
-          pushCard(-4.35, y, z, 0, Math.PI / 2);
-          pushCard(4.35, y, z, 0, -Math.PI / 2);
+        const z = 1.4 - i * zStep;
+        // Dense narrow archive racks along left & right walls
+        for (const y of [-1.52, -0.45, 0.62, 1.68]) {
+          pushCard(-3.88, y, z, 0, Math.PI / 2, 0, 0.52, 0.86);
+          pushCard(3.88, y, z, 0, -Math.PI / 2, 0, 0.52, 0.86);
         }
-        for (const x of [-3.0, -1.75, 1.75, 3.0]) {
-          pushCard(x, 2.75, z, Math.PI / 2.6, 0);
-        }
-        for (const x of [-3.2, 3.2]) {
-          pushCard(x, -2.95, z, -Math.PI / 3.2, 0);
+        // Subtle overhead corridor ceiling fins (no bottom foreground corners)
+        for (const x of [-2.45, -1.45, 1.45, 2.45]) {
+          pushCard(x, 2.68, z, Math.PI / 2.45, 0, 0, 0.52, 0.86);
         }
       }
       return matrices;
@@ -229,8 +233,8 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const cardMatrices = collectCardMatrices();
 
     const populateFallbackCards = () => {
-      const geo = new THREE.BoxGeometry(1.5, 0.92, 0.05);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.4, metalness: 0.65 });
+      const geo = new THREE.BoxGeometry(1.45, 0.9, 0.05);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x0c1017, roughness: 0.36, metalness: 0.78 });
       const inst = new THREE.InstancedMesh(geo, mat, cardMatrices.length);
       cardMatrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
       inst.instanceMatrix.needsUpdate = true;
@@ -254,14 +258,24 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
       const combined = new THREE.Matrix4();
       childMeshes.forEach((srcMesh) => {
-        const inst = new THREE.InstancedMesh(srcMesh.geometry, srcMesh.material, cardMatrices.length);
+        if (srcMesh.name.includes('CornerPlay')) return;
+        const srcMat = srcMesh.material as THREE.MeshStandardMaterial;
+        const clonedMat = srcMat.clone();
+        if (clonedMat.color) {
+          clonedMat.color.multiplyScalar(0.24);
+        }
+        clonedMat.emissiveIntensity = 0;
+        clonedMat.metalness = 0.78;
+        clonedMat.roughness = 0.36;
+
+        const inst = new THREE.InstancedMesh(srcMesh.geometry, clonedMat, cardMatrices.length);
         cardMatrices.forEach((cardM, idx) => {
           combined.copy(cardM).multiply(srcMesh.matrixWorld);
           inst.setMatrixAt(idx, combined);
         });
         inst.instanceMatrix.needsUpdate = true;
         vaultGroup.add(inst);
-        disposables.push(srcMesh.geometry, inst);
+        disposables.push(srcMesh.geometry, clonedMat, inst);
       });
     };
 
@@ -306,30 +320,24 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (!isVisible) return;
 
       const t = now * 0.001;
-
       const targetZ = targetZRef.current;
       const deltaZ = targetZ - currentZ;
       currentZ += deltaZ * 0.085;
 
-      // Infinite seamless modulo wrap along corridor Z
-      const wrapSpan = 1.95;
-      vaultGroup.position.z = currentZ % wrapSpan;
+      vaultGroup.position.z = currentZ % zStep;
 
-      // Subtle mechanical gantry reaction when stepping reels
       const vel = targetZ - prevTarget;
       prevTarget += vel * 0.1;
-      rigGroup.rotation.x = Math.max(-0.08, Math.min(0.08, deltaZ * 0.028));
-      rigGroup.position.y = 1.52 + (motionEnabled ? Math.sin(t * 1.4) * 0.014 : 0);
+      rigGroup.rotation.x = Math.max(-0.08, Math.min(0.08, deltaZ * 0.025));
+      rigGroup.position.y = 1.44 + (motionEnabled ? Math.sin(t * 1.4) * 0.012 : 0);
 
-      // Mouse parallax
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
-      camera.position.x += (mx * 0.35 - camera.position.x) * 0.06;
-      camera.position.y += (0.05 - my * 0.2 - camera.position.y) * 0.06;
+      camera.position.x += (mx * 0.32 - camera.position.x) * 0.06;
+      camera.position.y += (0.04 - my * 0.18 - camera.position.y) * 0.06;
       camera.lookAt(0, 0.02, -12);
 
-      // Gentle ember pulse
-      backOrange.intensity = 40 + (motionEnabled ? Math.sin(t * 1.8) * 4 : 0);
+      backOrange.intensity = 24 + (motionEnabled ? Math.sin(t * 1.8) * 2.5 : 0);
 
       renderer?.render(scene, camera);
     };

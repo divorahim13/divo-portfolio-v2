@@ -32,7 +32,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / 1150);
+      const p = Math.min(1, (now - start) / 1100);
       setDecodeProgress(p);
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -40,7 +40,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [motionEnabled]);
 
-  // Draw 12-wedge radial mosaic on full viewport canvas
+  // Draw 12-wedge radial mosaic + subtle concentric guide rings
   useEffect(() => {
     const canvas = mosaicRef.current;
     if (!canvas) return;
@@ -64,7 +64,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
       const cx = w * 0.5;
       const cy = h * 0.5;
-      const maxR = Math.hypot(cx, cy) + 20;
+      const maxR = Math.hypot(cx, cy) + 24;
       const wedges = 12;
       const step = (Math.PI * 2) / wedges;
 
@@ -85,9 +85,9 @@ export const IntroGate: React.FC<IntroGateProps> = ({
           const dist = Math.min(w, h) * 0.34;
           const ix = cx + Math.cos(midA) * dist;
           const iy = cy + Math.sin(midA) * dist;
-          const drawW = maxR * 0.85;
+          const drawW = maxR * 0.86;
           const drawH = (drawW * 9) / 16;
-          ctx.globalAlpha = 0.28;
+          ctx.globalAlpha = 0.34;
           ctx.drawImage(img, ix - drawW * 0.5, iy - drawH * 0.5, drawW, drawH);
         } else {
           ctx.fillStyle = i % 2 === 0 ? '#0d111a' : '#101520';
@@ -96,7 +96,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.restore();
 
         // Radial divider line
-        ctx.strokeStyle = 'rgba(242, 242, 239, 0.1)';
+        ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
@@ -104,12 +104,21 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.stroke();
       }
 
+      // Faint concentric geometric rings matching reference
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
+      ctx.lineWidth = 1;
+      for (const ringFrac of [0.32, 0.52, 0.72, 0.92]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * ringFrac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Dark center cutout so dial & wordmark pop sharply
       const innerR = Math.min(w, h) * 0.31;
-      const grad = ctx.createRadialGradient(cx, cy, innerR * 0.72, cx, cy, innerR * 1.45);
-      grad.addColorStop(0, 'rgba(9, 12, 18, 0.98)');
-      grad.addColorStop(0.75, 'rgba(9, 12, 18, 0.86)');
-      grad.addColorStop(1, 'rgba(9, 12, 18, 0.25)');
+      const grad = ctx.createRadialGradient(cx, cy, innerR * 0.72, cx, cy, innerR * 1.42);
+      grad.addColorStop(0, 'rgba(9, 12, 18, 0.99)');
+      grad.addColorStop(0.75, 'rgba(9, 12, 18, 0.88)');
+      grad.addColorStop(1, 'rgba(9, 12, 18, 0.24)');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
@@ -131,7 +140,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     };
   }, [renders]);
 
-  // Draw animated dial ticks, discipline perimeter text & orange orb
+  // Draw animated dial ticks, curved upper prompt, discipline perimeter text & orange orb
   useEffect(() => {
     const canvas = dialRef.current;
     if (!canvas) return;
@@ -143,7 +152,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
     const renderDial = (now: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const size = canvas.clientWidth || 520;
+      const size = canvas.clientWidth || 560;
       if (canvas.width !== Math.floor(size * dpr)) {
         canvas.width = Math.floor(size * dpr);
         canvas.height = Math.floor(size * dpr);
@@ -153,11 +162,11 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
       const cx = size * 0.5;
       const cy = size * 0.5;
-      const rTickOuter = size * 0.40;
-      const rTickInner = size * 0.37;
-      const rLabel = size * 0.455;
+      const rTickOuter = size * 0.405;
+      const rTickInner = size * 0.375;
+      const rLabel = size * 0.458;
+      const rArcText = size * 0.285;
 
-      // Subtle orbiting target
       const target = motionEnabled ? pointerAngleRef.current : -Math.PI / 2;
       let diff = target - angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -170,7 +179,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         const a = -Math.PI / 2 + (i / ticks) * Math.PI * 2;
         const major = i % 10 === 0;
         const len = major ? rTickOuter - rTickInner + 5 : rTickOuter - rTickInner;
-        ctx.strokeStyle = major ? 'rgba(242, 242, 239, 0.52)' : 'rgba(242, 242, 239, 0.22)';
+        ctx.strokeStyle = major ? 'rgba(242, 242, 239, 0.55)' : 'rgba(242, 242, 239, 0.22)';
         ctx.lineWidth = major ? 1.5 : 1;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(a) * rTickInner, cy + Math.sin(a) * rTickInner);
@@ -178,10 +187,32 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.stroke();
       }
 
-      // 12 discipline labels radially oriented around dial
-      ctx.font = '600 10.5px "Martian Mono", monospace';
+      // Inner hair-line guide circle under ticks
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rTickInner - 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Curved 'CLICK TO TUNE IN' arc along upper dial hemisphere
+      const cleanPrompt = tuneInLabel.toUpperCase();
+      const charAngle = 0.068;
+      const totalSpan = (cleanPrompt.length - 1) * charAngle;
+      ctx.font = '500 10px "Martian Mono", monospace';
+      ctx.fillStyle = 'rgba(242, 242, 239, 0.62)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      for (let i = 0; i < cleanPrompt.length; i++) {
+        const a = -Math.PI / 2 - totalSpan * 0.5 + i * charAngle;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * rArcText, cy + Math.sin(a) * rArcText);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(cleanPrompt[i], 0, 0);
+        ctx.restore();
+      }
+
+      // 12 discipline labels radially oriented around dial
+      ctx.font = '600 10.5px "Martian Mono", monospace';
       GATE_DISCIPLINES.forEach((rawLabel, i) => {
         const a = -Math.PI / 2 + (i / 12) * Math.PI * 2;
         const x = cx + Math.cos(a) * rLabel;
@@ -191,7 +222,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(a + Math.PI / 2);
-        ctx.fillStyle = dist < 0.28 ? '#f2f2ef' : 'rgba(242, 242, 239, 0.62)';
+        ctx.fillStyle = dist < 0.28 ? '#f2f2ef' : 'rgba(242, 242, 239, 0.58)';
         ctx.fillText(txt, 0, 0);
         ctx.restore();
       });
@@ -200,10 +231,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       const orbR = rTickInner - 10;
       const ox = cx + Math.cos(angle) * orbR;
       const oy = cy + Math.sin(angle) * orbR;
-      const pulse = 5 + (motionEnabled ? Math.sin(now * 0.005) * 0.8 : 0);
+      const pulse = 4.6 + (motionEnabled ? Math.sin(now * 0.005) * 0.7 : 0);
       ctx.beginPath();
       ctx.arc(ox, oy, pulse + 6, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(251, 94, 40, 0.22)';
+      ctx.fillStyle = 'rgba(251, 94, 40, 0.24)';
       ctx.fill();
       ctx.beginPath();
       ctx.arc(ox, oy, pulse, 0, Math.PI * 2);
@@ -215,7 +246,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
     raf = requestAnimationFrame(renderDial);
     return () => cancelAnimationFrame(raf);
-  }, [decodeProgress, motionEnabled]);
+  }, [decodeProgress, motionEnabled, tuneInLabel]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const cx = window.innerWidth * 0.5;
@@ -236,7 +267,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       onClick={triggerEnter}
       role="button"
       tabIndex={0}
-      aria-label={tuneInLabel}
+      aria-label={`${tuneInLabel} — ${hintLabel}`}
       data-cursor="Tune In"
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -249,14 +280,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       <div className="gate__center">
         <canvas ref={dialRef} className="gate__dial" aria-hidden="true" />
         <div className="gate__wordmark">
-          <span className="gate__tune">{tuneInLabel}</span>
           <div className="gate__name">
             {PROFILE.firstName} <strong>{PROFILE.lastName}</strong>
             <span className="pt--stop" aria-hidden="true" />
           </div>
         </div>
       </div>
-      <div className="gate__subhint">{hintLabel}</div>
     </div>
   );
 };

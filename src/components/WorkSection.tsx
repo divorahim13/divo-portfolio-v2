@@ -20,22 +20,44 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   onTick,
 }) => {
   const [openIdx, setOpenIdx] = useState(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -1, y: -1, inside: false });
+  const lastScrollBandRef = useRef(-1);
 
   const projectById = (id: string) => projects.find((p) => p.id === id) ?? projects[0];
   const activeService = services[openIdx] ?? services[0];
   const previewProject = projectById(activeService.previewId);
 
-  // Real-time rasterized 'v' chevron preview matrix (cached image sampling + offscreen pause)
+  // Scroll-linked desktop accordion progression across 6 disciplines
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.innerWidth <= 760) return;
+      const el = trackRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const span = Math.max(1, el.offsetHeight - window.innerHeight);
+      if (rect.top > 40 || rect.bottom < window.innerHeight - 40) return;
+      const p = Math.max(0, Math.min(0.999, -rect.top / span));
+      const band = Math.min(services.length - 1, Math.floor(p * services.length));
+      if (band !== lastScrollBandRef.current) {
+        lastScrollBandRef.current = band;
+        setOpenIdx(band);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [services.length]);
+
+  // Real-time rasterized 'v' chevron preview matrix (52x30 crisp matrix, cached luma, IntersectionObserver pause)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !previewProject) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const cols = 42;
-    const rows = 24;
+    const cols = 52;
+    const rows = 30;
     let lumaGrid: Float32Array | null = null;
     let raf = 0;
     let disposed = false;
@@ -84,37 +106,38 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
       const cw = w / cols;
       const ch = h / rows;
-      const waveT = motionEnabled ? now * 0.0025 : 0;
+      const waveT = motionEnabled ? now * 0.0022 : 0;
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const px = (c + 0.5) * cw;
           const py = (r + 0.5) * ch;
-          const luma = lumaGrid
+          const rawLuma = lumaGrid
             ? lumaGrid[r * cols + c]
-            : 0.25 + 0.2 * Math.sin(c * 0.25 + waveT) * Math.cos(r * 0.3);
+            : 0.25 + 0.22 * Math.sin(c * 0.24 + waveT) * Math.cos(r * 0.28);
+          const luma = Math.pow(Math.min(1, rawLuma * 1.15), 0.78);
 
           let hoverBoost = 0;
           if (pointerRef.current.inside) {
             const d = Math.hypot(px - pointerRef.current.x, py - pointerRef.current.y);
-            hoverBoost = Math.max(0, 1 - d / 110);
+            hoverBoost = Math.max(0, 1 - d / 115);
           }
 
           const borderZone = c < 5 || c >= cols - 5 || r < 3 || r >= rows - 3;
           if (borderZone) {
-            ctx.strokeStyle = `rgba(251, 94, 40, ${0.42 + hoverBoost * 0.5})`;
+            ctx.strokeStyle = `rgba(251, 94, 40, ${0.55 + hoverBoost * 0.42})`;
           } else {
-            const alpha = Math.min(0.95, 0.18 + luma * 0.85);
+            const alpha = Math.min(0.98, 0.2 + luma * 0.8);
             ctx.strokeStyle =
               hoverBoost > 0.35 ? `rgba(251, 94, 40, ${alpha})` : `rgba(242, 242, 239, ${alpha})`;
           }
 
-          ctx.lineWidth = 1.4;
-          const sz = Math.min(cw, ch) * (0.34 + hoverBoost * 0.12);
+          ctx.lineWidth = borderZone ? 1.45 : 1.3;
+          const sz = Math.min(cw, ch) * (0.36 + hoverBoost * 0.14);
           ctx.beginPath();
-          ctx.moveTo(px - sz, py - sz * 0.65);
-          ctx.lineTo(px, py + sz * 0.65);
-          ctx.lineTo(px + sz, py - sz * 0.65);
+          ctx.moveTo(px - sz, py - sz * 0.62);
+          ctx.lineTo(px, py + sz * 0.62);
+          ctx.lineTo(px + sz, py - sz * 0.62);
           ctx.stroke();
         }
       }
@@ -148,137 +171,139 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
   return (
     <section id="work" className="make">
-      <div className="make__pin">
-        <div className="make__side">
-          <div className="wave-eyebrow">
-            <svg className="wave-svg" viewBox="0 0 68 22" fill="none" aria-hidden="true">
-              <path
-                d="M2 10 L10 18 L18 6 L26 14 L34 8 L42 13 L50 9 L58 11 L66 10"
-                stroke="rgba(242,242,239,0.72)"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="10" cy="18" r="4" fill="#fb5e28" />
-            </svg>
-            <span>{t.workEyebrow}</span>
-          </div>
+      <div ref={trackRef} className="make__track">
+        <div className="make__pin">
+          <div className="make__side">
+            <div className="wave-eyebrow">
+              <svg className="wave-svg" viewBox="0 0 68 22" fill="none" aria-hidden="true">
+                <path
+                  d="M2 10 L10 18 L18 6 L26 14 L34 8 L42 13 L50 9 L58 11 L66 10"
+                  stroke="rgba(242,242,239,0.72)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="10" cy="18" r="4" fill="#fb5e28" />
+              </svg>
+              <span>{t.workEyebrow}</span>
+            </div>
 
-          <div className="make__list">
-            {services.map((srv, idx) => {
-              const isOpen = idx === openIdx;
-              const inlinePreview = projectById(srv.previewId);
-              return (
-                <div key={srv.num} className={`make__row${isOpen ? ' is-open' : ''}`}>
-                  <button
-                    type="button"
-                    className="make__trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => {
-                      setOpenIdx(idx);
-                      onTick?.();
-                    }}
-                  >
-                    <span className="make__num">{srv.num}</span>
-                    <span className="make__title">{srv.title}</span>
-                  </button>
+            <div className="make__list">
+              {services.map((srv, idx) => {
+                const isOpen = idx === openIdx;
+                const inlinePreview = projectById(srv.previewId);
+                return (
+                  <div key={srv.num} className={`make__row${isOpen ? ' is-open' : ''}`}>
+                    <button
+                      type="button"
+                      className="make__trigger"
+                      aria-expanded={isOpen}
+                      onClick={() => {
+                        setOpenIdx(idx);
+                        onTick?.();
+                      }}
+                    >
+                      <span className="make__num">{srv.num}</span>
+                      <span className="make__title">{srv.title}</span>
+                    </button>
 
-                  <div className="make__panel">
-                    <div className="make__panel-inner">
-                      <p className="make__summary">{srv.summary}</p>
-                      <div className="make__links">
-                        {srv.relatedIds.map((pid) => {
-                          const proj = projectById(pid);
-                          return (
-                            <button
-                              key={pid}
-                              type="button"
-                              className="make__link"
-                              onClick={() => onOpenProject(proj)}
-                              data-cursor="Inspect"
-                            >
-                              {proj.title}
-                              <span className="make__link-status">{proj.status}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Mobile inline preview */}
-                      <div
-                        className="make__mw"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => onOpenProject(inlinePreview)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') onOpenProject(inlinePreview);
-                        }}
-                      >
-                        <img src={inlinePreview.image} alt={inlinePreview.title} />
-                        <div className="hero__pill">
-                          <span>{inlinePreview.title}</span>
-                          <span className="hero__pill-sub">{inlinePreview.status}</span>
+                    <div className="make__panel">
+                      <div className="make__panel-inner">
+                        <p className="make__summary">{srv.summary}</p>
+                        <div className="make__links">
+                          {srv.relatedIds.map((pid) => {
+                            const proj = projectById(pid);
+                            return (
+                              <button
+                                key={pid}
+                                type="button"
+                                className="make__link"
+                                onClick={() => onOpenProject(proj)}
+                                data-cursor="Inspect"
+                              >
+                                {proj.title}
+                                <span className="make__link-status">{proj.status}</span>
+                              </button>
+                            );
+                          })}
                         </div>
-                        <span className="hero__play" aria-hidden="true">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                            <polygon points="7 4 20 12 7 20 7 4" />
-                          </svg>
-                        </span>
+
+                        {/* Mobile inline preview */}
+                        <div
+                          className="make__mw"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => onOpenProject(inlinePreview)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') onOpenProject(inlinePreview);
+                          }}
+                        >
+                          <img src={inlinePreview.image} alt={inlinePreview.title} />
+                          <div className="hero__pill">
+                            <span>{inlinePreview.title}</span>
+                            <span className="hero__pill-sub">{inlinePreview.status}</span>
+                          </div>
+                          <span className="hero__play" aria-hidden="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                              <polygon points="7 4 20 12 7 20 7 4" />
+                            </svg>
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="make__tools">
-            <strong>{t.workToolsLabel}</strong> TypeScript, React 19, Next.js, Cloudflare Workers &amp; D1, Rust, DIV
-            Lang, Python CUDA, Blender 5.1, Three.js, Godot 4.7, PostgreSQL, Docker.
-          </p>
-        </div>
-
-        <div className="make__frame-col">
-          <div
-            className="make__frame"
-            role="button"
-            tabIndex={0}
-            data-cursor={activeService.isExternal ? 'Open' : 'Inspect'}
-            onClick={() => onOpenProject(previewProject)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpenProject(previewProject);
-              }
-            }}
-            onPointerMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true };
-            }}
-            onPointerLeave={() => {
-              pointerRef.current.inside = false;
-            }}
-          >
-            <img className="make__photo" src={previewProject.image} alt={previewProject.title} />
-            <canvas ref={canvasRef} className="make__chevron-canvas" aria-hidden="true" />
-
-            <div className="hero__pill">
-              <span>{previewProject.title}</span>
-              <span className="hero__pill-sub">{previewProject.status}</span>
+                );
+              })}
             </div>
 
-            <span className="hero__play" aria-hidden="true">
-              {activeService.isExternal ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <line x1="7" y1="17" x2="17" y2="7" />
-                  <polyline points="7 7 17 7 17 17" />
-                </svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="7 4 20 12 7 20 7 4" />
-                </svg>
-              )}
-            </span>
+            <p className="make__tools">
+              <strong>{t.workToolsLabel}</strong> TypeScript, React 19, Next.js, Cloudflare Workers &amp; D1, Rust, DIV
+              Lang, Python CUDA, Blender 5.1, Three.js, Godot 4.7, PostgreSQL, Docker.
+            </p>
+          </div>
+
+          <div className="make__frame-col">
+            <div
+              className="make__frame"
+              role="button"
+              tabIndex={0}
+              data-cursor={activeService.isExternal ? 'Open' : 'Inspect'}
+              onClick={() => onOpenProject(previewProject)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpenProject(previewProject);
+                }
+              }}
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true };
+              }}
+              onPointerLeave={() => {
+                pointerRef.current.inside = false;
+              }}
+            >
+              <img className="make__photo" src={previewProject.image} alt={previewProject.title} />
+              <canvas ref={canvasRef} className="make__chevron-canvas" aria-hidden="true" />
+
+              <div className="hero__pill">
+                <span>{previewProject.title}</span>
+                <span className="hero__pill-sub">{previewProject.status}</span>
+              </div>
+
+              <span className="hero__play" aria-hidden="true">
+                {activeService.isExternal ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="7 4 20 12 7 20 7 4" />
+                  </svg>
+                )}
+              </span>
+            </div>
           </div>
         </div>
       </div>

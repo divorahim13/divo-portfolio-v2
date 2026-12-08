@@ -62,6 +62,7 @@ def add_cyl(name, loc, radius, depth, mat, rot=(0, 0, 0), segs=24):
     bpy.ops.mesh.primitive_cylinder_add(vertices=segs, radius=radius, depth=depth, location=loc, rotation=rot)
     obj = bpy.context.active_object
     obj.name = name
+    bpy.ops.object.shade_smooth()
     obj.data.materials.append(mat)
     return obj
 
@@ -74,6 +75,7 @@ def add_torus(name, loc, major_r, minor_r, mat, rot=(0, 0, 0), maj_seg=36, min_s
     )
     obj = bpy.context.active_object
     obj.name = name
+    bpy.ops.object.shade_smooth()
     obj.data.materials.append(mat)
     return obj
 
@@ -239,40 +241,39 @@ def build_vault_card_glb():
 
 def render_showreel_hero():
     clear_scene()
-    configure_cycles(samples=24)
-    obsidian = make_mat("ObsidianGround", (0.014, 0.018, 0.026, 1.0), metallic=0.35, roughness=0.52)
-    glass_ring = make_mat("CyanRing", (0.18, 0.95, 0.84, 1.0), metallic=0.1, roughness=0.15,
-                          emission_color=(0.18, 0.95, 0.84, 1.0), emission_strength=3.6)
-    warm_ring = make_mat("WarmAccent", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.2,
-                         emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.2)
-    slate_rib = make_mat("SlateRib", (0.04, 0.048, 0.066, 1.0), metallic=0.75, roughness=0.32)
+    configure_cycles(res_x=1280, res_y=720, samples=30)
+    obsidian = make_mat("ObsidianGround", (0.012, 0.016, 0.025, 1.0), metallic=0.45, roughness=0.42, coat=0.25)
+    glass_ring = make_mat("CyanRing", (0.18, 0.94, 0.85, 1.0), metallic=0.1, roughness=0.14,
+                          emission_color=(0.18, 0.94, 0.85, 1.0), emission_strength=4.2)
+    warm_ring = make_mat("WarmAccent", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.18,
+                         emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8)
+    slate_rib = make_mat("SlateRib", (0.04, 0.048, 0.068, 1.0), metallic=0.82, roughness=0.26)
 
-    # Layered terrain ridges
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=36, size=18.0, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=64, y_subdivisions=48, size=22.0, location=(0, 0, 0))
     grid = bpy.context.active_object
     bm = bmesh.new()
     bm.from_mesh(grid.data)
     for v in bm.verts:
-        ridge = math.sin(v.co.x * 0.7) * 0.55 + math.cos(v.co.y * 0.55) * 0.35 + math.sin((v.co.x + v.co.y) * 1.4) * 0.16
-        v.co.z = ridge * (0.45 + 0.08 * abs(v.co.x))
+        ridge = math.sin(v.co.x * 0.65) * 0.58 + math.cos(v.co.y * 0.50) * 0.36 + math.sin((v.co.x + v.co.y) * 1.3) * 0.14
+        v.co.z = ridge * (0.48 + 0.07 * abs(v.co.x))
     bm.to_mesh(grid.data)
     bm.free()
+    bpy.ops.object.shade_smooth()
     grid.data.materials.append(obsidian)
 
-    # Aurora ribbon arc & sculptural floating glass rings
-    for i in range(18):
-        x = -4.5 + i * 0.52
-        z = 1.65 + math.sin(i * 0.42) * 0.45
-        y = -1.2 + math.cos(i * 0.35) * 0.9
-        add_box(f"AuroraBar_{i}", (x, y, z), (0.055, 0.04, 1.7 + 0.5 * math.sin(i)), glass_ring,
-                rot=(0.08, 0.0, 0.25))
+    for i in range(22):
+        x = -4.8 + i * 0.45
+        z = 1.65 + math.sin(i * 0.38) * 0.42
+        y = -1.25 + math.cos(i * 0.32) * 0.85
+        add_box(f"AuroraBar_{i}", (x, y, z), (0.048, 0.036, 1.85 + 0.48 * math.sin(i)), glass_ring,
+                rot=(0.08, 0.0, 0.22), bevel=0.008)
 
-    add_torus("HeroOrbitOuter", (0.0, -0.4, 2.05), 1.65, 0.028, slate_rib, rot=(math.radians(74), 0.15, 0.0))
-    add_torus("HeroOrbitGlow", (0.0, -0.4, 2.05), 1.32, 0.014, warm_ring, rot=(math.radians(66), -0.2, 0.2))
+    add_torus("HeroOrbitOuter", (0.0, -0.4, 2.05), 1.68, 0.030, slate_rib, rot=(math.radians(74), 0.15, 0.0), maj_seg=56, min_seg=18)
+    add_torus("HeroOrbitGlow", (0.0, -0.4, 2.05), 1.32, 0.015, warm_ring, rot=(math.radians(66), -0.2, 0.2), maj_seg=56, min_seg=16)
 
-    add_area_light("CyanHorizon", (0.0, -2.5, 4.0), (0, 0, 1.2), energy=260, size=5.0, color=(0.22, 0.96, 0.85))
-    add_area_light("OrangeRim", (-3.5, 2.8, 3.2), (0, -0.4, 1.5), energy=220, size=3.0, color=(0.98, 0.40, 0.18))
-    setup_camera_target((0.0, 6.2, 2.25), (0.0, -0.6, 1.35), lens=38.0)
+    add_area_light("CyanHorizon", (0.0, -2.8, 4.2), (0, 0, 1.2), energy=300, size=5.5, color=(0.20, 0.96, 0.86))
+    add_area_light("OrangeRim", (-3.5, 2.8, 3.2), (0, -0.4, 1.5), energy=260, size=3.2, color=(0.98, 0.40, 0.18))
+    setup_camera_target((0.0, 6.0, 2.20), (0.0, -0.6, 1.35), lens=38.0)
 
     bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "showreel_hero.png")
     bpy.ops.render.render(write_still=True)
@@ -320,10 +321,11 @@ def render_bg_remover():
     glass_slab = make_mat("DarkPrism", (0.09, 0.12, 0.16, 1.0), metallic=0.1, roughness=0.08, transmission=0.82)
     laser = make_mat("CutLaser", (0.98, 0.37, 0.16, 1.0), emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=6.5)
 
-    # Torus knot / abstract sculpture bisected by dark optical glass plane
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.28, major_segments=48, minor_segments=24,
+    # Smooth torus sculpture bisected by dark optical glass plane
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.28, major_segments=64, minor_segments=32,
                                      location=(0, 0, 1.15), rotation=(math.radians(58), math.radians(24), 0))
     obj = bpy.context.active_object
+    bpy.ops.object.shade_smooth()
     obj.data.materials.append(marble)
 
     add_box("OpticalMaskPlane", (0.18, 0, 1.15), (0.05, 2.8, 2.4), glass_slab, rot=(0, 0, math.radians(-18)), bevel=0.01)
@@ -350,11 +352,19 @@ def render_cafe_pos():
     mint = make_mat("MintNode", (0.12, 0.85, 0.56, 1.0),
                     emission_color=(0.12, 0.85, 0.56, 1.0), emission_strength=3.0)
 
-    # Stand & POS tablet
+    # Stand & POS tablet with miniature emitted UI KPI bars
     add_box("StandFoot", (0, 0, 0.04), (1.1, 0.9, 0.08), chassis, bevel=0.02)
     add_box("StandNeck", (0, -0.18, 0.42), (0.28, 0.12, 0.78), chassis, rot=(math.radians(18), 0, 0), bevel=0.015)
     add_box("TabletFrame", (0, 0.06, 0.88), (1.95, 0.08, 1.28), chassis, rot=(math.radians(62), 0, 0), bevel=0.03)
     add_box("TabletDisplay", (0, 0.082, 0.92), (1.76, 0.015, 1.12), screen, rot=(math.radians(62), 0, 0))
+    # Dashboard UI cards & live telemetry bars aligned on the angled screen
+    tilted_rot = (math.radians(62), 0, 0)
+    for k in range(4):
+        bar_h = 0.22 + (k % 3) * 0.12
+        kx = -0.58 + k * 0.26
+        add_box(f"PosKpi_{k}", (kx, 0.10, 0.85), (0.14, 0.012, bar_h), accent if k == 2 else mint, rot=tilted_rot)
+    add_box("PosHeaderLine", (0.0, 0.115, 1.15), (1.42, 0.010, 0.04), accent, rot=tilted_rot)
+    add_box("PosOrderPanel", (0.45, 0.095, 0.86), (0.56, 0.012, 0.56), chassis, rot=tilted_rot, bevel=0.008)
 
     # 10 branch beacon nodes orbiting the POS terminal
     for i in range(10):
@@ -486,18 +496,45 @@ def render_commerce_3d():
     bpy.ops.render.render(write_still=True)
 
 
+def render_deutschplayer():
+    clear_scene()
+    configure_cycles(res_x=960, res_y=540, samples=24)
+    floor_mat = make_mat("PlayerFloor", (0.012, 0.015, 0.022, 1.0), metallic=0.4, roughness=0.32)
+    add_studio_floor(floor_mat)
+    bezel = make_mat("PlayerBezel", (0.055, 0.064, 0.082, 1.0), metallic=0.84, roughness=0.26, coat=0.3)
+    canvas_dark = make_mat("PlayerScreen", (0.025, 0.034, 0.052, 1.0), metallic=0.1, roughness=0.18)
+    de_line = make_mat("SubtitleDE", (0.24, 0.90, 0.84, 1.0),
+                       emission_color=(0.24, 0.90, 0.84, 1.0), emission_strength=4.2)
+    id_line = make_mat("SubtitleID", (0.98, 0.37, 0.16, 1.0),
+                       emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.6)
+
+    # Cinema display slab + dual DE/ID subtitle tracks + GPU Whisper waveform bars
+    add_box("CinemaMonitor", (0, 0, 1.15), (2.55, 0.09, 1.48), bezel, bevel=0.03)
+    add_box("CinemaViewport", (0, -0.048, 1.15), (2.36, 0.012, 1.32), canvas_dark)
+    add_box("SubTrackDE", (0, -0.065, 0.78), (1.65, 0.018, 0.08), de_line, bevel=0.006)
+    add_box("SubTrackID", (0, -0.065, 0.64), (1.32, 0.018, 0.06), id_line, bevel=0.006)
+
+    for i in range(15):
+        bx = -1.12 + i * 0.16
+        bh = 0.14 + abs(math.sin(i * 0.72)) * 0.42
+        add_box(f"WaveBar_{i}", (bx, -0.065, 1.24), (0.055, 0.02, bh),
+                id_line if i % 4 == 0 else de_line, bevel=0.005)
+    add_torus("WhisperHalo", (0, 0.12, 1.15), 1.45, 0.016, id_line, rot=(math.radians(78), 0.12, 0), maj_seg=52, min_seg=14)
+
+    add_area_light("CoolKey", (3.6, -4.0, 3.8), (0, 0, 1.1), energy=260, size=3.4, color=(0.76, 0.92, 1.0))
+    add_area_light("WarmRim", (-3.5, 3.0, 2.5), (0, 0, 1.1), energy=260, size=2.5, color=(0.98, 0.38, 0.16))
+    setup_camera_target((2.2, -4.6, 1.75), (0.0, 0.0, 1.05), lens=44.0)
+
+    bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "deutschplayer.png")
+    bpy.ops.render.render(write_still=True)
+
+
 def main():
-    build_gantry_glb()
-    build_vault_card_glb()
     render_showreel_hero()
-    render_div_lang()
     render_bg_remover()
     render_cafe_pos()
-    render_lintas_dl()
-    render_nusaforge()
-    render_client_web()
-    render_commerce_3d()
-    print("[Blender] All 2 GLB models + 8 PNG renders generated successfully.")
+    render_deutschplayer()
+    print("[Blender] Upgraded 4 studio PNG renders generated successfully.")
 
 
 if __name__ == "__main__":

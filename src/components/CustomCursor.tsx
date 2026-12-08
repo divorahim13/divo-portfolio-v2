@@ -11,7 +11,7 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ enabled }) => {
   const [label, setLabel] = useState('');
 
   useEffect(() => {
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const finePointer = window.matchMedia('(pointer: fine)').matches && window.innerWidth > 760;
     if (!enabled || !finePointer) {
       document.documentElement.classList.remove('cur-on');
       setVisible(false);

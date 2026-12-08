@@ -17,18 +17,93 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   onReplayIntro,
   onToggleMotion,
 }) => {
-  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const wordmarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -999, y: -999 });
-  const scheduleBgDrawRef = useRef<() => void>(() => {});
+  const scheduleDrawRef = useRef<() => void>(() => {});
   const [copied, setCopied] = useState(false);
 
-  // Draw ambient chevron grid on mount, resize, and pointer move (zero idle 60fps burn)
+  // Unified high-density chevron lattice + carved monumental "Divo Tarjono." wordmark (batched & idle-safe)
   useEffect(() => {
-    const canvas = bgCanvasRef.current;
+    const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const maskOff = document.createElement('canvas');
+    const mctx = maskOff.getContext('2d');
+
+    let cols = 0;
+    let rows = 0;
+    let cachedW = 0;
+    let cachedH = 0;
+    let glyphMask = new Uint8Array(0);
+    let dotPos = { x: 0, y: 0, r: 9 };
+    const step = 10;
+
+    const rebuildMask = (w: number, h: number) => {
+      cachedW = w;
+      cachedH = h;
+      cols = Math.max(36, Math.floor(w / step));
+      rows = Math.max(36, Math.floor(h / step));
+      maskOff.width = cols;
+      maskOff.height = rows;
+      glyphMask = new Uint8Array(cols * rows);
+      if (!mctx) return;
+
+      mctx.clearRect(0, 0, cols, rows);
+      mctx.textBaseline = 'middle';
+      mctx.textAlign = 'left';
+
+      const targetRowsH = Math.max(10, Math.floor(rows * 0.25));
+      let fontSize = Math.floor(targetRowsH * 0.88);
+      mctx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
+      let wFirst = mctx.measureText(`${PROFILE.firstName} `).width;
+      mctx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
+      let wLast = mctx.measureText(PROFILE.lastName).width;
+      let totalW = wFirst + wLast;
+      const maxColsW = cols * 0.8;
+      if (totalW > maxColsW && totalW > 0) {
+        fontSize = Math.max(6, Math.floor(fontSize * (maxColsW / totalW)));
+        mctx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
+        wFirst = mctx.measureText(`${PROFILE.firstName} `).width;
+        mctx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
+        wLast = mctx.measureText(PROFILE.lastName).width;
+        totalW = wFirst + wLast;
+      }
+
+      const startX = (cols - totalW) * 0.5;
+      const centerRowY = rows * 0.23;
+
+      mctx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
+      mctx.fillStyle = '#707784';
+      mctx.fillText(`${PROFILE.firstName} `, startX, centerRowY);
+
+      mctx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
+      mctx.fillStyle = '#ffffff';
+      mctx.fillText(PROFILE.lastName, startX + wFirst, centerRowY);
+
+      const data = mctx.getImageData(0, 0, cols, rows).data;
+      for (let i = 0; i < cols * rows; i++) {
+        const a = data[i * 4 + 3];
+        if (a < 85) {
+          glyphMask[i] = 0;
+        } else {
+          glyphMask[i] = data[i * 4] > 180 ? 2 : 1;
+        }
+      }
+
+      dotPos = {
+        x: Math.min(w - 28, (startX + totalW + 1.4) * step),
+        y: (centerRowY + fontSize * 0.27) * step,
+        r: Math.max(6, Math.min(11, w * 0.0065)),
+      };
+    };
+
+    const addChevron = (x: number, y: number, sz: number) => {
+      ctx.moveTo(x - sz, y - sz * 0.56);
+      ctx.lineTo(x, y + sz * 0.56);
+      ctx.lineTo(x + sz, y - sz * 0.56);
+    };
 
     let raf = 0;
     const draw = () => {
@@ -40,28 +115,110 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
       }
+      if (w !== cachedW || h !== cachedH) {
+        rebuildMask(w, h);
+      }
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const gapX = 28;
-      const gapY = 22;
       const px = pointerRef.current.x;
       const py = pointerRef.current.y;
+      const cw = w / Math.max(1, cols);
+      const ch = h / Math.max(1, rows);
 
-      for (let y = gapY; y < h; y += gapY) {
-        for (let x = gapX; x < w; x += gapX) {
+      const hotChevrons: Array<{ x: number; y: number; sz: number; kind: number; near: number }> = [];
+
+      // Pass 1: single batched path for static ambient background lattice (kind 0)
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const kind = glyphMask[r * cols + c] ?? 0;
+          if (kind !== 0) continue;
+          const x = (c + 0.5) * cw;
+          const y = (r + 0.5) * ch;
           const dist = Math.hypot(x - px, y - py);
-          const near = motionEnabled ? Math.max(0, 1 - dist / 140) : 0;
-          ctx.strokeStyle = near > 0.08 ? `rgba(251, 94, 40, ${0.12 + near * 0.65})` : 'rgba(242, 242, 239, 0.055)';
-          ctx.lineWidth = near > 0.25 ? 1.5 : 1;
-          const s = 3.2 + near * 1.4;
-          ctx.beginPath();
-          ctx.moveTo(x - s, y - s * 0.55);
-          ctx.lineTo(x, y + s * 0.55);
-          ctx.lineTo(x + s, y - s * 0.55);
-          ctx.stroke();
+          const near = motionEnabled ? Math.max(0, 1 - dist / 145) : 0;
+          if (near > 0.08) {
+            hotChevrons.push({ x, y, sz: 2.3 + near * 1.3, kind, near });
+          } else {
+            addChevron(x, y, 2.2);
+          }
         }
       }
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.048)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Pass 2: single batched path for muted first-name chevrons (kind 1)
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const kind = glyphMask[r * cols + c] ?? 0;
+          if (kind !== 1) continue;
+          const x = (c + 0.5) * cw;
+          const y = (r + 0.5) * ch;
+          const dist = Math.hypot(x - px, y - py);
+          const near = motionEnabled ? Math.max(0, 1 - dist / 145) : 0;
+          if (near > 0.2) {
+            hotChevrons.push({ x, y, sz: 3.1 + near * 1.2, kind, near });
+          } else {
+            addChevron(x, y, 3.0);
+          }
+        }
+      }
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.45)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+
+      // Pass 3: single batched path for crisp last-name chevrons (kind 2)
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const kind = glyphMask[r * cols + c] ?? 0;
+          if (kind !== 2) continue;
+          const x = (c + 0.5) * cw;
+          const y = (r + 0.5) * ch;
+          const dist = Math.hypot(x - px, y - py);
+          const near = motionEnabled ? Math.max(0, 1 - dist / 145) : 0;
+          if (near > 0.2) {
+            hotChevrons.push({ x, y, sz: 3.2 + near * 1.3, kind, near });
+          } else {
+            addChevron(x, y, 3.1);
+          }
+        }
+      }
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.94)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Pass 4: individual cursor ripple highlight chevrons (~dozens at most)
+      for (let i = 0; i < hotChevrons.length; i++) {
+        const hItem = hotChevrons[i];
+        ctx.strokeStyle =
+          hItem.kind > 0
+            ? `rgba(251, 94, 40, ${0.65 + hItem.near * 0.35})`
+            : `rgba(251, 94, 40, ${0.14 + hItem.near * 0.62})`;
+        ctx.lineWidth = hItem.kind === 2 || hItem.near > 0.35 ? 1.4 : 1.05;
+        ctx.beginPath();
+        addChevron(hItem.x, hItem.y, hItem.sz);
+        ctx.stroke();
+      }
+
+      // Signature vermilion-orange period circle beside wordmark
+      const g = ctx.createRadialGradient(dotPos.x, dotPos.y, 2, dotPos.x, dotPos.y, dotPos.r * 2.5);
+      g.addColorStop(0, '#fb5e28');
+      g.addColorStop(0.45, 'rgba(251, 94, 40, 0.32)');
+      g.addColorStop(1, 'rgba(251, 94, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(dotPos.x, dotPos.y, dotPos.r * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(dotPos.x, dotPos.y, dotPos.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fb5e28';
+      ctx.fill();
     };
 
     const scheduleDraw = () => {
@@ -69,118 +226,15 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       raf = requestAnimationFrame(draw);
     };
 
-    scheduleBgDrawRef.current = scheduleDraw;
+    scheduleDrawRef.current = scheduleDraw;
     scheduleDraw();
     window.addEventListener('resize', scheduleDraw);
     return () => {
       window.removeEventListener('resize', scheduleDraw);
       if (raf) cancelAnimationFrame(raf);
-      scheduleBgDrawRef.current = () => {};
+      scheduleDrawRef.current = () => {};
     };
   }, [motionEnabled]);
-
-  // Monumental chevron-rasterized display wordmark: "Divo Tarjono."
-  useEffect(() => {
-    const canvas = wordmarkCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const off = document.createElement('canvas');
-    const octx = off.getContext('2d');
-
-    const drawWordmark = () => {
-      const w = canvas.clientWidth || 1000;
-      const h = canvas.clientHeight || 200;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      if (!octx) return;
-
-      const cols = Math.min(132, Math.max(64, Math.floor(w / 8.5)));
-      const rows = Math.max(14, Math.floor(h / 10));
-      off.width = cols;
-      off.height = rows;
-
-      octx.clearRect(0, 0, cols, rows);
-      octx.textBaseline = 'middle';
-      octx.textAlign = 'center';
-      let fontSize = Math.floor(rows * 0.78);
-
-      // Measure & auto-fit "Divo Tarjono" cleanly across desktop & 390px mobile
-      octx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
-      let wFirst = octx.measureText(PROFILE.firstName + ' ').width;
-      octx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
-      let wLast = octx.measureText(PROFILE.lastName).width;
-      let totalTextW = wFirst + wLast;
-      const maxColsW = cols * 0.84;
-      if (totalTextW > maxColsW && totalTextW > 0) {
-        fontSize = Math.max(8, Math.floor(fontSize * (maxColsW / totalTextW)));
-        octx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
-        wFirst = octx.measureText(PROFILE.firstName + ' ').width;
-        octx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
-        wLast = octx.measureText(PROFILE.lastName).width;
-        totalTextW = wFirst + wLast;
-      }
-      const startX = (cols - totalTextW) * 0.5;
-
-      octx.textAlign = 'left';
-      octx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
-      octx.fillStyle = '#6f7582';
-      octx.fillText(PROFILE.firstName, startX, rows * 0.52);
-
-      octx.font = `700 ${fontSize}px "Space Grotesk", sans-serif`;
-      octx.fillStyle = '#ffffff';
-      octx.fillText(PROFILE.lastName, startX + wFirst, rows * 0.52);
-
-      const data = octx.getImageData(0, 0, cols, rows).data;
-      const cw = w / cols;
-      const ch = h / rows;
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const i = (r * cols + c) * 4;
-          const a = data[i + 3];
-          if (a < 65) continue;
-          const rCol = data[i];
-          const isBright = rCol > 180;
-          const px = (c + 0.5) * cw;
-          const py = (r + 0.5) * ch;
-          const sz = Math.min(cw, ch) * 0.38;
-          ctx.strokeStyle = isBright ? 'rgba(242, 242, 239, 0.94)' : 'rgba(242, 242, 239, 0.42)';
-          ctx.lineWidth = isBright ? 1.55 : 1.15;
-          ctx.beginPath();
-          ctx.moveTo(px - sz, py - sz * 0.58);
-          ctx.lineTo(px, py + sz * 0.58);
-          ctx.lineTo(px + sz, py - sz * 0.58);
-          ctx.stroke();
-        }
-      }
-
-      // Signature vermilion-orange period circle beside Tarjono
-      const dotX = Math.min(w - 22, ((startX + totalTextW + 2.4) / cols) * w);
-      const dotY = h * 0.68;
-      const g = ctx.createRadialGradient(dotX, dotY, 2, dotX, dotY, 20);
-      g.addColorStop(0, '#fb5e28');
-      g.addColorStop(0.45, 'rgba(251, 94, 40, 0.35)');
-      g.addColorStop(1, 'rgba(251, 94, 40, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(dotX, dotY, 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(dotX, dotY, Math.max(5, w * 0.008), 0, Math.PI * 2);
-      ctx.fillStyle = '#fb5e28';
-      ctx.fill();
-    };
-
-    drawWordmark();
-    window.addEventListener('resize', drawWordmark);
-    return () => window.removeEventListener('resize', drawWordmark);
-  }, []);
 
   const copyEmail = async () => {
     try {
@@ -199,14 +253,12 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        scheduleBgDrawRef.current();
+        scheduleDrawRef.current();
       }}
     >
-      <canvas ref={bgCanvasRef} className="finale__bg-canvas" aria-hidden="true" />
+      <canvas ref={canvasRef} className="finale__bg-canvas" aria-hidden="true" />
 
-      <div className="finale__wordmark-wrap" aria-label={PROFILE.fullName}>
-        <canvas ref={wordmarkCanvasRef} className="finale__wordmark-canvas" />
-      </div>
+      <div className="finale__spacer" aria-label={PROFILE.fullName} />
 
       <div className="finale__content">
         <p className="finale__bio">{t.contactBio}</p>

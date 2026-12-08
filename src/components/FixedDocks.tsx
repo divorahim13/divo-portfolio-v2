@@ -6,6 +6,7 @@ interface FixedDocksProps {
   t: I18nStrings;
   lang: Lang;
   soundOn: boolean;
+  hideFab?: boolean;
   onSetLang: (lang: Lang) => void;
   onToggleSound: () => void;
   onOpenContact: () => void;
@@ -16,6 +17,7 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
   t,
   lang,
   soundOn,
+  hideFab = false,
   onSetLang,
   onToggleSound,
   onOpenContact,
@@ -85,8 +87,14 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
         </button>
       </aside>
 
-      <aside className="fab-cta">
-        <button type="button" className="btn-orange" onClick={onOpenContact} data-cursor="Open">
+      <aside className={`fab-cta${hideFab ? ' is-hidden' : ''}`}>
+        <button
+          type="button"
+          className="btn-orange"
+          tabIndex={hideFab ? -1 : 0}
+          onClick={onOpenContact}
+          data-cursor="Open"
+        >
           <span className="btn-orange__dot" aria-hidden="true" />
           <span className="roll">
             <span className="roll__inner">

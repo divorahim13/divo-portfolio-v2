@@ -1,4 +1,15 @@
+import type { Lang } from './i18n';
+
 export type ProjectStatus = 'Live' | 'Shipped' | 'Client' | 'Blueprint';
+
+export interface LocalizedTextBlock {
+  title?: string;
+  category?: string;
+  summary?: string;
+  architecture?: string;
+  highlights?: string[];
+  telemetryTag?: string;
+}
 
 export interface ProjectItem {
   id: string;
@@ -7,6 +18,7 @@ export interface ProjectItem {
   status: ProjectStatus;
   year: string;
   image: string;
+  darkSafe?: boolean;
   telemetryTag: string;
   summary: string;
   architecture: string;
@@ -16,6 +28,7 @@ export interface ProjectItem {
   githubUrl?: string;
   arcSide: 'right' | 'left';
   featured?: boolean;
+  i18n?: Partial<Record<'id' | 'de', LocalizedTextBlock>>;
 }
 
 export interface ServiceItem {
@@ -25,6 +38,7 @@ export interface ServiceItem {
   relatedIds: string[];
   previewId: string;
   isExternal?: boolean;
+  i18n?: Partial<Record<'id' | 'de', { title: string; summary: string }>>;
 }
 
 export interface TimelineChapter {
@@ -40,6 +54,21 @@ export interface TimelineChapter {
   splitLeft?: { label: string; value: string };
   splitRight?: { label: string; value: string };
   chips?: string[];
+  i18n?: Partial<
+    Record<
+      'id' | 'de',
+      {
+        year?: string;
+        role: string;
+        org: string;
+        summary: string;
+        statusBadge?: string;
+        pipelineSteps?: string[];
+        splitLeft?: { label: string; value: string };
+        splitRight?: { label: string; value: string };
+      }
+    >
+  >;
 }
 
 export const PROFILE = {
@@ -50,10 +79,10 @@ export const PROFILE = {
   email: 'divo732@gmail.com',
   githubUrl: 'https://github.com/divorahim13',
   deutschPintarUrl: 'https://deutschpintar.my.id',
+  divUrl: 'https://divorahim13.github.io/div/',
   location: 'East Jakarta, Indonesia',
   timezone: 'UTC+7',
   education: 'Computer Science Undergraduate — BINUS Online Learning',
-  // Optional direct links — fill whenever ready:
   telegramUrl: '',
   whatsappUrl: '',
   linkedinUrl: '',
@@ -76,7 +105,7 @@ export const GATE_DISCIPLINES = [
 ];
 
 export const PROJECTS: ProjectItem[] = [
-  // ================= RIGHT ARC: FEATURED, LIVE, SHIPPED & CLIENT WORK =================
+  // ================= RIGHT ARC: LATEST FEATURED, LIVE, SHIPPED & CLIENT WORK =================
   {
     id: 'showreel-2026',
     title: 'Showreel 2026',
@@ -84,43 +113,73 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/showreel_hero.png',
+    darkSafe: true,
     telemetryTag: 'SHOWREEL · RUST · CLOUDFLARE · CUDA · BLENDER 5.1',
     summary:
-      'Unified showcase spanning native compiler engineering, production SaaS serving 50+ learners, local CUDA AI inference, multi-outlet F&B POS, and real-time 3D worlds.',
+      'Unified showcase spanning native compiler engineering, production SaaS serving 50+ learners, RTX 5070 Ti local AI tools, multi-outlet F&B POS, and real-time 3D worlds.',
     architecture:
-      'Every project is executed end-to-end by one engineer—spanning system design, database normalization, low-level native codegen, web interfaces, and procedural 3D asset pipelines.',
+      'Every project is executed end-to-end by one engineer—spanning system design, database normalization, native codegen, web/desktop UIs, and procedural 3D pipelines.',
     highlights: [
       'DIV v1.1.0 compiler & HTTP reactor benchmarked at 314,357 req/s @ 128 connections',
-      'DeutschPintar production platform managing 12,303+ German flashcards on Cloudflare Edge',
-      'Local GPU BiRefNet inference in 0.797s median and Godot + Blender 3D co-op vertical slice',
+      'DeutschPintar production platform serving 16,240+ German flashcards & 36 CBT exam packs',
+      'Local GPU BiRefNet (0.797s), DeutschPlayer GPU Whisper, and Godot + Blender 3D co-op',
     ],
     stack: ['TypeScript', 'React 19', 'Rust', 'Cloudflare D1', 'Python CUDA', 'Blender 5.1', 'Godot 4.7'],
     githubUrl: 'https://github.com/divorahim13',
     arcSide: 'right',
     featured: true,
+    i18n: {
+      id: {
+        category: 'Sistem, Full-Stack, AI & 3D',
+        summary:
+          'Kurasi menyeluruh mulai dari compiler native, SaaS produksi untuk 50+ pelajar, aplikasi AI GPU RTX 5070 Ti lokal, kasir POS multi-cabang, hingga game 3D.',
+        architecture:
+          'Setiap proyek dikerjakan end-to-end secara mandiri: desain arsitektur, normalisasi database, codegen native, UI web/desktop, dan pipeline aset 3D Blender.',
+      },
+      de: {
+        category: 'Systeme, Full-Stack, KI & 3D',
+        summary:
+          'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, Filial-Kassensysteme und 3D-Spiele.',
+        architecture:
+          'Alle Projekte vollständig eigenständig umgesetzt: Architektur, Datenbanknormalisierung, native Codegen, UI/UX und Blender-3D-Pipelines.',
+      },
+    },
   },
   {
     id: 'div-lang',
-    title: 'DIV Lang v1.1',
+    title: 'DIV Lang v1.1.0',
     category: 'Compiler & Runtime · MIT',
     status: 'Live',
     year: '2026',
-    image: './renders/div_lang.png',
-    telemetryTag: 'DIV v1.1.0 · 314,357 REQ/S · 101/101 TESTS · 0 LEAKS',
+    image: './renders/div_lang_live.png',
+    darkSafe: true,
+    telemetryTag: 'DIV v1.1.0 · 314,357 REQ/S · 1,076 B WASM · 101/101 TESTS',
     summary:
-      'Modern MIT-licensed systems programming language built with Value + Region + Affine (VRA) memory safety, deterministic RAII auto-drop, and dual Cranelift + LLVM Clang 20 AVX2 backends.',
+      'MIT-licensed systems programming language featuring Value + Region + Affine (VRA) memory safety, deterministic RAII, Cranelift JIT + LLVM Clang 20 AVX2 backends, and live WASM32 docs portal.',
     architecture:
-      '14-crate modular compiler written in Rust featuring native std.pg PostgreSQL v3.0 SCRAM-SHA-256 wire driver, OS TLS 1.2/1.3, WSAPoll/poll reactor, Trojan Horse Python/Node N-API/WASM SIMD128 FFI, and LSP + VS Code extension.',
+      '14-crate modular Rust compiler shipping native std.pg SCRAM-SHA-256 driver, OS TLS 1.2/1.3, WSAPoll/poll reactor, Trojan Horse Python/Node/WASM FFI, GRAMMAR.ebnf, and llms.txt.',
     highlights: [
-      '314,357 req/s HTTP reactor @ 128 connections in a 3.5 KB standalone binary',
-      '5.47x faster column scan via first-class soa struct vs rustc -O3',
-      '101/101 Rust compiler tests and 28/28 div test suites green (0 warnings, 0 leaks)',
+      '314,357 req/s HTTP reactor @ 128 conn + 5.47x faster column scan via first-class soa struct',
+      'Live browser WASM32 SIMD128 demo (1,076 B) + 8.66 ms Cranelift JIT compile loop',
+      '101/101 Rust compiler unit tests + 28/28 div test examples green (0 leaks)',
     ],
-    stack: ['Rust', 'Cranelift', 'LLVM Clang 20', 'C11', 'WASM SIMD128', 'Node N-API', 'PostgreSQL Wire'],
+    stack: ['Rust', 'Cranelift', 'LLVM Clang 20', 'C11', 'WASM32 SIMD128', 'Node N-API', 'PostgreSQL Wire'],
     liveUrl: 'https://divorahim13.github.io/div/',
     githubUrl: 'https://github.com/divorahim13/div',
     arcSide: 'right',
     featured: true,
+    i18n: {
+      id: {
+        category: 'Compiler & Runtime · MIT',
+        summary:
+          'Bahasa pemrograman sistem berlisensi MIT dengan keamanan memori VRA (Value+Region+Affine), RAII deterministik, backend Cranelift + LLVM AVX2, dan portal dokumentasi WASM32.',
+      },
+      de: {
+        category: 'Compiler & Laufzeit · MIT',
+        summary:
+          'MIT-lizenzierte Systemprogrammiersprache mit VRA-Speichersicherheit, deterministischem RAII, Cranelift-JIT + LLVM-AVX2-Backends und Live-WASM32-Portal.',
+      },
+    },
   },
   {
     id: 'deutschpintar',
@@ -128,21 +187,68 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Live SaaS · EdTech',
     status: 'Live',
     year: '2025–2026',
-    image: './renders/deutschpintar_cards.png',
-    telemetryTag: 'DEUTSCHPINTAR.MY.ID · 12,303+ CARDS · 51 ACTIVE USERS',
+    image: './renders/deutschpintar_live.png',
+    darkSafe: true,
+    telemetryTag: 'DEUTSCHPINTAR.MY.ID · 16,240+ CARDS · 36 CBT · 936 AUDIO',
     summary:
-      'Production Solo-Leveling-inspired German learning web app covering CEFR A1–B2 with 12,303+ flashcards, SM-2 spaced repetition, dual-gate rank progression, boss-fight quizzes, and Sociabuzz checkout.',
+      'Live German learning platform (A1–B2) serving 16,240+ SM-2 flashcards, 36 Goethe-Zertifikat CBT exam simulations, 936 EBU-R128 calibrated audio tracks, Artikel Rush, and Sociabuzz checkout.',
     architecture:
-      'React 19 + TypeScript SPA backed by Cloudflare Pages Functions and normalized Cloudflare D1 edge SQLite tables, PBKDF2-SHA256 authentication, opaque HttpOnly sessions, and Brevo transactional access emails.',
+      'React 19 + Cloudflare Pages + normalized D1 SQLite edge database with PBKDF2-SHA256 auth, idempotent Sociabuzz -> Brevo license delivery, /tes-level-gratis funnel, and 8 SEO landing pages.',
     highlights: [
-      '12,303+ curated German A1–B2 flashcards live at deutschpintar.my.id',
-      'Idempotent Sociabuzz webhook -> token minting -> automated Brevo delivery',
-      'Hardened server-authoritative SRS scheduling and rate limiting on D1',
+      'Expanded to 16,240+ A1–B2 flashcards, 36 CBT simulations & 936 normalized audio lessons',
+      'Interactive Artikel Rush, Plural-Check & Butir Salah Saya mistake-recovery drills',
+      'End-to-end automated Sociabuzz payment -> token minting -> Brevo delivery',
     ],
     stack: ['React 19', 'TypeScript', 'Tailwind v4', 'Cloudflare Pages', 'Cloudflare D1', 'SM-2 SRS', 'Brevo'],
     liveUrl: 'https://deutschpintar.my.id',
     arcSide: 'right',
     featured: true,
+    i18n: {
+      id: {
+        category: 'SaaS Produksi · EdTech',
+        summary:
+          'Platform belajar bahasa Jerman live (A1–B2) dengan 16.240+ flashcard SM-2, 36 paket simulasi CBT Goethe, 936 audio terkalibrasi EBU-R128, Artikel Rush, & checkout Sociabuzz.',
+      },
+      de: {
+        category: 'Produktive SaaS · EdTech',
+        summary:
+          'Produktive Deutsch-Lernplattform (A1–B2) mit 16.240+ Karteikarten, 36 Goethe-CBT-Prüfungssets, 936 EBU-R128-Audiodateien und vollautomatischer Lizenzvergabe.',
+      },
+    },
+  },
+  {
+    id: 'deutschplayer',
+    title: 'DeutschPlayer',
+    category: 'Desktop AI Media · GPU',
+    status: 'Shipped',
+    year: '2026',
+    image: './renders/deutschplayer.png',
+    darkSafe: true,
+    telemetryTag: 'PYSIDE6 + LIBMPV + FASTER-WHISPER CUDA · ANKI EXPORT',
+    summary:
+      'Offline AI language-immersion desktop video player pairing libmpv playback with GPU faster-whisper German ASR, local Ollama/NLLB-200 dual subtitles, click-word lemma lookup, and Anki card export.',
+    architecture:
+      'Python PySide6 (Qt 6) desktop app orchestrating hardware-accelerated RTX 5070 Ti CUDA transcription, shadowing A-B loop drills, and one-click audio + screenshot flashcard generation.',
+    highlights: [
+      'Real-time German ASR + Indonesian translation overlay running 100% locally on RTX 5070 Ti',
+      'Clickable German subtitle words inspect root lemmas and export native Anki audio cards',
+      'Dedicated Shadowing repeat loop built for Goethe Hören & Sprechen fluency',
+    ],
+    stack: ['PySide6 (Qt 6)', 'libmpv', 'faster-whisper CUDA', 'Ollama / NLLB-200', 'Anki Connect'],
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Desktop Media AI · GPU',
+        summary:
+          'Pemutar video pembelajaran Jerman offline dengan libmpv, transkripsi GPU faster-whisper, subtitle ganda DE+ID via Ollama/NLLB-200, kamus klik-kata, dan ekspor ke Anki.',
+      },
+      de: {
+        category: 'Desktop KI-Player · GPU',
+        summary:
+          'Offline-Sprachlernplayer mit libmpv, GPU faster-whisper Spracherkennung, lokalen Ollama/NLLB-200 Doppeluntertiteln, Klick-Lemma-Analyse und Anki-Export.',
+      },
+    },
   },
   {
     id: 'bg-remover-local',
@@ -151,19 +257,65 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/bg_remover.png',
+    darkSafe: true,
     telemetryTag: 'BIREFNET + CUDA 13 · 0.797S MEDIAN @ 1024PX · 100% OFFLINE',
     summary:
       '100% offline Windows AI background-removal studio engineered for NVIDIA RTX 5070 Ti Blackwell using BiRefNet models, zero cloud uploads, and instant split-view masking.',
     architecture:
-      'FastAPI + Uvicorn backend queuing sequential ONNX Runtime CUDAExecutionProvider sessions paired with a React workspace supporting drag-drop, Ctrl+V clipboard paste, batch ZIP export, and live VRAM diagnostics.',
+      'FastAPI + Uvicorn backend queuing sequential ONNX Runtime CUDAExecutionProvider sessions paired with a React workspace supporting drag-drop, Ctrl+V paste, batch ZIP export, and VRAM diagnostics.',
     highlights: [
-      '0.797s median inference latency (0.758s fastest) on 1024x1024 RGBA @ CUDAExecutionProvider',
+      '0.797s median inference latency (0.758s min) on 1024x1024 RGBA @ CUDAExecutionProvider',
       'Three specialized models: Quality (birefnet-general), Portrait, and Fast lite',
-      'Optional alpha matting trimap tuning and batch 20-image queue with ZIP download',
+      'Alpha matting trimap tuning + 20-image batch queue with ZIP archive download',
     ],
-    stack: ['Python 3.11', 'FastAPI', 'ONNX Runtime CUDA', 'BiRefNet', 'React', 'TypeScript'],
+    stack: ['Python 3.11', 'FastAPI', 'ONNX Runtime CUDA 13', 'BiRefNet', 'React', 'TypeScript'],
     arcSide: 'right',
     featured: true,
+    i18n: {
+      id: {
+        category: 'Inferensi AI · CUDA 13',
+        summary:
+          'Aplikasi hapus background lokal 100% offline untuk RTX 5070 Ti berbasis BiRefNet ONNX CUDA 13 tanpa unggah ke cloud, mendukung antrean batch ZIP & alpha matting.',
+      },
+      de: {
+        category: 'KI-Inferenz · CUDA 13',
+        summary:
+          '100% lokales Windows-Studio zur Hintergrundentfernung auf RTX 5070 Ti mittels BiRefNet ONNX CUDA 13, Stapelverarbeitung als ZIP und Live-Split-Ansicht.',
+      },
+    },
+  },
+  {
+    id: 'lintas-download',
+    title: 'Lintas Download',
+    category: 'Desktop App · Tauri + Rust',
+    status: 'Shipped',
+    year: '2026',
+    image: './renders/lintas_live.png',
+    darkSafe: true,
+    telemetryTag: 'TAURI 2 + RUST + ARIA2C 1.37 · 21/21 TESTS · SHA-256',
+    summary:
+      'High-speed Windows 11 desktop download manager pairing parallel multi-mirror acceleration with deterministic SHA-256 verification and crash-safe SQLite recovery.',
+    architecture:
+      'Tauri 2 + React 18 TypeScript UI driving isolated loopback aria2c v1.37.0 JSON-RPC sidecar processes, SQLite state persistence, strict path sanitization, and NSIS packaging.',
+    highlights: [
+      '21/21 automated tests passing (7 Rust unit, 7 integration, 3 benchmark, 4 UI flow)',
+      '1–8 parallel HTTP range connections with mandatory SHA-256 hash verification',
+    ],
+    stack: ['Tauri 2', 'Rust', 'React 18', 'TypeScript', 'SQLite', 'aria2c RPC'],
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Aplikasi Desktop · Tauri + Rust',
+        summary:
+          'Download manager Windows 11 berkecepatan tinggi dengan koneksi paralel multi-mirror aria2c, verifikasi hash SHA-256 wajib, dan 21/21 tes otomatis lulus.',
+      },
+      de: {
+        category: 'Desktop-App · Tauri + Rust',
+        summary:
+          'Nativer Windows-Downloadmanager mit parallelen HTTP-Streams (aria2c), erzwungener SHA-256-Prüfung, SQLite-Persistenz und 21/21 bestandenen Tests.',
+      },
+    },
   },
   {
     id: 'ronda-bareng',
@@ -172,19 +324,96 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/ronda_bareng.png',
+    darkSafe: true,
     telemetryTag: 'GODOT 4.7.2 + BLENDER 5.1 · 22 GLB · 53/53 SMOKE PASS',
     summary:
-      'Indonesian night-watch (siskamling) 1–4P co-op horror-comedy demo featuring mic-reactive Pocong AI, 2-flashlight Kuntilanak counters, Tuyul capture, Kafan rescue, and WebSocket streamer triggers.',
+      'Indonesian night-watch (siskamling) 1–4P co-op horror-comedy featuring mic-reactive Pocong AI, 2-flashlight Kuntilanak counters, Tuyul capture, Kafan rescue, and WebSocket streamer triggers.',
     architecture:
-      'Godot 4.7.2 Forward+ with custom Bayer 4x4 PS1 post-process shader, 22 Blender 5.1.2 low-poly .glb assets, 24 procedural CC0 WAV SFX, ENet 3D proximity voice chat (11025 Hz PCM8), and StreamerBridge WebSocket.',
+      'Godot 4.7.2 Forward+ with custom Bayer 4x4 PS1 post-process shader, 22 Blender 5.1.2 .glb props, 24 procedural CC0 WAV SFX, ENet 3D proximity voice chat, and StreamerBridge WS.',
     highlights: [
       '53/53 automated Godot headless smoke tests passing cleanly',
-      'Custom Blender Python pipeline exporting 22 .glb assets + 9 ambientCG PS1 texture sets',
-      'Full 3-night loop ending on crimson Jumat Kliwon + bilingual ID/EN UI + saved Settings',
+      'Custom Blender Python pipeline exporting 22 .glb assets + 9 ambientCG PS1 textures',
+      'Full 3-night loop ending on crimson Jumat Kliwon + bilingual ID/EN UI',
     ],
     stack: ['Godot 4.7.2', 'GDScript', 'Blender 5.1', 'ENet Multiplayer', 'GLSL Shader', 'WebSocket'],
     arcSide: 'right',
     featured: true,
+    i18n: {
+      id: {
+        category: 'Game Ko-op 3D · Godot + Blender',
+        summary:
+          'Game horror-komedi siskamling 1–4 pemain dengan AI Pocong peka mikrofon, Kuntilanak, shader PS1 kustom, voice chat ENet 3D, 22 aset Blender .glb, dan 53/53 tes lolos.',
+      },
+      de: {
+        category: '3D-Koop-Spiel · Godot + Blender',
+        summary:
+          'Indonesisches 1–4-Spieler-Koop-Horrorspiel in Godot 4.7.2 mit benutzerdefiniertem PS1-Shader, ENet-3D-Voice-Chat, 22 Blender-GLB-Assets und 53/53 Rauchtests.',
+      },
+    },
+  },
+  {
+    id: 'local-torrent',
+    title: 'Local Torrent Client',
+    category: 'Networking App · C++ / React',
+    status: 'Shipped',
+    year: '2026',
+    image: './renders/torrent_live.png',
+    darkSafe: true,
+    telemetryTag: 'LIBTORRENT 2.1 · FASTAPI + WS · 5/5 SECURITY AUDIT PASS',
+    summary:
+      'Loopback-hardened BitTorrent desktop/web engine powered by libtorrent-rasterbar v2.1, real-time WebSocket peer telemetry, SQLite fast-resume, and magnet/torrent ingestion.',
+    architecture:
+      'FastAPI backend bound strictly to 127.0.0.1 driving libtorrent session state with SQLite resume-data persistence and React 19 + Tailwind real-time dashboard.',
+    highlights: [
+      'Passed all 5 security audit verification phases on local binding & path safety',
+      'Instant SQLite fast-resume across app restarts + live /ws torrent state stream',
+    ],
+    stack: ['libtorrent-rasterbar 2.1', 'Python FastAPI', 'WebSocket', 'React 19', 'SQLite'],
+    arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Aplikasi Jaringan · libtorrent',
+        summary:
+          'Klien BitTorrent lokal berbasis libtorrent-rasterbar v2.1 dan FastAPI WebSocket dengan SQLite fast-resume, antarmuka React 19, serta audit keamanan 5 fase lulus.',
+      },
+      de: {
+        category: 'Netzwerk-App · libtorrent 2.1',
+        summary:
+          'Abgesicherter lokaler BitTorrent-Client auf Basis von libtorrent-rasterbar v2.1, FastAPI-WebSockets, SQLite-Fast-Resume und React-19-Oberfläche.',
+      },
+    },
+  },
+  {
+    id: 'mlbb-vip-manager',
+    title: 'MLBB VIP Mabar Ops',
+    category: 'Cloud Ledger & Queue App',
+    status: 'Client',
+    year: '2026',
+    image: './renders/mlbb_live.png',
+    darkSafe: true,
+    telemetryTag: 'REACT 19 + VERCEL BLOB · LIVE PARTY QUEUE & 3:2 SPLIT',
+    summary:
+      'Real-time cloud-synced operations & accounting dashboard managing 5v5 gaming lobby queues, multi-account match quotas, automated 3:2 profit splits, and wallet ledgers.',
+    architecture:
+      'React 19 + Tailwind SPA backed by Vercel Blob cloud persistence synchronizing party slot occupancy, customer dues, revenue metrics, and WA summary exports.',
+    highlights: [
+      'Live slot automation deducting match quotas across 5 party accounts per Victory/Defeat',
+      'Automated 3:2 revenue splitting, unpaid-dues alerts, and full match ledger history',
+    ],
+    stack: ['React 19', 'TypeScript', 'Tailwind CSS', 'Vercel Blob', 'Lucide Icons'],
+    arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Sistem Keuangan & Antrean Cloud',
+        summary:
+          'Aplikasi manajemen antrean lobby 5v5 VIP & pencatatan keuangan otomatis (bagi hasil 3:2, kuota match, piutang, riwayat match) tersinkronisasi Vercel Blob.',
+      },
+      de: {
+        category: 'Cloud-Finanz- & Queue-System',
+        summary:
+          'Echtzeit-Operations- und Abrechnungs-Dashboard zur Verwaltung von 5v5-Lobby-Warteschlangen, Match-Kontingenten und automatischer 3:2-Gewinnverteilung.',
+      },
+    },
   },
   {
     id: 'div-llmgate',
@@ -193,19 +422,29 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/div_lang.png',
+    darkSafe: true,
     telemetryTag: '25 KB EXE · 6.29 MB RAM · 307X PROMPT CACHE SPEEDUP',
     summary:
-      'Ultra-lightweight AI API Gateway built in DIV featuring persistent WAL prompt caching, hard budget caps, and automatic multi-provider fallback.',
+      'Ultra-lightweight AI API Gateway built in DIV featuring persistent CRC32 WAL prompt caching, hard spend caps, and multi-provider fallback.',
     architecture:
-      'Compiled natively via DIV LLVM Clang 20 with crash-safe CRC32 WAL storage and sub-7 MB resident memory footprint for edge VPS cost efficiency.',
+      'Compiled natively via DIV LLVM Clang 20 with sub-7 MB RAM footprint for low-cost VPS deployments.',
     highlights: [
-      '25 KB compiled executable consuming 6.29 MB RAM under load',
+      '25 KB compiled binary consuming 6.29 MB RAM under sustained concurrency',
       '307x speedup on cached repeated LLM prompt lookups',
-      'Zero external package runtime dependencies',
     ],
     stack: ['DIV Lang', 'LLVM Clang 20', 'CRC32 WAL', 'HTTP Reactor'],
     githubUrl: 'https://github.com/divorahim13/div',
     arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Infrastruktur AI · DIV',
+        summary: 'API Gateway AI ultra-ringan (EXE 25 KB, RAM 6,29 MB) dengan cache prompt WAL CRC32 307x lebih cepat dan batas anggaran otomatis.',
+      },
+      de: {
+        category: 'KI-Infrastruktur · DIV',
+        summary: 'Ultraleichtes KI-API-Gateway (25-KB-Binary, 6,29 MB RAM) mit persistentem CRC32-WAL-Cache (307x schneller) und Provider-Fallback.',
+      },
+    },
   },
   {
     id: 'div-shortgate',
@@ -214,18 +453,29 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/lintas_dl.png',
-    telemetryTag: '258,556 REQ/S · 3X FASTER THAN AXUM BENCHMARK',
+    darkSafe: true,
+    telemetryTag: '258,556 REQ/S · 3X FASTER THAN RUST AXUM',
     summary:
-      'Zero-dependency high-throughput URL router & micro-gateway demonstrating DIV bare-metal HTTP reactor performance against Rust Axum baselines.',
+      'Zero-dependency URL router & micro-gateway benchmarking DIV bare-metal WSAPoll reactor throughput against Rust Axum baselines.',
     architecture:
-      'Arena-per-request memory model with WSAPoll non-blocking socket multiplexing eliminating GC pauses and allocator contention.',
+      'Arena-per-request memory model with non-blocking WSAPoll socket multiplexing eliminating GC pauses and heap leaks.',
     highlights: [
-      'Measured 258,556 req/s vs 85,691 req/s Rust Axum reference under identical test load',
+      'Measured 258,556 req/s vs 85,691 req/s Rust Axum under identical load testing',
       'Zero heap leaks verified across differential fuzzing runs',
     ],
     stack: ['DIV Lang', 'WSAPoll', 'Arena Memory', 'Systems Networking'],
     githubUrl: 'https://github.com/divorahim13/div',
     arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Edge Throughput Tinggi · DIV',
+        summary: 'Micro-gateway & URL router tanpa dependensi yang mencapai 258.556 req/s (3x lebih cepat dari baseline Rust Axum) dengan memori arena.',
+      },
+      de: {
+        category: 'Hochleistungs-Edge · DIV',
+        summary: 'Abhängigkeitsfreier URL-Router & Micro-Gateway mit 258.556 req/s (3x schneller als Rust Axum) über Arena-Allokation.',
+      },
+    },
   },
   {
     id: 'thesis-edge-srs',
@@ -234,18 +484,29 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/deutschpintar_arch.png',
-    telemetryTag: '2,718X QUERY SPEEDUP · 99.993% PAYLOAD REDUCTION · 38/38 TESTS',
+    darkSafe: false,
+    telemetryTag: '2,718X QUERY SPEEDUP · 99.993% PAYLOAD DROP · 38/38 TESTS',
     summary:
-      'BINUS Computer Science bachelor thesis redesigning production EdTech JSON blobs into normalized relational D1 tables and server-authoritative SRS scheduling.',
+      'BINUS Computer Science thesis refactoring EdTech JSON blobs into normalized relational Cloudflare D1 tables and server-authoritative SRS scheduling.',
     architecture:
-      'Evaluated under Design Science Research (DSR) on live production data (51 users, 8,564 SRS entries, 1.89 MB JSON blobs) migrating to indexed flashcard_reviews and quiz_attempts tables.',
+      'Evaluated under Design Science Research (DSR) on live data (51 users, 8,564 SRS entries, 1.89 MB JSON blobs) migrating to indexed relational tables.',
     highlights: [
       '2,718.26x speedup on quiz accuracy aggregation · 848.36x on single-card writes',
-      '99.993% write payload reduction with 100% pass across 38 security & migration tests',
+      '99.993% payload reduction across 38 passing migration & security tests',
     ],
     stack: ['Cloudflare D1', 'SQLite Indexing', 'REST API', 'Vitest', 'DSR Methodology'],
     liveUrl: 'https://deutschpintar.my.id',
     arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Riset Skripsi CS BINUS',
+        summary: 'Skripsi Teknik Informatika BINUS yang menormalisasi JSON blob EdTech ke tabel relasional D1: mempercepat kueri 2.718,26x & menekan payload 99,993%.',
+      },
+      de: {
+        category: 'BINUS Informatik-Thesis',
+        summary: 'Bachelorarbeit (DSR) zur Normalisierung produktiver EdTech-JSON-Blobs auf Cloudflare D1: 2.718,26x Abfragebeschleunigung und 99,993% weniger Payload.',
+      },
+    },
   },
   {
     id: 'cafe-management',
@@ -254,36 +515,28 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Client',
     year: '2025',
     image: './renders/cafe_pos.png',
+    darkSafe: true,
     telemetryTag: '10 ACTIVE OUTLETS · CAPACITOR ANDROID + CLOUDFLARE D1',
     summary:
-      'Cross-platform Android POS and owner analytics dashboard deployed for a commercial F&B brand operating 10 active outlets with strict RBAC.',
+      'Cross-platform Android POS and owner analytics dashboard deployed across 10 active F&B outlets with granular RBAC.',
     architecture:
-      'React frontend wrapped in Capacitor for tablet/Android cashiers communicating over Hono.js microservices on Cloudflare Workers and Cloudflare D1.',
+      'React frontend wrapped in Capacitor for Android cashiers communicating over Hono.js microservices on Cloudflare Workers and D1.',
     highlights: [
-      'Granular Owner, Branch Manager, and Cashier permission boundaries',
+      'Strict Owner, Branch Manager, and Cashier permission boundaries across 10 branches',
       'Real-time outlet revenue telemetry, menu auditing, and sub-second edge queries',
     ],
     stack: ['React', 'Capacitor Android', 'Cloudflare Workers', 'Hono', 'Cloudflare D1', 'RBAC'],
     arcSide: 'right',
-  },
-  {
-    id: 'lintas-download',
-    title: 'Lintas Download',
-    category: 'Desktop App · Tauri + Rust',
-    status: 'Shipped',
-    year: '2026',
-    image: './renders/lintas_dl.png',
-    telemetryTag: 'TAURI 2 + RUST + ARIA2C · MANDATORY SHA-256 VERIFICATION',
-    summary:
-      'High-speed Windows 11 desktop download manager pairing parallel multi-mirror acceleration with deterministic SHA-256 verification and crash recovery.',
-    architecture:
-      'Tauri 2 + React 18 TypeScript UI driving isolated loopback aria2c JSON-RPC sidecar processes, SQLite state persistence, strict Windows filename sanitization, and query-token redaction.',
-    highlights: [
-      '1–8 parallel HTTP range connections and multi-mirror redundancy with hash enforcement',
-      'Automated NSIS standalone Windows installer with integration & UI test suites',
-    ],
-    stack: ['Tauri 2', 'Rust', 'React 18', 'TypeScript', 'SQLite', 'aria2c RPC'],
-    arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'F&B Multi-Cabang · Android',
+        summary: 'Sistem kasir POS Android (Capacitor) & dashboard analitik owner untuk 10 cabang aktif dengan RBAC ketat di atas Cloudflare Workers & D1.',
+      },
+      de: {
+        category: 'Filial-Kassensystem · Android',
+        summary: 'Plattformübergreifende Android-POS-Kasse und Analyse-Plattform für 10 aktive Gastronomie-Filialen mit Cloudflare Workers & D1.',
+      },
+    },
   },
   {
     id: 'nusaforge',
@@ -292,81 +545,85 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2025',
     image: './renders/nusaforge.png',
+    darkSafe: true,
     telemetryTag: 'PIDI DIGDAYA X SOLO ENTRY · MULTI-MODEL LLM PIPELINE',
     summary:
-      'AI-accelerated workspace empowering Indonesian digital freelancers for global service exports—built solo for the PIDI DIGDAYA X Hackathon (Bank Indonesia & OJK).',
+      'AI-accelerated workspace empowering Indonesian freelancers for global service exports—built solo for PIDI DIGDAYA X Hackathon (Bank Indonesia & OJK).',
     architecture:
-      'Next.js edge application orchestrating multi-model LLM scoping, cross-border proposal translation, and automated contract compliance checklists.',
+      'Next.js edge app orchestrating multi-model LLM project scoping, bilingual proposal generation, and export contract compliance.',
     highlights: [
-      'Solo full-stack hackathon build from ideation to deployed prototype',
-      'Automates project scoping and client brief structuring for international contracts',
+      'Built solo end-to-end from concept architecture to working hackathon deployment',
     ],
     stack: ['Next.js', 'TypeScript', 'Multi-Model LLM', 'Edge Functions'],
     arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Hackathon BI & OJK · AI',
+        summary: 'Workspace AI untuk mendorong ekspor jasa freelancer Indonesia ke pasar global, dibangun solo untuk Hackathon PIDI DIGDAYA X Bank Indonesia & OJK.',
+      },
+      de: {
+        category: 'BI & OJK Hackathon · KI',
+        summary: 'KI-gestützte Arbeitsumgebung für internationale Freelance-Dienstleistungen, solo entwickelt für den PIDI DIGDAYA X Hackathon.',
+      },
+    },
   },
   {
-    id: 'kataloji-coffee',
-    title: 'Kataloji Coffee',
-    category: 'Commercial Brand Web',
-    status: 'Client',
-    year: '2024–2025',
-    image: './renders/client_web.png',
-    telemetryTag: 'COMMERCIAL CLIENT · NEXT.JS · SUB-SECOND FCP',
-    summary:
-      'Custom digital brand portal and menu showcase engineered for Kataloji Coffee with modern editorial typography and mobile-first speed.',
-    architecture:
-      'Static/edge-cached Next.js + Tailwind architecture with optimized image delivery and clean local SEO schema.',
-    highlights: ['Delivered production brand web presence with fast mobile conversion flow'],
-    stack: ['Next.js', 'Tailwind CSS', 'TypeScript', 'SEO'],
-    arcSide: 'right',
-  },
-  {
-    id: 'kabita-coffee',
-    title: 'Kabita Coffee',
-    category: 'Commercial Brand Web',
-    status: 'Client',
-    year: '2024–2025',
-    image: './renders/client_web.png',
-    telemetryTag: 'COMMERCIAL CLIENT · NEXT.JS · MENU & STORY',
-    summary:
-      'Bespoke website experience for Kabita Coffee highlighting signature roasts, store locations, and direct customer engagement.',
-    architecture:
-      'Responsive component design system engineered for effortless menu updates and strong Core Web Vitals.',
-    highlights: ['Mobile-first layout tailored for local F&B discovery and ordering'],
-    stack: ['Next.js', 'Tailwind CSS', 'Responsive UI'],
-    arcSide: 'right',
-  },
-  {
-    id: 'relatives-crewcuts',
-    title: 'Relatives & Crew Cuts',
-    category: 'Commercial Brand Web',
-    status: 'Client',
-    year: '2024',
-    image: './renders/client_web.png',
-    telemetryTag: 'COMMERCIAL SUITE · COFFEE & BARBERSHOP BRANDS',
-    summary:
-      'Dedicated digital storefronts built for Relatives Coffee and Crew Cuts Barbershop with crisp booking/location flows and cohesive visual identity.',
-    architecture:
-      'Shared reusable Tailwind token system tuned independently for coffee hospitality and grooming branding.',
-    highlights: ['Delivered fast, zero-bloat brand portals ready for social ad traffic'],
-    stack: ['Next.js', 'React', 'Tailwind CSS', 'UI Systems'],
-    arcSide: 'right',
-  },
-  {
-    id: 'goetheforge-dualsub',
-    title: 'GoetheForge & DualSub',
-    category: 'EdTech & Desktop Overlay',
+    id: 'goethe-b1-trainers',
+    title: 'Goethe B1 Trainers',
+    category: 'Interactive German Drills',
     status: 'Shipped',
-    year: '2025–2026',
-    image: './renders/deutschpintar_quiz.png',
-    telemetryTag: 'GOETHE B1/B2 PREP · DUAL-LANGUAGE OVERLAY',
+    year: '2026',
+    image: './renders/kapitel11_live.png',
+    darkSafe: false,
+    telemetryTag: 'KAPITEL 8 & 11 · NETZWERK NEU B1 · GRAMMAR & RECALL',
     summary:
-      'Pair of personal-turned-public tools: GoetheForge for Goethe-Zertifikat A1–B2 Lesen/Hören/Schreiben/Sprechen readiness, and DualSub for dual-language subtitle immersion.',
+      'Interactive Goethe-Zertifikat B1 preparation suites covering Kapitel 8 & Kapitel 11 grammar structures, recall reference tables, instant checking, and Wortschatz drills.',
     architecture:
-      'GoetheForge runs interactive timed mock exams; DualSub renders a low-overhead overlay syncing native and target subtitles.',
-    highlights: ['Built directly from Divo’s German B1–B2 certification journey and SRS datasets'],
-    stack: ['TypeScript', 'React', 'Desktop Overlay', 'Exam Engine'],
+      'Zero-dependency client-side web apps with structured grammar tables, Konnektoren & Pronomen quizzes, and instant diagnostic scoring.',
+    highlights: [
+      'Includes Kapitel 8 Prüfungstraining (brauchen+zu, Reflexivpronomen, Konnektoren) & Kapitel 11 Recall Studio',
+    ],
+    stack: ['HTML5', 'CSS3', 'JavaScript', 'Pedagogical UX'],
     arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Latihan Interaktif Jerman B1',
+        summary: 'Aplikasi latihan interaktif persiapan ujian Goethe B1 (Kapitel 8 & Kapitel 11 Netzwerk neu) dengan tabel recall & koreksi otomatis.',
+      },
+      de: {
+        category: 'Interaktive B1-Übungen',
+        summary: 'Interaktive Prüfungstrainings-Webapps für Kapitel 8 & Kapitel 11 (Netzwerk neu B1) mit Recall-Grammatiktafeln und Sofortkorrektur.',
+      },
+    },
+  },
+  {
+    id: 'kataloji-kabita-suite',
+    title: 'Kataloji, Kabita & Brand Suite',
+    category: 'Commercial Client Webs',
+    status: 'Client',
+    year: '2024–2025',
+    image: './renders/client_web.png',
+    darkSafe: true,
+    telemetryTag: '4 DELIVERED BRANDS · KATALOJI · KABITA · RELATIVES · CREW CUTS',
+    summary:
+      'Four delivered commercial brand portals—Kataloji Coffee, Kabita Coffee, Relatives Coffee, and Crew Cuts Barbershop—crafted with editorial typography and fast mobile conversion flows.',
+    architecture:
+      'Custom Next.js + Tailwind design systems tuned independently per hospitality & grooming brand with local SEO structured data.',
+    highlights: [
+      'Shipped 4 client production sites with sub-second FCP and mobile-first menus/booking',
+    ],
+    stack: ['Next.js', 'React', 'Tailwind CSS', 'TypeScript', 'Local SEO'],
+    arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Website Brand Klien Komersial',
+        summary: 'Empat situs komersial yang telah dirilis: Kataloji Coffee, Kabita Coffee, Relatives Coffee, dan Crew Cuts Barbershop dengan performa cepat & mobile-first.',
+      },
+      de: {
+        category: 'Kommerzielle Kundenwebsites',
+        summary: 'Vier umgesetzte Marken-Websites: Kataloji Coffee, Kabita Coffee, Relatives Coffee & Crew Cuts Barbershop mit modernem Editorial-Design.',
+      },
+    },
   },
 
   // ================= LEFT ARC: READY-TO-BUILD UMKM & UPWORK BLUEPRINTS =================
@@ -377,17 +634,27 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/commerce_3d.png',
-    telemetryTag: 'THREE.JS + BLENDER GLB · STRIPE & MIDTRANS SANDBOX',
+    darkSafe: true,
+    telemetryTag: 'THREE.JS + BLENDER GLB · STRIPE & MIDTRANS',
     summary:
-      'Interactive 3D product configurator & D2C storefront for Jepara furniture, custom packaging, or architectural products with live price calculation.',
+      'Interactive 3D product configurator & D2C storefront for custom furniture, packaging, or hardware with live material switching and export RFQ.',
     architecture:
-      'Next.js storefront embedding React Three Fiber + custom Blender .glb models with material swatches, export RFQ forms, and dual RP/USD pricing.',
+      'Next.js storefront embedding React Three Fiber + custom Blender .glb models with dual IDR/USD checkout support.',
     highlights: [
-      'Stands out on Upwork ($1,500–$8,000 tier) where few web freelancers also master Blender 3D',
-      'Supports Midtrans QRIS/VA locally and Stripe globally',
+      'Combines web engineering with real Blender 3D optimization for high-value D2C brands',
     ],
     stack: ['Next.js', 'Three.js', 'Blender .glb', 'Stripe', 'Midtrans'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Konfigurator 3D + Toko D2C',
+        summary: 'Etalase produk 3D interaktif (Three.js + Blender .glb) untuk furnitur ekspor, kemasan custom, atau hardware dengan kalkulasi harga & Midtrans/Stripe.',
+      },
+      de: {
+        category: '3D-Konfigurator + D2C-Shop',
+        summary: 'Interaktiver 3D-Produktkonfigurator (Three.js + Blender .glb) mit Echtzeit-Materialwechsel, Preisberechnung sowie Stripe & Midtrans.',
+      },
+    },
   },
   {
     id: 'bp-qr-order',
@@ -396,16 +663,27 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/cafe_pos.png',
+    darkSafe: true,
     telemetryTag: 'TABLE QR SCAN · KITCHEN DISPLAY · QRIS SPLIT',
     summary:
-      'Contactless table QR menu ordering directly synced to a live Kitchen Display System (KDS) and cashier POS queue.',
+      'Contactless table QR menu ordering synced live to a Kitchen Display System (KDS) and multi-branch POS cashier queue.',
     architecture:
-      'PWA storefront + Supabase Realtime or Cloudflare Durable Objects pushing order tickets instantaneously to kitchen monitors.',
+      'PWA menu + Cloudflare Durable Objects / Supabase Realtime pushing order tickets instantaneously to kitchen monitors.',
     highlights: [
-      'Cuts waiter bottlenecks during peak hours and boosts average basket size with modifier upsells',
+      'Eliminates waiter queues at peak dining hours and increases basket size via modifier upsells',
     ],
     stack: ['Next.js PWA', 'Supabase Realtime', 'QRIS / Stripe', 'Thermal Print'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Pemesanan QR Meja & KDS',
+        summary: 'Pemesanan menu mandiri via QR meja tersinkronisasi langsung ke Kitchen Display System (KDS) dapur dan antrean kasir.',
+      },
+      de: {
+        category: 'Tisch-QR-Bestellung & KDS',
+        summary: 'Kontaktlose QR-Tischbestellung mit Echtzeit-Synchronisation direkt an das Küchendisplay (KDS) und Kassensystem.',
+      },
+    },
   },
   {
     id: 'bp-ai-crm',
@@ -414,16 +692,27 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/nusaforge.png',
+    darkSafe: true,
     telemetryTag: '24/7 RAG CHATBOT · KANBAN PIPELINE · N8N FLOWS',
     summary:
-      '24/7 AI customer support agent grounded in business PDFs/catalogs that qualifies leads automatically into a visual Kanban CRM.',
+      '24/7 AI customer agent grounded in business PDFs/catalogs that qualifies leads into a visual Kanban CRM with human handoff.',
     architecture:
-      'FastAPI + pgvector RAG retrieval integrated with n8n WhatsApp/Web webhooks and clean human handoff triggers.',
+      'FastAPI + pgvector RAG pipeline connected to n8n WhatsApp/Web webhooks and clean escalation triggers.',
     highlights: [
-      'Built for busy Indonesian online stores, clinics, travel agencies, and high-ticket Upwork automation clients',
+      'Automates Tier-1 inquiries for online stores, clinics, travel agencies, and B2B sales teams',
     ],
     stack: ['Python FastAPI', 'n8n', 'pgvector', 'Next.js', 'WhatsApp API'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'AI CS 24/7 & CRM RAG',
+        summary: 'Agen CS AI berbasis dokumen/katalog perusahaan yang otomatis menyaring prospek masuk ke papan CRM Kanban lewat n8n & WhatsApp.',
+      },
+      de: {
+        category: 'KI-Support & RAG-CRM',
+        summary: '24/7-KI-Kundenservice auf Basis unternehmenseigener PDFs mit automatischer Lead-Qualifizierung im Kanban-CRM über n8n.',
+      },
+    },
   },
   {
     id: 'bp-ocr-nota',
@@ -432,14 +721,27 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/bg_remover.png',
-    telemetryTag: 'RECEIPT / PDF OCR -> EXCEL / ACCOUNTING SYNC',
+    darkSafe: true,
+    telemetryTag: 'RECEIPT / PDF OCR -> EXCEL / LEDGER SYNC',
     summary:
-      'Snap supplier receipts or PDF invoices and extract line items, tax, and totals into clean downloadable Excel/accounting ledgers in one click.',
+      'Extract line items, tax, and totals from crumpled supplier receipts or PDF invoices into structured Excel/accounting ledgers in seconds.',
     architecture:
-      'Vision/OCR pipeline with confidence verification UI, CSV/XLSX exporter, and duplicate-invoice guardrails.',
-    highlights: ['Saves hours of manual finance bookkeeping across F&B, agencies, and corporate reimbursement'],
+      'Vision/OCR pipeline with confidence highlighting UI, duplicate-invoice guardrails, and CSV/XLSX exporter.',
+    highlights: [
+      'Cuts manual bookkeeping hours for F&B outlets, finance teams, and corporate reimbursements',
+    ],
     stack: ['Python', 'OCR / Vision', 'React', 'XLSX Export'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'AI OCR Struk & Faktur',
+        summary: 'Ekstrak otomatis baris item, pajak, dan total dari foto struk atau faktur PDF menjadi laporan Excel rapi dalam hitungan detik.',
+      },
+      de: {
+        category: 'KI-Beleg- & Rechnungs-OCR',
+        summary: 'Automatisierte Beleg- und PDF-Rechnungsprüfung mit Export direkt in strukturierte Excel- oder Buchhaltungslisten.',
+      },
+    },
   },
   {
     id: 'bp-booking-care',
@@ -448,14 +750,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/client_web.png',
+    darkSafe: true,
     telemetryTag: 'REAL-TIME SLOTS · DP CHECKOUT · AUTO REMINDERS',
     summary:
-      'Real-time appointment booking engine for clinics, padel courts, barbershops, and consultants with automated reminders and deposit payments.',
+      'Appointment scheduling engine for clinics, barbershops, courts, and consultants with automated reminders and deposit links.',
     architecture:
-      'Overlap-safe PostgreSQL slot locking, Google Calendar / iCal sync, and scheduled WhatsApp/Email reminders.',
-    highlights: ['Eliminates double-bookings and reduces customer no-shows'],
+      'Overlap-safe PostgreSQL slot constraints, Google Calendar / iCal sync, and scheduled WhatsApp/Email reminders.',
+    highlights: ['Prevents double-bookings and significantly lowers customer no-show rates'],
     stack: ['Next.js', 'PostgreSQL', 'Stripe / Midtrans', 'n8n Reminders'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'SaaS Reservasi & Kalender',
+        summary: 'Sistem booking jadwal real-time anti-bentrok untuk klinik, barbershop, lapangan olahraga, maupun konsultan dengan DP & pengingat otomatis.',
+      },
+      de: {
+        category: 'Terminbuchung & Kalender-Sync',
+        summary: 'Überschneidungsfreie Echtzeit-Terminplanung mit Anzahlung, Google-/iCal-Synchronisation und automatischen Erinnerungen.',
+      },
+    },
   },
   {
     id: 'bp-rental-kos',
@@ -464,14 +777,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/commerce_3d.png',
-    telemetryTag: 'ROOM MAP · AUTO BILLING · ICAL / AIRBNB SYNC',
+    darkSafe: true,
+    telemetryTag: 'ROOM MAP · AUTO BILLING · ICAL SYNC',
     summary:
-      'Property management system tracking room occupancy, automated monthly rent/utility invoices, tenant tickets, and short-term villa calendars.',
+      'Property management system tracking occupancy maps, automated monthly rent/utility billing, maintenance tickets, and villa calendars.',
     architecture:
-      'Floor-plan status board + automated billing cron + iCal two-way synchronization for Airbnb/Booking.com villas.',
-    highlights: ['Covers Indonesian kost/kontrakan owners and Bali/global hospitality operators'],
+      'Interactive unit board + scheduled invoice generation + iCal two-way sync for Airbnb/Booking.com rentals.',
+    highlights: ['Built for kost/kontrakan owners across Indonesia and hospitality villa operators'],
     stack: ['Next.js', 'Supabase', 'iCal Engine', 'WhatsApp Billing'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Sistem Kelola Kos & Villa',
+        summary: 'Platform manajemen okupansi kamar kos/villa dengan tagihan sewa & listrik otomatis serta sinkronisasi kalender iCal.',
+      },
+      de: {
+        category: 'Immobilien- & Vermietungs-OS',
+        summary: 'Verwaltungsplattform für Belegungspläne, automatische Monatsabrechnung, Wartungstickets und Zwei-Wege-iCal-Synchronisation.',
+      },
+    },
   },
   {
     id: 'bp-wms-fleet',
@@ -480,14 +804,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/lintas_dl.png',
+    darkSafe: true,
     telemetryTag: 'BARCODE FIFO · SUPPLIER PO · LIVE POD PHOTO',
     summary:
-      'Warehouse inventory control with barcode inbound/outbound scanning, FIFO expiry alerts, PDF surat jalan, and driver Proof-of-Delivery photos.',
+      'Warehouse inventory control with barcode scanning, FIFO expiry alerts, PDF surat jalan, and driver Proof-of-Delivery capture.',
     architecture:
-      'Mobile-ready scanner UI backed by transactional PostgreSQL stock ledgers and courier status tracking.',
-    highlights: ['Built for food distributors, wholesale warehouses, and regional couriers'],
+      'Mobile-ready barcode scanner PWA backed by transactional PostgreSQL stock ledgers and courier telemetry.',
+    highlights: ['Designed for F&B distributors, wholesale warehouses, and regional delivery fleets'],
     stack: ['Laravel / Next.js', 'PostgreSQL', 'Barcode Scanner', 'PDF Gen'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Gudang WMS & Lacak Kurir',
+        summary: 'Kontrol stok gudang FIFO via scan barcode, peringatan kedaluwarsa, cetak surat jalan PDF, dan foto bukti serah terima kurir.',
+      },
+      de: {
+        category: 'Lagerhaltung (WMS) & Logistik',
+        summary: 'Bestandsführung mit Barcode-Scanner, FIFO-Warnungen, Lieferschein-PDFs und Foto-Zustellnachweis für Fahrer.',
+      },
+    },
   },
   {
     id: 'bp-hris-payroll',
@@ -496,14 +831,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/cafe_pos.png',
+    darkSafe: true,
     telemetryTag: 'GEOFENCE CHECK-IN · SHIFT ROSTER · PDF PAYSLIP',
     summary:
-      'Lightweight HR portal featuring GPS radius + selfie attendance, shift scheduling, leave approvals, and automated monthly PDF payslip calculation.',
+      'Lightweight HR & shift management portal featuring GPS radius attendance, leave approvals, and deterministic monthly PDF payslips.',
     architecture:
-      'Haversine geofence check-in verification, multi-tier leave approval state machine, and deterministic payroll export.',
-    highlights: ['Tailored for multi-shift cafes, contractors, clinics, and remote SMEs'],
+      'Haversine geofence verification, multi-level leave approval workflow, and automated overtime/deduction calculation.',
+    highlights: ['Built for multi-shift cafes, clinics, contractors, and growing remote teams'],
     stack: ['Laravel Filament', 'Next.js PWA', 'Geolocation API', 'PDF Payslips'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'HRIS Absensi GPS & Payroll',
+        summary: 'Portal HR ringkas dengan absensi radius GPS, jadwal shift, persetujuan cuti berjenjang, dan slip gaji PDF otomatis.',
+      },
+      de: {
+        category: 'HRIS-Zeiterfassung & Lohnabrechnung',
+        summary: 'Schlankes HR-System mit GPS-Geofencing, Schichtplanung, Urlaubsfreigaben und automatischen PDF-Gehaltsabrechnungen.',
+      },
+    },
   },
   {
     id: 'bp-client-invoice',
@@ -512,14 +858,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/client_web.png',
-    telemetryTag: 'QUOTE -> PDF INVOICE -> RECURRING AR & CASHFLOW',
+    darkSafe: true,
+    telemetryTag: 'QUOTE -> PDF INVOICE -> RECURRING CASHFLOW',
     summary:
-      'Unified B2B client hub converting approved quotes into tax-ready PDF invoices, payment links, milestone tracking, and cashflow reports.',
+      'Unified B2B client portal converting approved quotes into tax-ready PDF invoices, payment links, milestones, and cashflow charts.',
     architecture:
-      'Multi-workspace portal with signed client view tokens, overdue reminders, and Stripe/Xendit webhook reconciliation.',
-    highlights: ['Designed for creative agencies, consultants, logistics vendors, and B2B suppliers'],
+      'Signed client view links, overdue automation rules, and Stripe/Xendit webhook reconciliation.',
+    highlights: ['Tailored for creative agencies, consultants, logistics vendors, and freelancers'],
     stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Stripe / Xendit'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Portal Klien & Penagihan B2B',
+        summary: 'Pusat portal klien B2B untuk konversi penawaran menjadi faktur PDF resmi, link pembayaran otomatis, dan pelacakan arus kas.',
+      },
+      de: {
+        category: 'B2B-Kundenportal & Fakturierung',
+        summary: 'Einheitliches B2B-Portal von Angebot bis PDF-Rechnung mit Zahlungslinks, Meilensteinen und Webhook-Abgleich.',
+      },
+    },
   },
   {
     id: 'bp-saas-starter',
@@ -528,14 +885,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/div_lang.png',
+    darkSafe: true,
     telemetryTag: 'ORG RBAC · USAGE METERS · WEBHOOKS · API KEYS',
     summary:
-      'Production-ready B2B SaaS MVP architecture with team workspaces, role permissions, metered billing quotas, scoped API keys, and super-admin metrics.',
+      'Production-grade B2B SaaS MVP architecture with team workspaces, role permissions, metered quotas, API keys, and admin analytics.',
     architecture:
-      'Row-Level Security tenant isolation, idempotent Stripe + Xendit subscription webhooks, and usage audit trails.',
-    highlights: ['Accelerates Upwork startup MVP launches from months to weeks'],
+      'Row-Level Security tenant isolation, idempotent Stripe + Xendit subscription webhooks, and usage audit logs.',
+    highlights: ['Accelerates startup MVP launches from months to weeks without technical debt'],
     stack: ['Next.js', 'Supabase RLS', 'TypeScript', 'Stripe Webhooks'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Fondasi Startup SaaS Multi-Tenant',
+        summary: 'Arsitektur MVP SaaS siap produksi dengan isolasi tenant RLS, RBAC tim, kuota pemakaian, API key, dan webhook pembayaran.',
+      },
+      de: {
+        category: 'Multi-Tenant SaaS-Core',
+        summary: 'Produktionsreife B2B-SaaS-Basis mit RLS-Mandantentrennung, Rollenrechten, API-Schlüsseln und Abo-Webhooks.',
+      },
+    },
   },
   {
     id: 'bp-clinic-emr',
@@ -544,14 +912,25 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Blueprint',
     year: 'Suite',
     image: './renders/deutschpintar_bench.png',
+    darkSafe: false,
     telemetryTag: 'QUEUE · SOAP NOTES · RX -> PHARMACY STOCK',
     summary:
-      'Streamlined outpatient clinic & dental EMR connecting patient queues, SOAP clinical notes, prescriptions, pharmacy stock, and cashier billing.',
+      'Streamlined outpatient clinic & dental EMR connecting patient queues, SOAP clinical notes, prescriptions, pharmacy inventory, and cashier.',
     architecture:
-      'Role-locked medical records with prescription-to-inventory deduction and audit logging.',
-    highlights: ['Fits independent clinics, dental practices, aesthetic studios, and veterinary care'],
+      'Role-locked medical records with automatic prescription-to-stock deduction and full audit trail.',
+    highlights: ['Ideal for independent clinics, dental practices, aesthetic studios, and vet clinics'],
     stack: ['Laravel / Next.js', 'PostgreSQL', 'RBAC', 'Print Engine'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Rekam Medis Klinik & Apotek',
+        summary: 'Sistem klinik & praktik dokter gigi yang menyatukan antrean pasien, catatan SOAP, resep digital ke stok apotek, hingga kasir.',
+      },
+      de: {
+        category: 'Praxis-EMR & Apotheken-Lager',
+        summary: 'Schlankes Praxis- und Zahnarzt-EMR zur Verknüpfung von Patienten-Warteschlange, SOAP-Dokumentation, Rezepten und Bestand.',
+      },
+    },
   },
   {
     id: 'bp-lms-ticketing',
@@ -559,69 +938,155 @@ export const PROJECTS: ProjectItem[] = [
     category: 'EdTech & Events',
     status: 'Blueprint',
     year: 'Suite',
-    image: './renders/deutschpintar_cards.png',
+    image: './renders/deutschpintar_live.png',
+    darkSafe: true,
     telemetryTag: 'VIDEO MODULES · CERTIFICATES · QR CHECK-IN',
     summary:
-      'Course & event portal combining gated video cohorts, automated PDF certificates, unique QR tickets, and anti-duplicate gate scanning.',
+      'Course & event portal combining gated video cohorts, automated PDF certificates, unique QR tickets, and anti-duplicate check-in.',
     architecture:
-      'WebRTC camera QR validation synced with attendee status plus progressive LMS completion tracking.',
-    highlights: ['Proven experience from live EdTech deployment at DeutschPintar'],
+      'WebRTC camera QR scanner synced with edge attendee database + progressive course completion tracker.',
+    highlights: ['Built upon real production EdTech patterns proven on DeutschPintar'],
     stack: ['React / Next.js', 'Cloudflare D1', 'QR Scanner', 'PDF Certs'],
     arcSide: 'left',
+    i18n: {
+      id: {
+        category: 'Portal Kursus LMS & Tiket QR',
+        summary: 'Portal kelas & event online lengkap dengan modul video, sertifikat PDF otomatis, serta scanner tiket QR anti-duplikat.',
+      },
+      de: {
+        category: 'Kursportal & QR-Ticketing',
+        summary: 'Lern- und Event-Plattform mit Videomodulen, automatischen PDF-Zertifikaten und Duplikat-sicherem QR-Einlass.',
+      },
+    },
   },
 ];
 
 export const FEATURED_REELS = PROJECTS.filter((p) => p.featured);
+export const DARK_GATE_IMAGES = PROJECTS.filter((p) => p.darkSafe !== false && p.arcSide === 'right').map(
+  (p) => p.image
+);
 
 export const SERVICES: ServiceItem[] = [
   {
     num: '01',
     title: 'Full-stack web & SaaS platforms',
     summary:
-      'Production React, Next.js & TypeScript web apps backed by Cloudflare Workers, Hono, D1 or PostgreSQL—built end-to-end with hardened auth, payment webhooks, and 99+ vitals.',
+      'Production React, Next.js & TypeScript web apps backed by Cloudflare Workers, Hono, D1 or PostgreSQL—engineered with hardened auth, payment webhooks, and high web vitals.',
     relatedIds: ['deutschpintar', 'nusaforge', 'bp-saas-starter', 'bp-client-invoice'],
     previewId: 'deutschpintar',
+    i18n: {
+      id: {
+        title: 'Platform web full-stack & SaaS',
+        summary:
+          'Aplikasi React, Next.js & TypeScript siap produksi dengan backend Cloudflare Workers/D1 atau PostgreSQL, autentikasi aman, dan webhook pembayaran.',
+      },
+      de: {
+        title: 'Full-Stack Web- & SaaS-Plattformen',
+        summary:
+          'Produktive React-, Next.js- & TypeScript-Apps mit Cloudflare Workers/D1 oder PostgreSQL, gehärteter Authentifizierung und Payment-Webhooks.',
+      },
+    },
   },
   {
     num: '02',
     title: 'POS, retail & F&B operations',
     summary:
-      'Custom Android Capacitor POS terminals, QR table self-ordering, kitchen display queues, loyalty programs, and real-time multi-branch owner dashboards.',
-    relatedIds: ['cafe-management', 'bp-qr-order', 'bp-wms-fleet', 'bp-rental-kos'],
+      'Custom Android Capacitor POS terminals, QR table self-ordering, live lobby queues, profit-split accounting, and real-time multi-branch owner dashboards.',
+    relatedIds: ['cafe-management', 'mlbb-vip-manager', 'bp-qr-order', 'bp-wms-fleet'],
     previewId: 'cafe-management',
+    i18n: {
+      id: {
+        title: 'Kasir POS, ritel & operasional F&B',
+        summary:
+          'Sistem kasir Android Capacitor, QR self-order meja, antrean lobby live, bagi hasil otomatis, dan dashboard pemilik multi-cabang real-time.',
+      },
+      de: {
+        title: 'POS-Kassen, Handel & Gastronomie',
+        summary:
+          'Maßgeschneiderte Android-POS-Kassen, Tisch-QR-Bestellung, Live-Warteschlangen, Gewinnauswertungen und Filial-Dashboards.',
+      },
+    },
   },
   {
     num: '03',
     title: 'Systems, compilers & desktop apps',
     summary:
-      'Low-level Rust & DIV language tooling, C11/LLVM native binaries, WSAPoll/epoll HTTP reactors, and Tauri desktop applications engineered with zero memory leaks.',
-    relatedIds: ['div-lang', 'div-llmgate', 'div-shortgate', 'lintas-download'],
+      'Rust & DIV language tooling, C11/LLVM AVX2 native binaries, WSAPoll/epoll HTTP reactors, libtorrent engines, and Tauri 2 or PySide6 desktop software.',
+    relatedIds: ['div-lang', 'lintas-download', 'deutschplayer', 'local-torrent'],
     previewId: 'div-lang',
+    i18n: {
+      id: {
+        title: 'Sistem, compiler & aplikasi desktop',
+        summary:
+          'Compiler Rust & DIV, binary C11/LLVM AVX2, HTTP reactor performa tinggi, serta aplikasi desktop Tauri 2 dan PySide6 Qt tanpa kebocoran memori.',
+      },
+      de: {
+        title: 'Systeme, Compiler & Desktop-Apps',
+        summary:
+          'Rust- & DIV-Compiler-Tooling, LLVM-AVX2-Binaries, WSAPoll-HTTP-Reactoren sowie native Tauri-2- und PySide6-Desktop-Software.',
+      },
+    },
   },
   {
     num: '04',
     title: 'AI agents, GPU & workflow automation',
     summary:
-      'Local CUDA/ONNX AI pipelines (BiRefNet), multi-model agent orchestration, RAG support chatbots with n8n, and automated receipt/invoice OCR workflows.',
-    relatedIds: ['bg-remover-local', 'nusaforge', 'bp-ai-crm', 'bp-ocr-nota'],
+      'Local CUDA 13 ONNX/BiRefNet & faster-whisper GPU pipelines on RTX 5070 Ti, Ollama/RAG chatbots with n8n, and automated OCR receipt workflows.',
+    relatedIds: ['bg-remover-local', 'deutschplayer', 'bp-ai-crm', 'bp-ocr-nota'],
     previewId: 'bg-remover-local',
+    i18n: {
+      id: {
+        title: 'Agen AI, GPU lokal & otomasi kerja',
+        summary:
+          'Pipeline CUDA 13 lokal (BiRefNet & faster-whisper GPU RTX 5070 Ti), chatbot RAG + n8n WhatsApp, serta ekstraksi nota OCR otomatis.',
+      },
+      de: {
+        title: 'KI-Agenten, lokale GPU & Automatisierung',
+        summary:
+          'Lokale CUDA-13-Pipelines (BiRefNet & faster-whisper auf RTX 5070 Ti), RAG-Supportbots mit n8n und automatisierte Beleg-OCR.',
+      },
+    },
   },
   {
     num: '05',
     title: 'Edge databases & API engineering',
     summary:
       'Normalized schema migrations, SuperMemo-2 scheduling engines, PBKDF2 security hardening, idempotent billing APIs, and thesis-proven thousand-fold SQLite speedups.',
-    relatedIds: ['thesis-edge-srs', 'div-shortgate', 'goetheforge-dualsub'],
+    relatedIds: ['thesis-edge-srs', 'div-shortgate', 'goethe-b1-trainers'],
     previewId: 'thesis-edge-srs',
+    i18n: {
+      id: {
+        title: 'Basis data edge & rekayasa API',
+        summary:
+          'Migrasi skema relasional ternormalisasi, algoritma jadwal SM-2, keamanan PBKDF2, serta optimasi kueri SQLite edge hingga 2.718x lebih cepat.',
+      },
+      de: {
+        title: 'Edge-Datenbanken & API-Engineering',
+        summary:
+          'Normalisierte Datenbankmigrationen, SM-2-Algorithmen, PBKDF2-Sicherheit und in Thesis nachgewiesene 2.718x-SQLite-Beschleunigung.',
+      },
+    },
   },
   {
     num: '06',
     title: '3D web, Blender & interactive games',
     summary:
-      'Procedural Blender 5.1 asset pipelines, real-time Three.js configurators, custom GLSL shaders, and multiplayer Godot 4 experiences with proximity voice.',
+      'Procedural Blender 5.1 asset pipelines, real-time Three.js product configurators, custom GLSL shaders, and multiplayer Godot 4 experiences with proximity voice.',
     relatedIds: ['ronda-bareng', 'bp-commerce-3d', 'showreel-2026'],
     previewId: 'ronda-bareng',
     isExternal: true,
+    i18n: {
+      id: {
+        title: 'Web 3D, Blender & game interaktif',
+        summary:
+          'Pipeline aset 3D Blender 5.1, konfigurator produk Three.js, shader GLSL kustom, dan game multiplayer Godot 4 lengkap dengan voice chat spasial.',
+      },
+      de: {
+        title: '3D-Web, Blender & interaktive Spiele',
+        summary:
+          'Prozedurale Blender-5.1-Pipelines, Three.js-Konfiguratoren, eigene GLSL-Shader und Multiplayer-Godot-4-Spiele mit 3D-Voice-Chat.',
+      },
+    },
   },
 ];
 
@@ -639,6 +1104,20 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
       { label: 'Frontend', pct: 68 },
       { label: 'Branding', pct: 60 },
     ],
+    i18n: {
+      id: {
+        role: 'Frontend Developer & Desainer Grafis',
+        org: 'PT. Riska Harry Tour & Travel (Apr 2021 – Sep 2022)',
+        summary:
+          'Merancang ulang antarmuka pemesanan wisata responsif serta aset visual kampanye untuk meningkatkan konversi pengguna mobile.',
+      },
+      de: {
+        role: 'Frontend-Entwickler & Grafikdesigner',
+        org: 'PT. Riska Harry Tour & Travel (Apr 2021 – Sep 2022)',
+        summary:
+          'Neugestaltung responsiver Reisebuchungs-Oberflächen und visueller Markenauftritte zur Steigerung mobiler Buchungsraten.',
+      },
+    },
   },
   {
     index: '02/06',
@@ -649,6 +1128,22 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
       'Led internal & public web platforms in React, Next.js, Node.js, and PostgreSQL—establishing maintainable APIs and clean end-to-end delivery.',
     kind: 'pipeline',
     pipelineSteps: ['Idea', 'Design', 'Code', 'Release'],
+    i18n: {
+      id: {
+        role: 'Full-Stack Developer',
+        org: 'PT. Katalis Datesa Prima (Jan 2023 – Jul 2025)',
+        summary:
+          'Mengembangkan platform web internal dan publik memakai React, Next.js, Node.js, serta PostgreSQL dari rancangan API hingga rilis penuh.',
+        pipelineSteps: ['Ide', 'Desain', 'Kode', 'Rilis'],
+      },
+      de: {
+        role: 'Full-Stack-Entwickler',
+        org: 'PT. Katalis Datesa Prima (Jan 2023 – Jul 2025)',
+        summary:
+          'Verantwortung für interne und öffentliche Webplattformen mit React, Next.js, Node.js und PostgreSQL über den gesamten Produktzyklus.',
+        pipelineSteps: ['Idee', 'Design', 'Code', 'Release'],
+      },
+    },
   },
   {
     index: '03/06',
@@ -656,30 +1151,78 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
     role: 'Independent Architect & Multi-Outlet POS',
     org: '10 Active F&B Outlets + Client Web Ecosystem',
     summary:
-      'Shipped cross-platform Capacitor Android POS with Cloudflare Workers + D1 across 10 branches alongside commercial sites for Kataloji, Kabita, Relatives, & Crew Cuts.',
+      'Shipped cross-platform Capacitor Android POS with Cloudflare Workers + D1 across 10 branches alongside sites for Kataloji, Kabita, Relatives, & Crew Cuts.',
     kind: 'status',
     statusBadge: '10 Active F&B Branches · RBAC Live',
+    i18n: {
+      id: {
+        role: 'Arsitek Independen & POS Multi-Cabang',
+        org: '10 Outlet F&B Aktif + Ekosistem Web Klien',
+        summary:
+          'Merilis kasir POS Android Capacitor di atas Cloudflare Workers + D1 untuk 10 cabang aktif bersama situs komersial Kataloji, Kabita, Relatives & Crew Cuts.',
+        statusBadge: '10 Cabang F&B Aktif · RBAC Live',
+      },
+      de: {
+        role: 'Selbstständiger Architekt & Filial-POS',
+        org: '10 Aktive Gastronomie-Filialen + Kundenprojekte',
+        summary:
+          'Auslieferung eines Android-Kassensystems mit Cloudflare Workers + D1 für 10 aktive Filialen sowie Marken-Websites.',
+        statusBadge: '10 Aktive Filialen · RBAC Live',
+      },
+    },
   },
   {
     index: '04/06',
     year: '2025–2026',
     role: 'Production SaaS & BINUS CS Thesis',
-    org: 'DeutschPintar + Normalized Edge Storage Research',
+    org: 'DeutschPintar (16,240+ Cards) + Edge D1 Research',
     summary:
-      'Scaled DeutschPintar to 12,303+ flashcards and proved up to 2,718.26x query speedup and 99.993% write payload reduction across 51 live users.',
+      'Scaled DeutschPintar to 16,240+ flashcards & 36 CBT packs while proving up to 2,718.26x query speedup and 99.993% payload drop across 51 live users.',
     kind: 'split',
     splitLeft: { label: 'Before', value: '1.89 MB JSON Blob' },
     splitRight: { label: 'After', value: 'Normalized D1 · 99.993% ↓' },
+    i18n: {
+      id: {
+        role: 'SaaS Produksi & Skripsi BINUS CS',
+        org: 'DeutschPintar (16.240+ Kartu) + Riset Edge D1',
+        summary:
+          'Membesarkan DeutschPintar ke 16.240+ kartu & 36 paket CBT serta membuktikan percepatan kueri 2.718,26x dan pengurangan payload 99,993%.',
+        splitLeft: { label: 'Sebelum', value: '1,89 MB JSON Blob' },
+        splitRight: { label: 'Sesudah', value: 'D1 Ternormalisasi · 99,993% ↓' },
+      },
+      de: {
+        role: 'Produktive SaaS & BINUS-Thesis',
+        org: 'DeutschPintar (16.240+ Karten) + Edge-D1-Forschung',
+        summary:
+          'Skalierung auf 16.240+ Lernkarten & 36 CBT-Tests bei nachgewiesener 2.718,26x-Abfragebeschleunigung und 99,993% Payload-Reduktion.',
+        splitLeft: { label: 'Vorher', value: '1,89 MB JSON-Blob' },
+        splitRight: { label: 'Nachher', value: 'Normalisiertes D1 · 99,993% ↓' },
+      },
+    },
   },
   {
     index: '05/06',
     year: '2026',
-    role: 'Systems, CUDA AI & 3D Game Builder',
-    org: 'DIV Lang v1.1 · BG Remover · Lintas · RONDA BARENG',
+    role: 'Systems, CUDA AI & 3D Engine Builder',
+    org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
     summary:
-      'Released MIT-licensed DIV v1.1.0 compiler (314,357 req/s HTTP reactor), local RTX 5070 Ti BiRefNet studio, Tauri download manager, and 3D Godot co-op demo.',
+      'Shipped MIT DIV v1.1.0 compiler (314K req/s, live WASM32), PySide6+Whisper DeutschPlayer, 21/21-tested Tauri downloader, BiRefNet CUDA 13, and 3D Godot co-op.',
     kind: 'chips',
-    chips: ['DIV v1.1 (314K req/s)', 'CUDA BiRefNet (0.797s)', 'Tauri + aria2c', 'Godot + Blender 5.1'],
+    chips: ['DIV v1.1 (314K req/s)', 'DeutschPlayer GPU', 'Tauri 21/21 Tests', 'Godot + Blender 5.1'],
+    i18n: {
+      id: {
+        role: 'Pembangun Sistem, AI CUDA & 3D',
+        org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
+        summary:
+          'Merilis compiler MIT DIV v1.1.0 (314K req/s + WASM), pemutar video AI DeutschPlayer, Lintas Download (21/21 tes), dan game ko-op 3D Godot.',
+      },
+      de: {
+        role: 'System-, CUDA-KI- & 3D-Entwickler',
+        org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
+        summary:
+          'Release des DIV-Compilers (314K req/s, WASM32), DeutschPlayer (Whisper GPU), Tauri-Downloader (21/21 Tests) & Godot-3D-Koop.',
+      },
+    },
   },
   {
     index: '06/06',
@@ -687,7 +1230,62 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
     role: 'Full-Stack, AI & 3D Systems Engineer',
     org: 'Freelance · Global Upwork · German Ausbildung Track',
     summary:
-      'One engineer executing architecture, edge backends, AI automation, and Blender 3D experiences for Indonesian businesses and international clients—while targeting German B2.',
+      'One engineer executing architecture, edge backends, AI automation, and Blender 3D experiences for Indonesian businesses & international clients—while targeting German B2.',
     kind: 'showcase',
+    i18n: {
+      id: {
+        year: 'Kini',
+        role: 'Engineer Full-Stack, AI & Sistem 3D',
+        org: 'Freelance · Upwork Global · Jalur Ausbildung Jerman',
+        summary:
+          'Satu engineer yang mengeksekusi arsitektur, backend edge, otomasi AI, dan aset 3D Blender untuk bisnis Indonesia serta klien internasional.',
+      },
+      de: {
+        year: 'Jetzt',
+        role: 'Full-Stack-, KI- & 3D-Systementwickler',
+        org: 'Freelance · Internationales Upwork · Ausbildung Deutschland',
+        summary:
+          'Ganzheitliche Entwicklung von Websystemen, Edge-APIs, KI-Pipelines und Blender-3D für Unternehmen weltweit – auf dem Weg zu Deutsch B2.',
+      },
+    },
   },
 ];
+
+export function localizeProject(p: ProjectItem, lang: Lang): ProjectItem {
+  if (lang === 'en' || !p.i18n) return p;
+  const ov = p.i18n[lang];
+  if (!ov) return p;
+  return {
+    ...p,
+    title: ov.title ?? p.title,
+    category: ov.category ?? p.category,
+    summary: ov.summary ?? p.summary,
+    architecture: ov.architecture ?? p.architecture,
+    highlights: ov.highlights ?? p.highlights,
+    telemetryTag: ov.telemetryTag ?? p.telemetryTag,
+  };
+}
+
+export function localizeService(s: ServiceItem, lang: Lang): ServiceItem {
+  if (lang === 'en' || !s.i18n) return s;
+  const ov = s.i18n[lang];
+  if (!ov) return s;
+  return { ...s, title: ov.title, summary: ov.summary };
+}
+
+export function localizeChapter(c: TimelineChapter, lang: Lang): TimelineChapter {
+  if (lang === 'en' || !c.i18n) return c;
+  const ov = c.i18n[lang];
+  if (!ov) return c;
+  return {
+    ...c,
+    year: ov.year ?? c.year,
+    role: ov.role,
+    org: ov.org,
+    summary: ov.summary,
+    statusBadge: ov.statusBadge ?? c.statusBadge,
+    pipelineSteps: ov.pipelineSteps ?? c.pipelineSteps,
+    splitLeft: ov.splitLeft ?? c.splitLeft,
+    splitRight: ov.splitRight ?? c.splitRight,
+  };
+}

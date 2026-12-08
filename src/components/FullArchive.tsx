@@ -14,15 +14,24 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
   const rightItems = useMemo(() => items.filter((i) => i.arcSide === 'right'), [items]);
   const leftItems = useMemo(() => items.filter((i) => i.arcSide === 'left'), [items]);
   const [hovered, setHovered] = useState<ProjectItem | null>(rightItems[0] ?? items[0] ?? null);
-  const [hoverAngle, setHoverAngle] = useState<number>(0);
+  const [hoverAngle, setHoverAngle] = useState<number>(Math.asin(-0.88));
   const [decodeProgress, setDecodeProgress] = useState(0);
+  const [stageDim, setStageDim] = useState({ w: 1120, h: 600 });
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const ringCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Sync hovered item translation when lang updates
+  useEffect(() => {
+    if (!hovered) return;
+    const updated = items.find((i) => i.id === hovered.id);
+    if (updated) setHovered(updated);
+  }, [items, hovered]);
 
   useEffect(() => {
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / 900);
+      const p = Math.min(1, (now - start) / 850);
       setDecodeProgress(p);
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -30,6 +39,21 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  useEffect(() => {
+    const updateDim = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      setStageDim({ w: el.clientWidth || 1120, h: el.clientHeight || 600 });
+    };
+    updateDim();
+    window.addEventListener('resize', updateDim);
+    return () => window.removeEventListener('resize', updateDim);
+  }, []);
+
+  const ringSize = Math.min(500, Math.max(320, Math.min(stageDim.w * 0.44, stageDim.h * 0.86)));
+  const labelRadius = ringSize * 0.5 + 24;
+
+  // Draw 144 radial ticks + 1 sharp orange needle pointing to active hovered item
   useEffect(() => {
     const canvas = ringCanvasRef.current;
     if (!canvas) return;
@@ -41,7 +65,7 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
 
     const draw = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const size = canvas.clientWidth || 560;
+      const size = ringSize;
       if (canvas.width !== Math.floor(size * dpr)) {
         canvas.width = Math.floor(size * dpr);
         canvas.height = Math.floor(size * dpr);
@@ -51,30 +75,37 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
 
       const cx = size * 0.5;
       const cy = size * 0.5;
-      const rOuter = size * 0.47;
-      const rInner = size * 0.44;
+      const rOuter = size * 0.468;
+      const rInner = size * 0.436;
 
       let diff = hoverAngle - curAngle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      curAngle += diff * 0.16;
+      curAngle += diff * 0.18;
 
       const count = 144;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
-        const dist = Math.abs(Math.atan2(Math.sin(a - curAngle), Math.cos(a - curAngle)));
-        const active = dist < 0.06;
-        const len = active ? 16 : i % 6 === 0 ? 10 : 5;
-        ctx.strokeStyle = active ? '#fb5e28' : 'rgba(242, 242, 239, 0.22)';
-        ctx.lineWidth = active ? 2 : 1;
+        const major = i % 6 === 0;
+        const len = major ? 9 : 4.5;
+        ctx.strokeStyle = major ? 'rgba(242, 242, 239, 0.32)' : 'rgba(242, 242, 239, 0.16)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(a) * rInner, cy + Math.sin(a) * rInner);
         ctx.lineTo(cx + Math.cos(a) * (rInner + len), cy + Math.sin(a) * (rInner + len));
         ctx.stroke();
       }
 
-      // Outer faint guide circle
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
+      // Single crisp vermilion radial needle indicator aligned to hovered angle
+      ctx.strokeStyle = '#fb5e28';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(curAngle) * (rInner - 14), cy + Math.sin(curAngle) * (rInner - 14));
+      ctx.lineTo(cx + Math.cos(curAngle) * (rOuter + 10), cy + Math.sin(curAngle) * (rOuter + 10));
+      ctx.stroke();
+
+      // Subtle guide circle
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.07)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
@@ -85,43 +116,62 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [hoverAngle]);
+  }, [hoverAngle, ringSize]);
+
+  const getItemAngle = (side: 'left' | 'right', idx: number, total: number) => {
+    const frac = total > 1 ? idx / (total - 1) : 0.5;
+    const maxSin = side === 'right' ? 0.88 : 0.84;
+    const u = -maxSin + frac * (maxSin * 2);
+    return side === 'right' ? Math.asin(u) : Math.PI - Math.asin(u);
+  };
 
   const handleHover = (item: ProjectItem, side: 'left' | 'right', idx: number, total: number) => {
     setHovered(item);
-    const frac = (idx + 0.5) / Math.max(1, total);
-    const span = Math.PI * 0.72;
-    const ang = side === 'right' ? -span * 0.5 + frac * span : Math.PI + span * 0.5 - frac * span;
-    setHoverAngle(ang);
+    setHoverAngle(getItemAngle(side, idx, total));
     onTick?.();
   };
 
   return (
     <section id="top" className="archive" aria-label="Full archive">
-      <div className="archive__stage">
-        <canvas ref={ringCanvasRef} className="archive__ring-canvas" aria-hidden="true" />
+      <div className="archive__ArcHeaders">
+        <div className="archive__group-label">{t.fullLeftTitle}</div>
+        <div className="archive__group-label">{t.fullRightTitle}</div>
+      </div>
 
-        <div className="archive__list-left">
-          <div className="archive__group-label">{t.fullLeftTitle}</div>
-          {leftItems.map((item, idx) => (
+      <div ref={stageRef} className="archive__stage">
+        <canvas
+          ref={ringCanvasRef}
+          className="archive__ring-canvas"
+          style={{ width: ringSize, height: ringSize }}
+          aria-hidden="true"
+        />
+
+        {leftItems.map((item, idx) => {
+          const ang = getItemAngle('left', idx, leftItems.length);
+          const ox = Math.cos(ang) * labelRadius;
+          const oy = Math.sin(ang) * labelRadius;
+          return (
             <button
               key={item.id}
               type="button"
-              className={`archive__item${hovered?.id === item.id ? ' is-hovered' : ''}`}
+              className={`archive__item archive__item--radial archive__item--left${hovered?.id === item.id ? ' is-hovered' : ''}`}
+              style={{
+                left: `calc(50% + ${ox.toFixed(1)}px)`,
+                top: `calc(50% + ${oy.toFixed(1)}px)`,
+              }}
               onMouseEnter={() => handleHover(item, 'left', idx, leftItems.length)}
               onClick={() => onOpenProject(item)}
               data-cursor="Inspect"
             >
-              <span className="archive__item-meta">
-                {item.status} · {item.year}
-              </span>
+              <span className="archive__item-meta">{item.status}</span>
               <span className="archive__item-title">{scrambleText(item.title, decodeProgress)}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
 
         <div
           className="archive__preview"
+          style={{ width: Math.min(370, ringSize * 0.72) }}
           role="button"
           tabIndex={0}
           onClick={() => hovered && onOpenProject(hovered)}
@@ -136,24 +186,28 @@ export const FullArchive: React.FC<FullArchiveProps> = ({ t, items, onOpenProjec
           {hovered && <img src={hovered.image} alt={hovered.title} />}
         </div>
 
-        <div className="archive__list-right">
-          <div className="archive__group-label">{t.fullRightTitle}</div>
-          {rightItems.map((item, idx) => (
+        {rightItems.map((item, idx) => {
+          const ang = getItemAngle('right', idx, rightItems.length);
+          const ox = Math.cos(ang) * labelRadius;
+          const oy = Math.sin(ang) * labelRadius;
+          return (
             <button
               key={item.id}
               type="button"
-              className={`archive__item${hovered?.id === item.id ? ' is-hovered' : ''}`}
+              className={`archive__item archive__item--radial archive__item--right${hovered?.id === item.id ? ' is-hovered' : ''}`}
+              style={{
+                left: `calc(50% + ${ox.toFixed(1)}px)`,
+                top: `calc(50% + ${oy.toFixed(1)}px)`,
+              }}
               onMouseEnter={() => handleHover(item, 'right', idx, rightItems.length)}
               onClick={() => onOpenProject(item)}
               data-cursor="Inspect"
             >
               <span className="archive__item-title">{scrambleText(item.title, decodeProgress)}</span>
-              <span className="archive__item-meta">
-                {item.status} · {item.year}
-              </span>
+              <span className="archive__item-meta">{item.year}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {/* Mobile Clean List */}
