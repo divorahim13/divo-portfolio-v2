@@ -167,44 +167,63 @@ def add_studio_floor(mat, z=-0.02):
 
 def build_gantry_glb():
     clear_scene()
-    steel_dark = make_mat("GantrySteelDark", (0.06, 0.068, 0.082, 1.0), metallic=0.88, roughness=0.28)
-    steel_bright = make_mat("GantrySteelBright", (0.58, 0.60, 0.65, 1.0), metallic=0.92, roughness=0.22)
-    rubber_blk = make_mat("RubberCable", (0.018, 0.020, 0.024, 1.0), metallic=0.05, roughness=0.72)
+    steel_dark = make_mat("GantrySteelDark", (0.055, 0.062, 0.075, 1.0), metallic=0.86, roughness=0.32)
+    steel_bright = make_mat("GantrySteelBright", (0.72, 0.75, 0.80, 1.0), metallic=0.90, roughness=0.22)
+    chrome = make_mat("GantryChrome", (0.86, 0.89, 0.93, 1.0), metallic=0.96, roughness=0.14)
+    rubber_blk = make_mat("RubberCable", (0.025, 0.028, 0.034, 1.0), metallic=0.12, roughness=0.58)
     led_orange = make_mat(
         "LedOrange", (0.98, 0.37, 0.16, 1.0), metallic=0.1, roughness=0.2,
-        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8
+        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=6.5
     )
 
-    # Jaw clamp sitting directly flush onto top center of screen bezel (z=0)
-    add_box("ClampJawBase", (0, 0, 0.045), (0.88, 0.16, 0.09), steel_dark, bevel=0.015)
-    add_box("ClampFrontLip", (0, -0.062, -0.018), (0.82, 0.032, 0.095), steel_bright, bevel=0.008)
-    add_box("ClampBackLip", (0, 0.062, -0.018), (0.82, 0.032, 0.095), steel_bright, bevel=0.008)
-    add_box("ClampLedStrip", (0, -0.080, 0.048), (0.32, 0.012, 0.016), led_orange)
+    # Compact matte-black precision pinch-clamp gripping top center of screen bezel (z=0)
+    add_box("ClampBody", (0, 0, 0.06), (0.42, 0.12, 0.10), steel_dark, bevel=0.012)
+    add_box("ClampFrontJaw", (0, -0.052, -0.015), (0.38, 0.026, 0.095), steel_dark, bevel=0.006)
+    add_box("ClampBackJaw", (0, 0.052, -0.015), (0.38, 0.026, 0.095), steel_dark, bevel=0.006)
+    add_cyl("ClampBoltL", (-0.12, -0.068, -0.01), 0.014, 0.012, chrome, rot=(math.pi / 2, 0, 0), segs=16)
+    add_cyl("ClampBoltR", (0.12, -0.068, -0.01), 0.014, 0.012, chrome, rot=(math.pi / 2, 0, 0), segs=16)
 
-    # Industrial gimbal drum, yoke, twin hydraulic pistons & brushed steel mast
-    add_cyl("GimbalDrum", (0, 0, 0.19), 0.115, 0.28, steel_bright, rot=(0, math.pi / 2, 0), segs=32)
-    add_box("GimbalYoke", (0, 0, 0.32), (0.34, 0.18, 0.22), steel_dark, bevel=0.014)
-    add_cyl("MainMastLower", (0, 0, 0.96), 0.072, 1.18, steel_bright, segs=32)
-    add_cyl("MainMastUpper", (0, 0, 1.92), 0.102, 1.16, steel_dark, segs=32)
-    add_cyl("MastCollar", (0, 0, 1.38), 0.132, 0.11, steel_bright, segs=32)
-    add_cyl("SidePistonL", (-0.17, 0, 1.24), 0.028, 1.72, steel_bright, segs=20)
-    add_cyl("SidePistonR", (0.17, 0, 1.24), 0.028, 1.72, steel_bright, segs=20)
+    # Machined clevis yoke, knurled chrome actuator collars & telescoping stainless mast
+    add_box("ClevisYoke", (0, 0, 0.19), (0.24, 0.14, 0.16), steel_dark, bevel=0.012)
+    add_cyl("ClevisPin", (0, 0, 0.16), 0.042, 0.28, chrome, rot=(0, math.pi / 2, 0), segs=24)
+    add_cyl("MainMastLower", (0, 0, 0.72), 0.055, 0.96, chrome, segs=32)
+    add_cyl("CollarLower", (0, 0, 0.42), 0.088, 0.075, steel_bright, segs=32)
+    add_cyl("CollarMid", (0, 0, 0.96), 0.098, 0.09, steel_bright, segs=32)
+    add_cyl("MainMastUpper", (0, 0, 1.48), 0.082, 0.92, steel_dark, segs=32)
+    add_cyl("CollarTop", (0, 0, 1.88), 0.115, 0.08, chrome, segs=32)
+    # Parallel hydraulic stabilizer guide rods
+    add_cyl("GuideRodL", (-0.135, 0, 1.05), 0.020, 1.55, chrome, segs=20)
+    add_cyl("GuideRodR", (0.135, 0, 1.05), 0.020, 1.55, chrome, segs=20)
 
-    # Coiled black umbilical cable spiraling around mast
-    for i in range(14):
-        z_ring = 0.38 + i * 0.135
-        add_torus(f"Coil_{i}", (0.112, -0.025, z_ring), 0.056, 0.014, rubber_blk,
-                  rot=(math.radians(15), math.radians(12), 0), maj_seg=28, min_seg=10)
+    # Prominent coiled black spiral umbilical cord hanging down right side of mast (16 crisp turns)
+    for i in range(16):
+        z_ring = 0.24 + i * 0.105
+        add_torus(
+            f"Coil_{i}",
+            (0.118, -0.02, z_ring),
+            0.052,
+            0.013,
+            rubber_blk,
+            rot=(math.radians(18), math.radians(10), 0),
+            maj_seg=28,
+            min_seg=10,
+        )
 
-    # Overhead rolling carriage & long longitudinal I-beam rails running deep into corridor
-    add_box("CarriageBlock", (0, 0, 2.54), (0.98, 0.74, 0.22), steel_dark, bevel=0.02)
-    add_box("CarriageOrangeAccent", (0, -0.375, 2.54), (0.46, 0.02, 0.036), led_orange)
-    add_box("RailLeft", (-0.42, -6.0, 2.74), (0.14, 42.0, 0.20), steel_bright, bevel=0.012)
-    add_box("RailRight", (0.42, -6.0, 2.74), (0.14, 42.0, 0.20), steel_bright, bevel=0.012)
-    add_box("RailSpine", (0, -6.0, 2.86), (0.98, 42.0, 0.08), steel_dark, bevel=0.01)
+    # Sensor carriage housing with glowing horizontal orange LED bar + side roller bogie wheels
+    add_box("CarriageHousing", (0, 0, 2.08), (0.64, 0.54, 0.20), steel_dark, bevel=0.018)
+    add_box("CarriageLedBar", (0, -0.276, 2.08), (0.34, 0.016, 0.028), led_orange)
+    add_box("BogieBar", (0, 0, 2.22), (1.12, 0.14, 0.08), steel_bright, bevel=0.01)
+    for sx in (-0.54, 0.54):
+        for sy in (-0.18, 0.18):
+            add_cyl(f"Roller_{sx}_{sy}", (sx, sy, 2.22), 0.062, 0.045, chrome, rot=(0, math.pi / 2, 0), segs=20)
 
-    for y in range(-24, 14, 3):
-        add_box(f"CrossTie_{y}", (0, float(y), 2.80), (1.16, 0.12, 0.10), steel_bright, bevel=0.008)
+    # Wide brushed-aluminum twin monorail track running deep into the vanishing point
+    add_box("RailLeft", (-0.36, -8.0, 2.34), (0.16, 48.0, 0.16), steel_bright, bevel=0.012)
+    add_box("RailRight", (0.36, -8.0, 2.34), (0.16, 48.0, 0.16), steel_bright, bevel=0.012)
+    add_box("RailSpine", (0, -8.0, 2.42), (0.86, 48.0, 0.07), steel_dark, bevel=0.01)
+
+    for y in range(-28, 14, 2):
+        add_box(f"CrossTie_{y}", (0, float(y), 2.36), (1.02, 0.09, 0.07), steel_bright, bevel=0.008)
 
     out_path = os.path.join(MODELS_DIR, "gantry_rig.glb")
     bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)
@@ -213,46 +232,46 @@ def build_gantry_glb():
 
 def build_vault_card_glb():
     clear_scene()
-    rim_mat = make_mat("CardRim", (0.22, 0.24, 0.29, 1.0), metallic=0.72, roughness=0.34, coat=0.35)
-    face_mat = make_mat("CardArtFace", (0.90, 0.90, 0.90, 1.0), metallic=0.14, roughness=0.40, coat=0.22)
+    # Matte architectural anodized body (tinted per-instance in Three.js via instanceColor!)
+    rim_mat = make_mat("CardRim", (0.78, 0.78, 0.80, 1.0), metallic=0.22, roughness=0.62, coat=0.08)
+    face_mat = make_mat("CardArtFace", (0.94, 0.94, 0.94, 1.0), metallic=0.08, roughness=0.52, coat=0.05)
 
-    # Thick landscape rounded archival tablet cartridge (2.46w x 1.56h x 0.095d; X=width, Y=depth, Z=height in Blender)
+    # Sleek wafer-thin landscape archival tablet card (2.56w x 1.62h x 0.036d -> crisp architectural silhouette)
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
     rim = bpy.context.active_object
     rim.name = "VaultCardRim"
-    rim.scale = (2.46, 0.095, 1.56)
+    rim.scale = (2.56, 0.036, 1.62)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
-    # Round the 4 front-to-back outer corners (edges parallel to Y axis) for true tablet silhouette
+    # Smooth rounded tablet corners (r=0.12) + razor-clean micro chamfer on edge (0.004)
     bm = bmesh.new()
     bm.from_mesh(rim.data)
     corner_edges = [
         e for e in bm.edges
-        if abs(e.verts[0].co.y - e.verts[1].co.y) > 0.04
-        and abs(e.verts[0].co.x - e.verts[1].co.x) < 0.01
-        and abs(e.verts[0].co.z - e.verts[1].co.z) < 0.01
+        if abs(e.verts[0].co.y - e.verts[1].co.y) > 0.015
+        and abs(e.verts[0].co.x - e.verts[1].co.x) < 0.005
+        and abs(e.verts[0].co.z - e.verts[1].co.z) < 0.005
     ]
     bmesh.ops.bevel(
         bm,
         geom=corner_edges,
-        offset=0.14,
+        offset=0.12,
         offset_type="OFFSET",
         segments=6,
         profile=0.5,
         affect="EDGES",
         clamp_overlap=True,
     )
-    # Subtle front/back edge chamfer so inner vertical edge catches corridor rim light cleanly
     rim_edges = [
         e for e in bm.edges
-        if abs(e.verts[0].co.y - e.verts[1].co.y) < 0.01
+        if abs(e.verts[0].co.y - e.verts[1].co.y) < 0.005
     ]
     bmesh.ops.bevel(
         bm,
         geom=rim_edges,
-        offset=0.014,
+        offset=0.0045,
         offset_type="OFFSET",
-        segments=2,
+        segments=1,
         profile=0.5,
         affect="EDGES",
         clamp_overlap=True,
@@ -262,11 +281,11 @@ def build_vault_card_glb():
     bpy.ops.object.shade_smooth()
     rim.data.materials.append(rim_mat)
 
-    # Front UV-mapped rounded-inset landscape artwork plane facing -Y in Blender (+Z in Three.js)
-    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.0485, 0), rotation=(math.pi / 2, 0, 0))
+    # Front UV-mapped landscape artwork face inset slightly so matte card border frames it cleanly
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.0192, 0), rotation=(math.pi / 2, 0, 0))
     face_front = bpy.context.active_object
     face_front.name = "VaultCardFace"
-    face_front.scale = (2.34, 1.44, 1.0)
+    face_front.scale = (2.36, 1.44, 1.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     face_front.data.materials.append(face_mat)
 
