@@ -11,7 +11,7 @@ const ATLAS_ROWS = 3;
 const TILE_W = 512;
 const TILE_H = 320; // 16:10 landscape matching sleek Blender vault_card.glb
 
-// Deep dark moody archival surface tones (matching skhiladze.com's dark velvet-obsidian & warm bronze cards)
+// Deep dark moody archival surface tones (matching skhiladze.com's velvet-obsidian & warm bronze cards)
 const CARD_TINTS = [
   '#0d1017',
   '#1b130f',
@@ -78,7 +78,7 @@ export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
           dh = TILE_H;
           dw = dh * aspect;
         }
-        ctx.globalAlpha = 0.42;
+        ctx.globalAlpha = 0.46;
         ctx.drawImage(img, x + (TILE_W - dw) * 0.5, y + (TILE_H - dh) * 0.5, dw, dh);
         ctx.globalAlpha = 1;
       }
@@ -100,24 +100,24 @@ export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
 
       // Subtle muted top tag
       ctx.font = '600 12px "Martian Mono", monospace';
-      ctx.fillStyle = 'rgba(230, 234, 242, 0.32)';
+      ctx.fillStyle = 'rgba(230, 234, 242, 0.34)';
       ctx.fillText(tile.tag.slice(0, 18).toUpperCase(), x + 22, y + 32);
 
       // Bottom-left muted archival capsule pill (visible on RIGHT & TOP-RIGHT racks)
       ctx.font = '600 18px "Space Grotesk", sans-serif';
       const label = tile.title.slice(0, 15);
       const pillW = Math.min(TILE_W - 150, ctx.measureText(label).width + 34);
-      ctx.fillStyle = 'rgba(195, 200, 210, 0.46)';
+      ctx.fillStyle = 'rgba(205, 210, 220, 0.54)';
       ctx.beginPath();
-      ctx.roundRect(x + 20, y + TILE_H - 56, pillW, 36, 18);
+      ctx.roundRect(x + 18, y + TILE_H - 54, pillW, 36, 18);
       ctx.fill();
       ctx.fillStyle = '#080a0f';
-      ctx.fillText(label, x + 36, y + TILE_H - 32);
+      ctx.fillText(label, x + 34, y + TILE_H - 30);
 
       // Bottom-right muted circular play badge (visible on LEFT & TOP-LEFT racks)
-      const bx = x + TILE_W - 40;
-      const by = y + TILE_H - 38;
-      ctx.fillStyle = 'rgba(195, 200, 210, 0.42)';
+      const bx = x + TILE_W - 36;
+      const by = y + TILE_H - 36;
+      ctx.fillStyle = 'rgba(205, 210, 220, 0.50)';
       ctx.beginPath();
       ctx.arc(bx, by, 17, 0, Math.PI * 2);
       ctx.fill();
