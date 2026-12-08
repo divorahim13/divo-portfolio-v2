@@ -232,46 +232,31 @@ def build_gantry_glb():
 
 def build_vault_card_glb():
     clear_scene()
-    # Matte architectural anodized body (tinted per-instance in Three.js via instanceColor!)
-    rim_mat = make_mat("CardRim", (0.78, 0.78, 0.80, 1.0), metallic=0.22, roughness=0.62, coat=0.08)
-    face_mat = make_mat("CardArtFace", (0.94, 0.94, 0.94, 1.0), metallic=0.08, roughness=0.52, coat=0.05)
+    # Matte dark architectural anodized body (tinted per-instance in Three.js via instanceColor!)
+    rim_mat = make_mat("CardRim", (0.72, 0.72, 0.74, 1.0), metallic=0.18, roughness=0.68, coat=0.04)
+    face_mat = make_mat("CardArtFace", (0.94, 0.94, 0.94, 1.0), metallic=0.06, roughness=0.58, coat=0.02)
 
-    # Sleek wafer-thin landscape archival tablet card (2.56w x 1.62h x 0.036d -> crisp architectural silhouette)
+    # Razor-sleek landscape archival card (2.56w x 1.62h x 0.024d -> ultra-crisp edge-to-edge archive silhouette)
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
     rim = bpy.context.active_object
     rim.name = "VaultCardRim"
-    rim.scale = (2.56, 0.036, 1.62)
+    rim.scale = (2.56, 0.024, 1.62)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
-    # Smooth rounded tablet corners (r=0.12) + razor-clean micro chamfer on edge (0.004)
     bm = bmesh.new()
     bm.from_mesh(rim.data)
     corner_edges = [
         e for e in bm.edges
-        if abs(e.verts[0].co.y - e.verts[1].co.y) > 0.015
+        if abs(e.verts[0].co.y - e.verts[1].co.y) > 0.01
         and abs(e.verts[0].co.x - e.verts[1].co.x) < 0.005
         and abs(e.verts[0].co.z - e.verts[1].co.z) < 0.005
     ]
     bmesh.ops.bevel(
         bm,
         geom=corner_edges,
-        offset=0.12,
+        offset=0.10,
         offset_type="OFFSET",
-        segments=6,
-        profile=0.5,
-        affect="EDGES",
-        clamp_overlap=True,
-    )
-    rim_edges = [
-        e for e in bm.edges
-        if abs(e.verts[0].co.y - e.verts[1].co.y) < 0.005
-    ]
-    bmesh.ops.bevel(
-        bm,
-        geom=rim_edges,
-        offset=0.0045,
-        offset_type="OFFSET",
-        segments=1,
+        segments=5,
         profile=0.5,
         affect="EDGES",
         clamp_overlap=True,
@@ -281,11 +266,11 @@ def build_vault_card_glb():
     bpy.ops.object.shade_smooth()
     rim.data.materials.append(rim_mat)
 
-    # Front UV-mapped landscape artwork face inset slightly so matte card border frames it cleanly
-    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.0192, 0), rotation=(math.pi / 2, 0, 0))
+    # Edge-to-edge front UV-mapped landscape artwork face (leaving only razor-thin 0.03 bezel like skhiladze.com!)
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.0132, 0), rotation=(math.pi / 2, 0, 0))
     face_front = bpy.context.active_object
     face_front.name = "VaultCardFace"
-    face_front.scale = (2.36, 1.44, 1.0)
+    face_front.scale = (2.49, 1.55, 1.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     face_front.data.materials.append(face_mat)
 

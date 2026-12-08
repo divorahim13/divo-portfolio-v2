@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PROJECTS, type ProjectItem } from '../data/projects';
 import { createVaultAtlasTexture } from '../utils/vaultAtlas';
 
@@ -14,7 +19,7 @@ interface HeroVaultProps {
 
 // Per-reel refined cinema corridor lighting & backlit card halo colors (matching skhiladze.com)
 const REEL_THEMES = [
-  { hex: 0xff6b2b, glow: 'rgba(255, 107, 43, 0.34)' }, // Showreel 2026: warm copper-amber
+  { hex: 0xff5f20, glow: 'rgba(255, 95, 32, 0.34)' }, // Showreel 2026: warm copper-amber
   { hex: 0xa445db, glow: 'rgba(164, 69, 219, 0.34)' }, // DIV Lang: cinema magenta-violet
   { hex: 0xa6bad2, glow: 'rgba(166, 186, 210, 0.28)' }, // DeutschPintar: architectural silver-steel
   { hex: 0x2cb89e, glow: 'rgba(44, 184, 158, 0.30)' }, // Lintas Download: muted deep teal
@@ -22,16 +27,16 @@ const REEL_THEMES = [
   { hex: 0x5c8ad6, glow: 'rgba(92, 138, 214, 0.30)' }, // Local Torrent / others: cool cobalt steel
 ];
 
-// Curated architectural matte card body tones (alternating dark obsidian, warm sandstone, slate, pewter like skhiladze.com!)
+// Deep moody architectural matte card tones (obsidian charcoal, warm dark copper-umber, dark slate — NEVER bright grey!)
 const RIM_PALETTE = [
-  0x242830, // Obsidian charcoal
-  0x7a5746, // Warm terracotta-sandstone
-  0x303642, // Slate charcoal
-  0x737780, // Architectural light grey
-  0x59483f, // Matte bronze-taupe
-  0x262c38, // Deep navy-slate
-  0x66564c, // Warm pewter-sand
-  0x464c58, // Cool anodized gunmetal
+  0x13161d, // Deep obsidian
+  0x3d281f, // Warm dark copper-terracotta
+  0x1a1e26, // Charcoal slate
+  0x2e2a29, // Dark architectural taupe
+  0x483126, // Muted bronze-umber
+  0x161a22, // Midnight navy-slate
+  0x342824, // Espresso pewter
+  0x252932, // Dark gunmetal
 ];
 
 function makeFloorChevronTexture(): THREE.CanvasTexture {
@@ -40,10 +45,10 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#05070b';
+    ctx.fillStyle = '#030407';
     ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = 'rgba(242, 242, 239, 0.11)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(242, 242, 239, 0.14)';
+    ctx.lineWidth = 1.4;
     const step = 30;
     for (let y = 14; y < 512; y += step) {
       for (let x = 14; x < 512; x += step) {
@@ -58,7 +63,7 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 20);
+  tex.repeat.set(3, 22);
   return tex;
 }
 
@@ -70,8 +75,8 @@ function makeGlowSpriteTexture(): THREE.CanvasTexture {
   if (ctx) {
     const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
     g.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-    g.addColorStop(0.24, 'rgba(255, 255, 255, 0.48)');
-    g.addColorStop(0.62, 'rgba(255, 255, 255, 0.09)');
+    g.addColorStop(0.24, 'rgba(255, 255, 255, 0.44)');
+    g.addColorStop(0.6, 'rgba(255, 255, 255, 0.08)');
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
@@ -86,9 +91,9 @@ function makeParticleTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255, 232, 205, 1)');
-    g.addColorStop(0.32, 'rgba(255, 172, 108, 0.55)');
-    g.addColorStop(1, 'rgba(255, 150, 80, 0)');
+    g.addColorStop(0, 'rgba(255, 236, 210, 1)');
+    g.addColorStop(0.32, 'rgba(255, 165, 96, 0.55)');
+    g.addColorStop(1, 'rgba(255, 140, 70, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
   }
@@ -101,10 +106,10 @@ function makeHoverDotTexture(): THREE.CanvasTexture {
   c.height = 128;
   const ctx = c.getContext('2d');
   if (ctx) {
-    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-    g.addColorStop(0, 'rgba(255, 240, 224, 1)');
-    g.addColorStop(0.2, 'rgba(251, 94, 40, 0.98)');
-    g.addColorStop(0.46, 'rgba(251, 94, 40, 0.44)');
+    const g = ctx.createRadialGradient(64, 64, 5, 64, 64, 60);
+    g.addColorStop(0, 'rgba(255, 245, 230, 1)');
+    g.addColorStop(0.22, 'rgba(255, 102, 42, 1)');
+    g.addColorStop(0.48, 'rgba(251, 94, 40, 0.46)');
     g.addColorStop(1, 'rgba(251, 94, 40, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
@@ -139,7 +144,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   const onOpenProjectRef = useRef(onOpenProject);
   onOpenProjectRef.current = onOpenProject;
 
-  // Live cycling cuts inside Showreel 2026 card (Aurora -> Kinetic Type -> Live Telemetry Curve)
+  // Live 3-cut Showreel 2026 animation (Aurora -> Kinetic Type -> Live Telemetry Curve)
   useEffect(() => {
     if (!motionEnabled || activeIndex !== 0) return;
     const id = window.setInterval(() => {
@@ -148,7 +153,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     return () => window.clearInterval(id);
   }, [motionEnabled, activeIndex]);
 
-  // Smoothly scroll the pinned runway to a specific featured reel index
   const scrollToReel = useCallback(
     (idx: number) => {
       const clamped = Math.max(0, Math.min(reels.length - 1, idx));
@@ -162,7 +166,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     [reels.length, onSelectIndex]
   );
 
-  // Sync vertical scroll inside the 460vh Hero runway to active reel index + continuous 3D tunnel progress
   useEffect(() => {
     const syncScroll = () => {
       const sec = sectionRef.current;
@@ -190,7 +193,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     };
   }, []);
 
-  // Keyboard arrows move forward/backward inside the pinned Hero runway
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -215,122 +217,146 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       return;
     }
 
+    const initW = canvas.clientWidth || window.innerWidth;
+    const initH = canvas.clientHeight || window.innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
+    renderer.setSize(initW, initH, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.06;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06080c);
-    scene.fog = new THREE.FogExp2(0x06080c, 0.064);
+    scene.background = new THREE.Color(0x030407);
+    scene.fog = new THREE.FogExp2(0x030407, 0.088);
 
-    const camera = new THREE.PerspectiveCamera(
-      46,
-      (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight),
-      0.1,
-      90
-    );
-    camera.position.set(0, 0.08, 5.1);
+    // Three.js PMREM Studio Environment Map -> genuine metallic reflections on Blender chrome & brushed steel!
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.24;
+    roomEnv.dispose();
+    pmrem.dispose();
 
-    // Architectural archive studio lighting: bright silver key on gantry + dynamic colored corridor core!
-    scene.add(new THREE.AmbientLight(0x1b2230, 1.25));
+    // ARCHITECTURAL SHIFTED 1-POINT TELEPHOTO CAMERA (FOV = 36°, horizon shifted to ~27% from top!)
+    // This makes the divider shelf rail at y = CAM_Y (0.86) project as a 100% FLAT HORIZONTAL LINE
+    // right along the top edge of the center Showreel card while keeping all vertical edges razor-straight!
+    const CAM_Y = 0.86;
+    const camera = new THREE.PerspectiveCamera(36, initW / initH, 0.1, 80);
+    camera.position.set(0, CAM_Y, 7.2);
+    const applyCameraShift = (w: number, h: number) => {
+      camera.aspect = w / h;
+      // Positive y-offset shifts the vanishing point UP to ~27% from top of viewport (1:1 skhiladze.com!)
+      camera.setViewOffset(w, h, 0, Math.round(h * 0.22), w, h);
+      camera.updateProjectionMatrix();
+    };
+    applyCameraShift(initW, initH);
 
-    const overheadCool = new THREE.DirectionalLight(0xe4eeff, 2.15);
-    overheadCool.position.set(0.3, 9.0, 5.5);
-    scene.add(overheadCool);
+    // Three.js Post-Processing Pipeline: RenderPass -> UnrealBloomPass -> OutputPass!
+    const composer = new EffectComposer(renderer);
+    composer.setSize(initW, initH);
+    const renderPass = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.28, 0.55, 0.82);
+    const outputPass = new OutputPass();
+    composer.addPass(renderPass);
+    composer.addPass(bloomPass);
+    composer.addPass(outputPass);
 
-    const gantryFrontFill = new THREE.PointLight(0xdce6f5, 5.2, 12, 1.4);
-    gantryFrontFill.position.set(0, 2.25, 2.4);
-    scene.add(gantryFrontFill);
+    // DARK MOODY CINEMA LIGHTING: low ambient + narrow metallic spotlight on gantry + warm central aisle core!
+    scene.add(new THREE.AmbientLight(0x0f121a, 0.42));
 
-    // Dynamic corridor core & mid-tunnel atmosphere lights (smoothly shifted per reel!)
-    const coreAccent = new THREE.PointLight(REEL_THEMES[0].hex, 36, 26, 1.38);
-    coreAccent.position.set(0, 1.25, -7.2);
+    // Narrow spotlight focused ONLY on the overhead brushed-silver Blender monorail & chrome actuator!
+    const gantrySpot = new THREE.SpotLight(0xeef4ff, 9.5, 16, Math.PI / 8, 0.72, 1.5);
+    gantrySpot.position.set(0, 3.6, 3.8);
+    gantrySpot.target.position.set(0, 1.15, -0.5);
+    scene.add(gantrySpot, gantrySpot.target);
+
+    // Central core backlight behind the clamped screen radiating warm amber/violet outward onto inner card edges!
+    const coreAccent = new THREE.PointLight(REEL_THEMES[0].hex, 26, 18, 1.65);
+    coreAccent.position.set(0, CAM_Y - 0.14, -2.2);
     scene.add(coreAccent);
 
-    const gantryAccent = new THREE.PointLight(REEL_THEMES[0].hex, 12.5, 16, 1.42);
-    gantryAccent.position.set(0, 1.45, -2.0);
-    scene.add(gantryAccent);
+    const deepCoreAccent = new THREE.PointLight(REEL_THEMES[0].hex, 24, 24, 1.45);
+    deepCoreAccent.position.set(0, CAM_Y, -8.2);
+    scene.add(deepCoreAccent);
 
-    scene.add(new THREE.HemisphereLight(0x36455c, 0x07090e, 1.05));
-
-    // Volumetric horizon glow behind central gantry & active screen
+    // Soft overhead volumetric back-glow sprite sitting right behind gantry clamp at vanishing point
     const glowTex = makeGlowSpriteTexture();
     const glowMat = new THREE.SpriteMaterial({
       map: glowTex,
       color: new THREE.Color(REEL_THEMES[0].hex),
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.56,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const glowSprite = new THREE.Sprite(glowMat);
-    glowSprite.position.set(0, 0.65, -16);
-    glowSprite.scale.set(13.0, 13.0, 1);
+    glowSprite.position.set(0, CAM_Y - 0.04, -10.0);
+    glowSprite.scale.set(6.5, 6.5, 1);
     scene.add(glowSprite);
 
-    // Dark central chevron walkway floor framed by lower racks
+    // Pure deep-black obsidian chevron walkway floor (zero muddy brown wash!)
     const floorTex = makeFloorChevronTexture();
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 56),
+      new THREE.PlaneGeometry(4.2, 46),
       new THREE.MeshStandardMaterial({
         map: floorTex,
-        color: 0x10141c,
-        roughness: 0.93,
-        metalness: 0.1,
+        color: 0x0c0e14,
+        roughness: 0.96,
+        metalness: 0.04,
       })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, -2.56, -16);
+    floorMesh.position.set(0, -1.66, -12);
     scene.add(floorMesh);
 
-    // Triple-ribbed horizontal guide channel & vertical slotted teeth separating ceiling rack from wall racks (1:1 skhiladze.com!)
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x525a68, metalness: 0.78, roughness: 0.34 });
-    const railDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e232c, metalness: 0.65, roughness: 0.45 });
-    const shelfBarGeo = new THREE.BoxGeometry(2.7, 0.028, 36);
-    const shelfBackGeo = new THREE.BoxGeometry(2.6, 0.16, 36);
+    // Dark anodized matte horizontal guide channel right at y = CAM_Y (0.86) -> crisp flat architectural rail, ZERO glare!
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x151820, metalness: 0.28, roughness: 0.84 });
+    const railDarkMat = new THREE.MeshStandardMaterial({ color: 0x090b0f, metalness: 0.2, roughness: 0.9 });
+    const shelfBarGeo = new THREE.BoxGeometry(2.6, 0.011, 32);
+    const shelfBackGeo = new THREE.BoxGeometry(2.5, 0.072, 32);
 
     const railGroup = new THREE.Group();
     for (const side of [-1, 1]) {
-      const sx = side * 2.75;
+      const sx = side * 2.38;
       const topRib = new THREE.Mesh(shelfBarGeo, railMat);
-      topRib.position.set(sx, 1.38, -10);
+      topRib.position.set(sx, CAM_Y + 0.03, -10);
       const midRib = new THREE.Mesh(shelfBarGeo, railMat);
-      midRib.position.set(sx, 1.30, -10);
+      midRib.position.set(sx, CAM_Y, -10);
       const botRib = new THREE.Mesh(shelfBarGeo, railMat);
-      botRib.position.set(sx, 1.22, -10);
+      botRib.position.set(sx, CAM_Y - 0.03, -10);
       const channelBack = new THREE.Mesh(shelfBackGeo, railDarkMat);
-      channelBack.position.set(sx + side * 0.12, 1.30, -10);
+      channelBack.position.set(sx + side * 0.08, CAM_Y, -10);
       railGroup.add(topRib, midRib, botRib, channelBack);
     }
     scene.add(railGroup);
 
-    // Floating warm golden dust motes + larger soft foreground bokeh embers
+    // Floating warm golden bokeh embers drifting gently through the corridor
     const moteTex = makeParticleTexture();
-    const moteCount = 108;
+    const moteCount = 115;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
-      motePos[i * 3 + 0] = (Math.sin(i * 19.7) * 0.52 + (i % 2 === 0 ? 0.12 : -0.12)) * 7.6;
-      motePos[i * 3 + 1] = Math.cos(i * 11.3) * 2.75;
-      motePos[i * 3 + 2] = 3.1 - (i / moteCount) * 21.0;
+      motePos[i * 3 + 0] = (Math.sin(i * 19.7) * 0.52 + (i % 2 === 0 ? 0.1 : -0.1)) * 5.8;
+      motePos[i * 3 + 1] = CAM_Y - 0.55 + Math.cos(i * 11.3) * 1.95;
+      motePos[i * 3 + 2] = 4.2 - (i / moteCount) * 19.0;
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
     const moteMat = new THREE.PointsMaterial({
-      size: 0.095,
+      size: 0.072,
       map: moteTex,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.85,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
 
-    // Glowing orange LED dot sprite snapped to hovered rack card inner corner (1:1 skhiladze.com!)
+    // Glowing `#fb5e28` LED dot snapped to hovered rack card corner (crisp bloomed pinpoint!)
     const hoverDotTex = makeHoverDotTexture();
     const hoverDotMat = new THREE.SpriteMaterial({
       map: hoverDotTex,
+      color: new THREE.Color(1.85, 0.92, 0.48),
       transparent: true,
       opacity: 0,
       depthTest: false,
@@ -338,36 +364,37 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       blending: THREE.AdditiveBlending,
     });
     const hoverDot = new THREE.Sprite(hoverDotMat);
-    hoverDot.scale.set(0.28, 0.28, 1);
+    hoverDot.scale.set(0.13, 0.13, 1);
     hoverDot.renderOrder = 20;
 
     const vaultGroup = new THREE.Group();
     vaultGroup.add(hoverDot);
     scene.add(vaultGroup);
 
-    // Precision slotted vertical rack guide teeth moving with corridor bays
+    // Dense 64-bay archive corridor (zStep = 0.34 starting at z=2.55 -> reveals 12+ stepped card edges per side!)
     const zStep = 0.34;
-    const bays = 54;
-    const toothGeo = new THREE.BoxGeometry(0.032, 0.15, 0.032);
+    const bays = 64;
+    const toothGeo = new THREE.BoxGeometry(0.016, 0.068, 0.016);
     const teethInst = new THREE.InstancedMesh(toothGeo, railMat, bays * 2);
     const toothDummy = new THREE.Object3D();
     for (let i = 0; i < bays; i++) {
-      const zBay = 3.0 - i * zStep;
-      toothDummy.position.set(-1.42, 1.30, zBay);
+      const zBay = 2.55 - i * zStep;
+      toothDummy.position.set(-1.12, CAM_Y, zBay);
       toothDummy.updateMatrix();
       teethInst.setMatrixAt(i * 2, toothDummy.matrix);
-      toothDummy.position.set(1.42, 1.30, zBay);
+      toothDummy.position.set(1.12, CAM_Y, zBay);
       toothDummy.updateMatrix();
       teethInst.setMatrixAt(i * 2 + 1, toothDummy.matrix);
     }
     teethInst.instanceMatrix.needsUpdate = true;
     vaultGroup.add(teethInst);
 
+    // Overhead Blender gantry monorail & telescoping pinch-clamp aligned cleanly with shifted 1-point camera!
     const rigGroup = new THREE.Group();
-    rigGroup.position.set(0, 1.12, -1.62);
+    rigGroup.position.set(0, 0.72, 1.05);
     scene.add(rigGroup);
 
-    // Build 12-tile 16:10 landscape archive atlas from Divo's real projects
+    // Build 12-tile dark moody 16:10 archive atlas from Divo's real projects
     const atlasProjects: ProjectItem[] = PROJECTS.filter((p) => p.darkSafe !== false && !p.isDummy).slice(0, 12);
     while (atlasProjects.length < 12) {
       atlasProjects.push(atlasProjects[atlasProjects.length % Math.max(1, atlasProjects.length)]);
@@ -376,6 +403,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const atlas = createVaultAtlasTexture(atlasEntries);
 
     const disposables: Array<{ dispose: () => void }> = [
+      envRT,
       floorTex,
       glowTex,
       glowMat,
@@ -391,6 +419,8 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       hoverDotTex,
       hoverDotMat,
       atlas,
+      composer,
+      bloomPass,
     ];
     let disposed = false;
 
@@ -400,17 +430,24 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       (gltf) => {
         if (disposed) return;
         const rig = gltf.scene;
-        rig.scale.setScalar(1.08);
+        rig.scale.setScalar(0.64);
+        // Boost emissive intensity slightly on the orange carriage LED so UnrealBloomPass makes it glow cleanly
+        rig.traverse((obj) => {
+          const m = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (m && m.name && m.name.includes('LedOrange')) {
+            m.emissiveIntensity = 3.2;
+          }
+        });
         rigGroup.add(rig);
       },
       undefined,
       () => {
         if (disposed) return;
         const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, 2.4, 0.18),
-          new THREE.MeshStandardMaterial({ color: 0x7c8696, metalness: 0.9, roughness: 0.22 })
+          new THREE.BoxGeometry(0.14, 1.8, 0.14),
+          new THREE.MeshStandardMaterial({ color: 0x808998, metalness: 0.9, roughness: 0.22 })
         );
-        bar.position.y = 1.2;
+        bar.position.y = 0.9;
         rigGroup.add(bar);
       }
     );
@@ -434,18 +471,17 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     let faceInst: THREE.InstancedMesh | null = null;
     let rimInst: THREE.InstancedMesh | null = null;
 
-    // 54 dense sleek wafer-thin forward-facing (ry=0) landscape filing-card bays with subtle organic stagger (1:1 skhiladze.com!)
+    // 64 dense bays × 6 slots (384 sleek edge-to-edge archive cards) + subtle organic pull stagger!
     const collectCardSlots = (): CardSlot[] => {
       const slots: CardSlot[] = [];
       const dummy = new THREE.Object3D();
       let seq = 0;
 
-      const pushCard = (x: number, y: number, z: number, kind: RackKind, scale = 1.0) => {
-        // Subtle deterministic pull-out stagger so adjacent archive folders feel organically filed like skhiladze.com
+      const pushCard = (x: number, y: number, z: number, kind: RackKind, scale: number) => {
         const hash = Math.sin(seq * 12.9898 + 4.1414) * 43758.5453;
         const fracHash = hash - Math.floor(hash);
-        const staggerX = kind === 'left' ? (fracHash - 0.5) * 0.22 : kind === 'right' ? (0.5 - fracHash) * 0.22 : 0;
-        const staggerY = kind === 'top-left' || kind === 'top-right' ? (fracHash - 0.5) * 0.08 : 0;
+        const staggerX = kind === 'left' ? (fracHash - 0.45) * 0.18 : kind === 'right' ? (0.45 - fracHash) * 0.18 : 0;
+        const staggerY = kind === 'top-left' || kind === 'top-right' ? (fracHash - 0.5) * 0.05 : 0;
 
         dummy.position.set(x + staggerX, y + staggerY, z);
         dummy.rotation.set(0, 0, 0);
@@ -466,18 +502,18 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       };
 
       for (let i = 0; i < bays; i++) {
-        const zBay = 3.0 - i * zStep;
-        // Upper ceiling rack rows flanking central steel monorail (above ribbed divider track)
-        pushCard(-2.46, 2.18, zBay, 'top-left', 0.96);
-        pushCard(2.46, 2.18, zBay, 'top-right', 0.96);
+        const zBay = 2.55 - i * zStep;
+        // Upper ceiling rack rows resting cleanly RIGHT ABOVE the flat dark horizontal shelf rail (y = 0.86)
+        pushCard(-1.76, CAM_Y + 0.52, zBay, 'top-left', 0.56);
+        pushCard(1.76, CAM_Y + 0.52, zBay, 'top-right', 0.56);
 
-        // Middle wall rack rows (below ribbed divider track)
-        pushCard(-2.74, 0.36, zBay - 0.10, 'left', 1.0);
-        pushCard(2.74, 0.36, zBay - 0.10, 'right', 1.0);
+        // Middle wall rack rows cleanly below the horizontal shelf rail (wider aisle shows 12+ layered edges!)
+        pushCard(-2.06, CAM_Y - 0.62, zBay - 0.11, 'left', 0.60);
+        pushCard(2.06, CAM_Y - 0.62, zBay - 0.11, 'right', 0.60);
 
-        // Lower wall rack rows framing dark chevron walkway
-        pushCard(-2.78, -1.28, zBay - 0.20, 'left', 1.0);
-        pushCard(2.78, -1.28, zBay - 0.20, 'right', 1.0);
+        // Lower wall rack rows framing the dark obsidian chevron aisle
+        pushCard(-2.08, CAM_Y - 1.66, zBay - 0.22, 'left', 0.60);
+        pushCard(2.08, CAM_Y - 1.66, zBay - 0.22, 'right', 0.60);
       }
       return slots;
     };
@@ -488,8 +524,8 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       const mat = baseMat.clone();
       mat.map = atlas.texture;
       mat.color.setHex(0xffffff);
-      mat.roughness = 0.54;
-      mat.metalness = 0.08;
+      mat.roughness = 0.62;
+      mat.metalness = 0.06;
       mat.side = THREE.DoubleSide;
       mat.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
@@ -506,13 +542,13 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             #endif`
           );
       };
-      mat.customProgramCacheKey = () => 'vault_atlas_tile_v3';
+      mat.customProgramCacheKey = () => 'vault_atlas_tile_v4';
       return mat;
     };
 
     const populateFallbackCards = () => {
-      const geo = new THREE.BoxGeometry(2.56, 1.62, 0.036);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.22 });
+      const geo = new THREE.BoxGeometry(2.56, 1.62, 0.024);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.18 });
       const inst = new THREE.InstancedMesh(geo, mat, cardSlots.length);
       cardSlots.forEach((s, idx) => {
         inst.setMatrixAt(idx, s.matrix);
@@ -559,10 +595,9 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
         const mat = isArtFace ? makeAtlasInstancedMaterial(srcMat) : srcMat.clone();
         if (!isArtFace) {
-          // Neutral white base multiplied by per-instance architectural matte RIM_PALETTE colors!
           mat.color.setHex(0xffffff);
-          mat.metalness = 0.22;
-          mat.roughness = 0.64;
+          mat.metalness = 0.16;
+          mat.roughness = 0.72;
         } else {
           clonedGeo.setAttribute('aTileOffset', new THREE.InstancedBufferAttribute(tileOffsets, 2));
         }
@@ -605,13 +640,14 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (!renderer || !canvas) return;
       const w = canvas.clientWidth || window.innerWidth;
       const h = canvas.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      applyCameraShift(w, h);
       renderer.setSize(w, h, false);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
     };
     window.addEventListener('resize', onResize);
 
-    // ---- Pointer hover (1:1 skhiladze.com lateral/vertical rack slide-out + glowing orange LED) ----
+    // ---- Pointer hover (lateral/vertical rack slide-out + HDR bloomed orange corner LED) ----
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const hoverAmt = new Float32Array(cardSlots.length);
@@ -635,14 +671,14 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
       tmpV.copy(s.pos);
       if (s.kind === 'left') {
-        tmpV.x += 0.44 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.x += 0.34 * h;
+        tmpV.z += 0.03 * h;
       } else if (s.kind === 'right') {
-        tmpV.x -= 0.44 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.x -= 0.34 * h;
+        tmpV.z += 0.03 * h;
       } else {
-        tmpV.y -= 0.34 * h;
-        tmpV.z += 0.04 * h;
+        tmpV.y -= 0.26 * h;
+        tmpV.z += 0.03 * h;
       }
 
       const k = s.scale * (1 + 0.02 * h);
@@ -655,12 +691,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       });
 
       if (faceInst) {
-        tmpC.setRGB(1 + 0.48 * h, 1 + 0.38 * h, 1 + 0.28 * h);
+        tmpC.setRGB(1 + 0.52 * h, 1 + 0.42 * h, 1 + 0.32 * h);
         faceInst.setColorAt(idx, tmpC);
         if (faceInst.instanceColor) faceInst.instanceColor.needsUpdate = true;
       }
       if (rimInst) {
-        tmpC.copy(s.rimColor).multiplyScalar(1 + 0.42 * h);
+        tmpC.copy(s.rimColor).multiplyScalar(1 + 0.55 * h);
         rimInst.setColorAt(idx, tmpC);
         if (rimInst.instanceColor) rimInst.instanceColor.needsUpdate = true;
       }
@@ -701,7 +737,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         const dx = e.clientX - dragLastX;
         dragLastX = e.clientX;
         dragDist += Math.abs(dx);
-        manualZRef.current -= dx * 0.012;
+        manualZRef.current -= dx * 0.01;
       }
       pick();
     };
@@ -766,28 +802,23 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       const t = now * 0.001;
       const reelCount = Math.max(1, reelsLenRef.current);
 
-      // Smooth Lenis-like scroll inertia inside the pinned 460vh Hero runway
       const rawP = scrollProgressRef.current;
       const prevSmooth = smoothProgress;
       smoothProgress += (rawP - smoothProgress) * 0.11;
       const scrollVel = (smoothProgress - prevSmooth) * 60;
       const rawReelPos = smoothProgress * Math.max(0, reelCount - 1);
 
-      // 1:1 skhiladze.com SOLID 3D PERSPECTIVE FLY-UNDER TRANSITION (zero muddy crossfade/blur!):
-      // Dwell plateau [0..0.24] holds card 100% solid & stationary under gantry.
-      // Between [0.24..0.84], outgoing card stays 100% crisp solid and flies UP & OVER the top edge
-      // of the viewport as the camera flies underneath it, while the incoming card glides smoothly
-      // forward from deep inside the tunnel (scale 0.48 -> 1.0) along the overhead gantry rail!
+      // 1:1 skhiladze.com SOLID 3D PERSPECTIVE FLY-UNDER TRANSITION:
       const baseIdx = Math.min(reelCount - 1, Math.floor(rawReelPos));
       const nextIdx = Math.min(reelCount - 1, baseIdx + 1);
       const frac = rawReelPos - baseIdx;
-      const rawU = Math.min(1, Math.max(0, (frac - 0.24) / 0.60));
-      const u = rawU * rawU * (3 - 2 * rawU); // smoothstep 0..1
+      const rawU = Math.min(1, Math.max(0, (frac - 0.24) / 0.6));
+      const u = rawU * rawU * (3 - 2 * rawU);
       const visualReelPos = baseIdx + u;
       const nearestIdx = Math.round(visualReelPos);
 
-      // Move 3D vault corridor forward in sync with the card glide (stationary during dwell!)
-      const targetZ = visualReelPos * 4.42 + manualZRef.current;
+      // Move dense 64-bay corridor forward smoothly in sync with reel transition
+      const targetZ = visualReelPos * 4.32 + manualZRef.current;
       const deltaZ = targetZ - currentZ;
       currentZ += deltaZ * 0.14;
       vaultGroup.position.z = ((currentZ % zStep) + zStep) % zStep;
@@ -805,7 +836,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             el.style.transform = 'translate3d(0, 0, 0) scale(1)';
             el.style.opacity = '1';
           } else {
-            // Solid physical fly-over: shoots UP past top of viewport (matching ref_t3.png!)
             const fly = Math.min(1, u / 0.68);
             const flyEase = fly * fly * (2.2 - 1.2 * fly);
             const sc = 1 + flyEase * 0.74;
@@ -821,9 +851,8 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
             el.style.transform = 'translate3d(0, 0, 0) scale(1)';
             el.style.opacity = '1';
           } else {
-            // Solid incoming card gliding forward along gantry from deep corridor (scale 0.46 -> 1.0, matching ref_t3 -> ref_t4 -> ref_t5!)
-            const depth = 1 - u; // 1 deep -> 0 landed
-            const sc = 1 / (1 + depth * 1.12); // 0.472 -> 1.000 true perspective!
+            const depth = 1 - u;
+            const sc = 1 / (1 + depth * 1.12);
             const ty = -depth * 66;
             const op = u < 0.14 ? Math.min(1, (u - 0.02) / 0.12) : 1;
             el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
@@ -836,25 +865,25 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         }
       }
 
-      // Smoothly transition corridor atmosphere color & backlit card halo per featured reel
+      // Dynamic corridor mood lighting & backlit halo color
       const theme = REEL_THEMES[nearestIdx % REEL_THEMES.length];
       targetColor.setHex(theme.hex);
       activeColor.lerp(targetColor, 0.085);
       coreAccent.color.copy(activeColor);
-      gantryAccent.color.copy(activeColor);
+      deepCoreAccent.color.copy(activeColor);
       glowMat.color.copy(activeColor);
       if (sectionRef.current) {
         sectionRef.current.style.setProperty('--vault-glow', theme.glow);
       }
 
-      // Overhead gantry arm glides forward with the incoming card during handoff (matching ref_t3 -> ref_t5!)
+      // Gantry carriage slides forward with incoming card during handoff
       const handoffDepth = u > 0.02 && u < 0.99 ? 1 - u : 0;
-      rigGroup.rotation.x = Math.max(-0.075, Math.min(0.075, deltaZ * 0.028));
-      rigGroup.position.y = 1.12 + handoffDepth * 0.24 + (motionEnabled ? Math.sin(t * 1.4) * 0.008 : 0);
-      rigGroup.position.z = -1.62 - handoffDepth * 2.4;
+      rigGroup.rotation.x = Math.max(-0.07, Math.min(0.07, deltaZ * 0.025));
+      rigGroup.position.y = 0.72 + handoffDepth * 0.16 + (motionEnabled ? Math.sin(t * 1.4) * 0.005 : 0);
+      rigGroup.position.z = 1.05 - handoffDepth * 2.6;
 
-      // Subtle dynamic camera FOV speed surge while flying down the corridor
-      const targetFov = 46 + Math.min(3.6, Math.abs(scrollVel) * 1.35);
+      // Subtle dynamic telephoto FOV speed surge while flying through corridor
+      const targetFov = 36 + Math.min(2.8, Math.abs(scrollVel) * 1.1);
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov += (targetFov - camera.fov) * 0.12;
         camera.updateProjectionMatrix();
@@ -874,15 +903,14 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         });
       }
 
-      // Snap glowing orange indicator dot cleanly onto hovered card's inner bottom corner
       if (hoverIdx >= 0 && hoverAmt[hoverIdx] > 0.04) {
         const s = cardSlots[hoverIdx];
         const h = hoverAmt[hoverIdx];
-        const dx = s.kind === 'left' ? 0.44 * h : s.kind === 'right' ? -0.44 * h : 0;
-        const dy = s.kind === 'top-left' || s.kind === 'top-right' ? -0.34 * h : 0;
-        const cornerX = s.kind === 'left' || s.kind === 'top-left' ? 1.18 * s.scale : -1.18 * s.scale;
-        const cornerY = -0.68 * s.scale;
-        hoverDot.position.set(s.pos.x + dx + cornerX, s.pos.y + dy + cornerY, s.pos.z + 0.08);
+        const dx = s.kind === 'left' ? 0.34 * h : s.kind === 'right' ? -0.34 * h : 0;
+        const dy = s.kind === 'top-left' || s.kind === 'top-right' ? -0.26 * h : 0;
+        const cornerX = s.kind === 'left' || s.kind === 'top-left' ? 1.2 * s.scale : -1.2 * s.scale;
+        const cornerY = -0.72 * s.scale;
+        hoverDot.position.set(s.pos.x + dx + cornerX, s.pos.y + dy + cornerY, s.pos.z + 0.05);
         hoverDotMat.opacity = Math.min(1, h * 1.2);
       } else {
         hoverDotMat.opacity += (0 - hoverDotMat.opacity) * 0.22;
@@ -891,23 +919,24 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (motionEnabled) {
         const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
         for (let i = 0; i < moteCount; i++) {
-          let mz = posAttr.getZ(i) + 0.011 + deltaZ * 0.04;
-          if (mz > 3.4) mz = -17.5;
-          if (mz < -17.5) mz = 3.4;
+          let mz = posAttr.getZ(i) + 0.009 + deltaZ * 0.038;
+          if (mz > 4.6) mz = -14.5;
+          if (mz < -14.5) mz = 4.6;
           posAttr.setZ(i, mz);
         }
         posAttr.needsUpdate = true;
       }
 
+      // Subtle architectural parallax (camera glides gently while preserving crisp 1-point perspective!)
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
-      camera.position.x += (mx * 0.26 - camera.position.x) * 0.06;
-      camera.position.y += (0.08 - my * 0.15 - camera.position.y) * 0.06;
-      camera.lookAt(0, 0.02, -12);
+      camera.position.x += (mx * 0.22 - camera.position.x) * 0.06;
+      camera.position.y += (CAM_Y - my * 0.1 - camera.position.y) * 0.06;
+      camera.lookAt(camera.position.x * 0.15, CAM_Y, -16);
 
-      coreAccent.intensity = 35 + (motionEnabled ? Math.sin(t * 1.8) * 3.0 : 0);
+      coreAccent.intensity = 25 + (motionEnabled ? Math.sin(t * 1.8) * 2.2 : 0);
 
-      renderer?.render(scene, camera);
+      composer.render();
     };
 
     raf = requestAnimationFrame(animate);
@@ -984,11 +1013,9 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
                   }
                 }}
               >
-                {/* Compact matte-black pinch-clamp lip gripping top center of screen bezel */}
                 <span className="hero__clamp-lip" aria-hidden="true" />
 
                 {idx === 0 ? (
-                  /* Live 3-cut editorial Showreel 2026 canvas (Aurora -> Kinetic Type -> Live Telemetry Curve) */
                   <div className="hero__showreel">
                     <div className={`hero__reel-cut${showreelCut === 0 ? ' is-on' : ''}`}>
                       <img

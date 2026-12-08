@@ -9,22 +9,22 @@ export interface AtlasTileMeta {
 const ATLAS_COLS = 4;
 const ATLAS_ROWS = 3;
 const TILE_W = 512;
-const TILE_H = 320; // 16:10 landscape matching sleek Blender vault_card.glb (2.56 x 1.62)
+const TILE_H = 320; // 16:10 landscape matching sleek Blender vault_card.glb
 
-// Rich varied matte archival surfaces matching skhiladze.com's layered studio film cards
+// Deep dark moody archival surface tones (matching skhiladze.com's dark velvet-obsidian & warm bronze cards)
 const CARD_TINTS = [
-  '#141923',
-  '#2d211b',
-  '#1f242e',
-  '#2a2623',
-  '#181e29',
-  '#34241d',
-  '#171f24',
-  '#251f2d',
-  '#1b212b',
-  '#2f231c',
-  '#151c26',
-  '#24262e',
+  '#0d1017',
+  '#1b130f',
+  '#11151d',
+  '#181412',
+  '#0f131b',
+  '#201612',
+  '#0e1418',
+  '#16121c',
+  '#10141c',
+  '#1d1511',
+  '#0c1118',
+  '#15171e',
 ];
 
 export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
@@ -51,7 +51,7 @@ export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
 
   const redraw = () => {
     if (disposed || !ctx) return;
-    ctx.fillStyle = '#090c12';
+    ctx.fillStyle = '#06080c';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     for (let idx = 0; idx < tiles.length; idx++) {
@@ -64,7 +64,7 @@ export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
 
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(x + 4, y + 4, TILE_W - 8, TILE_H - 8, 20);
+      ctx.roundRect(x + 3, y + 3, TILE_W - 6, TILE_H - 6, 18);
       ctx.clip();
 
       ctx.fillStyle = CARD_TINTS[idx % CARD_TINTS.length];
@@ -78,43 +78,50 @@ export function createVaultAtlasTexture(entries: AtlasTileMeta[]): {
           dh = TILE_H;
           dw = dh * aspect;
         }
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha = 0.42;
         ctx.drawImage(img, x + (TILE_W - dw) * 0.5, y + (TILE_H - dh) * 0.5, dw, dh);
         ctx.globalAlpha = 1;
       }
 
-      // Subtle architectural vignette so foreground pill & play icon stay razor-clear
+      // Deep cinematic vignette so surrounding rack cards never overpower the active center screen
       const grad = ctx.createLinearGradient(0, y, 0, y + TILE_H);
-      grad.addColorStop(0, 'rgba(10, 13, 20, 0.45)');
-      grad.addColorStop(0.55, 'rgba(12, 16, 24, 0.22)');
-      grad.addColorStop(1, 'rgba(8, 10, 16, 0.78)');
+      grad.addColorStop(0, 'rgba(6, 8, 12, 0.62)');
+      grad.addColorStop(0.5, 'rgba(8, 10, 16, 0.36)');
+      grad.addColorStop(1, 'rgba(5, 7, 11, 0.86)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, TILE_W, TILE_H);
 
-      // Top-left subtle archive tag
+      // Subtle hairline inner rim
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x + 8, y + 8, TILE_W - 16, TILE_H - 16, 15);
+      ctx.stroke();
+
+      // Subtle muted top tag
       ctx.font = '600 12px "Martian Mono", monospace';
-      ctx.fillStyle = 'rgba(242, 242, 239, 0.48)';
+      ctx.fillStyle = 'rgba(230, 234, 242, 0.32)';
       ctx.fillText(tile.tag.slice(0, 18).toUpperCase(), x + 22, y + 32);
 
-      // Bottom-left matte-white capsule title pill (clearly visible on RIGHT & TOP-RIGHT racks)
-      ctx.font = '600 19px "Space Grotesk", sans-serif';
-      const label = tile.title.slice(0, 16);
-      const pillW = Math.min(TILE_W - 140, ctx.measureText(label).width + 36);
-      ctx.fillStyle = 'rgba(232, 234, 239, 0.86)';
+      // Bottom-left muted archival capsule pill (visible on RIGHT & TOP-RIGHT racks)
+      ctx.font = '600 18px "Space Grotesk", sans-serif';
+      const label = tile.title.slice(0, 15);
+      const pillW = Math.min(TILE_W - 150, ctx.measureText(label).width + 34);
+      ctx.fillStyle = 'rgba(195, 200, 210, 0.46)';
       ctx.beginPath();
-      ctx.roundRect(x + 20, y + TILE_H - 58, pillW, 38, 19);
+      ctx.roundRect(x + 20, y + TILE_H - 56, pillW, 36, 18);
       ctx.fill();
-      ctx.fillStyle = '#090c12';
-      ctx.fillText(label, x + 38, y + TILE_H - 32);
+      ctx.fillStyle = '#080a0f';
+      ctx.fillText(label, x + 36, y + TILE_H - 32);
 
-      // Bottom-right circular play badge (clearly visible on LEFT & TOP-LEFT racks)
-      const bx = x + TILE_W - 42;
-      const by = y + TILE_H - 39;
-      ctx.fillStyle = 'rgba(232, 234, 239, 0.82)';
+      // Bottom-right muted circular play badge (visible on LEFT & TOP-LEFT racks)
+      const bx = x + TILE_W - 40;
+      const by = y + TILE_H - 38;
+      ctx.fillStyle = 'rgba(195, 200, 210, 0.42)';
       ctx.beginPath();
-      ctx.arc(bx, by, 18, 0, Math.PI * 2);
+      ctx.arc(bx, by, 17, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#090c12';
+      ctx.fillStyle = '#080a0f';
       ctx.beginPath();
       ctx.moveTo(bx - 4, by - 6);
       ctx.lineTo(bx + 7, by);
