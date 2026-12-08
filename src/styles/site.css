@@ -565,15 +565,15 @@ a {
 
 .hero__frame-wrap {
   position: relative;
-  width: min(56vw, 760px);
+  width: min(50vw, 700px);
   aspect-ratio: 16 / 9;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    0 34px 90px rgba(0, 0, 0, 0.8),
-    0 0 80px rgba(251, 94, 40, 0.16);
+    0 34px 90px rgba(0, 0, 0, 0.85),
+    0 0 70px rgba(251, 94, 40, 0.14);
   pointer-events: auto;
   transform-origin: top center;
   transition: transform 0.55s var(--ease-out);
@@ -624,19 +624,19 @@ a {
 
 .hero__telemetry {
   position: absolute;
-  top: 16px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
+  gap: 7px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(9, 12, 18, 0.68);
-  border: 1px solid rgba(242, 242, 239, 0.14);
-  backdrop-filter: blur(10px);
+  background: rgba(9, 12, 18, 0.52);
+  border: 1px solid rgba(242, 242, 239, 0.12);
+  backdrop-filter: blur(8px);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 9.5px;
   letter-spacing: 0.06em;
   color: var(--ink);
   white-space: nowrap;

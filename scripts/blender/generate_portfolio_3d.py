@@ -167,45 +167,44 @@ def add_studio_floor(mat, z=-0.02):
 
 def build_gantry_glb():
     clear_scene()
-    steel_dark = make_mat("GantrySteelDark", (0.045, 0.05, 0.062, 1.0), metallic=0.88, roughness=0.34)
-    steel_mid = make_mat("GantrySteelMid", (0.14, 0.16, 0.19, 1.0), metallic=0.92, roughness=0.28)
-    rubber_blk = make_mat("RubberCable", (0.02, 0.022, 0.026, 1.0), metallic=0.05, roughness=0.78)
+    steel_dark = make_mat("GantrySteelDark", (0.04, 0.046, 0.058, 1.0), metallic=0.90, roughness=0.30)
+    steel_bright = make_mat("GantrySteelBright", (0.28, 0.31, 0.36, 1.0), metallic=0.96, roughness=0.22)
+    rubber_blk = make_mat("RubberCable", (0.018, 0.020, 0.024, 1.0), metallic=0.05, roughness=0.72)
     led_orange = make_mat(
         "LedOrange", (0.98, 0.37, 0.16, 1.0), metallic=0.1, roughness=0.2,
-        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.5
+        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8
     )
 
-    # Bottom clamp saddle sits right at origin (0,0,0) -> top of hero screen
-    add_box("ClampJawBase", (0, 0, 0.04), (0.72, 0.14, 0.08), steel_dark, bevel=0.012)
-    add_box("ClampFrontLip", (0, -0.055, -0.02), (0.68, 0.03, 0.09), steel_mid, bevel=0.006)
-    add_box("ClampBackLip", (0, 0.055, -0.02), (0.68, 0.03, 0.09), steel_mid, bevel=0.006)
-    add_box("ClampLedStrip", (0, -0.072, 0.045), (0.34, 0.012, 0.018), led_orange)
+    # Jaw clamp sitting directly flush onto top center of screen bezel (z=0)
+    add_box("ClampJawBase", (0, 0, 0.045), (0.88, 0.16, 0.09), steel_dark, bevel=0.015)
+    add_box("ClampFrontLip", (0, -0.062, -0.018), (0.82, 0.032, 0.095), steel_bright, bevel=0.008)
+    add_box("ClampBackLip", (0, 0.062, -0.018), (0.82, 0.032, 0.095), steel_bright, bevel=0.008)
+    add_box("ClampLedStrip", (0, -0.080, 0.048), (0.32, 0.012, 0.016), led_orange)
 
-    # Gimbal collar & twin knuckle bolts
-    add_cyl("GimbalDrum", (0, 0, 0.18), 0.11, 0.24, steel_mid, rot=(0, math.pi / 2, 0))
-    add_box("GimbalYoke", (0, 0, 0.30), (0.28, 0.16, 0.20), steel_dark, bevel=0.012)
+    # Industrial gimbal drum, yoke, twin hydraulic pistons & brushed steel mast
+    add_cyl("GimbalDrum", (0, 0, 0.19), 0.115, 0.28, steel_bright, rot=(0, math.pi / 2, 0), segs=32)
+    add_box("GimbalYoke", (0, 0, 0.32), (0.34, 0.18, 0.22), steel_dark, bevel=0.014)
+    add_cyl("MainMastLower", (0, 0, 0.96), 0.072, 1.18, steel_bright, segs=32)
+    add_cyl("MainMastUpper", (0, 0, 1.92), 0.102, 1.16, steel_dark, segs=32)
+    add_cyl("MastCollar", (0, 0, 1.38), 0.132, 0.11, steel_bright, segs=32)
+    add_cyl("SidePistonL", (-0.17, 0, 1.24), 0.028, 1.72, steel_bright, segs=20)
+    add_cyl("SidePistonR", (0.17, 0, 1.24), 0.028, 1.72, steel_bright, segs=20)
 
-    # Vertical telescoping mast + side struts
-    add_cyl("MainMastLower", (0, 0, 0.92), 0.068, 1.12, steel_mid)
-    add_cyl("MainMastUpper", (0, 0, 1.85), 0.095, 1.08, steel_dark)
-    add_cyl("MastCollar", (0, 0, 1.36), 0.125, 0.10, steel_mid)
-    add_cyl("SidePistonL", (-0.15, 0, 1.18), 0.026, 1.65, steel_mid)
-    add_cyl("SidePistonR", (0.15, 0, 1.18), 0.026, 1.65, steel_mid)
+    # Coiled black umbilical cable spiraling around mast
+    for i in range(14):
+        z_ring = 0.38 + i * 0.135
+        add_torus(f"Coil_{i}", (0.112, -0.025, z_ring), 0.056, 0.014, rubber_blk,
+                  rot=(math.radians(15), math.radians(12), 0), maj_seg=28, min_seg=10)
 
-    # Coiled umbilical cable along mast
-    for i in range(9):
-        z_ring = 0.44 + i * 0.16
-        add_torus(f"Coil_{i}", (0.105, -0.02, z_ring), 0.055, 0.013, rubber_blk,
-                  rot=(math.radians(14), math.radians(10), 0))
+    # Overhead rolling carriage & long longitudinal I-beam rails running deep into corridor
+    add_box("CarriageBlock", (0, 0, 2.54), (0.98, 0.74, 0.22), steel_dark, bevel=0.02)
+    add_box("CarriageOrangeAccent", (0, -0.375, 2.54), (0.46, 0.02, 0.036), led_orange)
+    add_box("RailLeft", (-0.42, -6.0, 2.74), (0.14, 42.0, 0.20), steel_bright, bevel=0.012)
+    add_box("RailRight", (0.42, -6.0, 2.74), (0.14, 42.0, 0.20), steel_bright, bevel=0.012)
+    add_box("RailSpine", (0, -6.0, 2.86), (0.98, 42.0, 0.08), steel_dark, bevel=0.01)
 
-    # Overhead gantry carriage & dual longitudinal ceiling rails (Y in Blender -> Z in GLTF)
-    add_box("CarriageBlock", (0, 0, 2.48), (0.86, 0.62, 0.22), steel_dark, bevel=0.02)
-    add_box("CarriageOrangeAccent", (0, -0.31, 2.48), (0.42, 0.02, 0.04), led_orange)
-    add_box("RailLeft", (-0.52, 0, 2.66), (0.12, 22.0, 0.16), steel_dark, bevel=0.012)
-    add_box("RailRight", (0.52, 0, 2.66), (0.12, 22.0, 0.16), steel_dark, bevel=0.012)
-
-    for y in range(-9, 10, 3):
-        add_box(f"CrossTie_{y}", (0, float(y), 2.75), (1.28, 0.14, 0.10), steel_mid, bevel=0.008)
+    for y in range(-24, 14, 3):
+        add_box(f"CrossTie_{y}", (0, float(y), 2.80), (1.16, 0.12, 0.10), steel_bright, bevel=0.008)
 
     out_path = os.path.join(MODELS_DIR, "gantry_rig.glb")
     bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)
@@ -214,25 +213,19 @@ def build_gantry_glb():
 
 def build_vault_card_glb():
     clear_scene()
-    body_mat = make_mat("CardSlate", (0.045, 0.054, 0.072, 1.0), metallic=0.65, roughness=0.38, coat=0.35)
-    trim_mat = make_mat("CardTrim", (0.12, 0.14, 0.18, 1.0), metallic=0.85, roughness=0.25)
-    ring_mat = make_mat(
-        "CardPlayRing", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.3,
-        emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=1.2
-    )
-    dot_mat = make_mat("CardIconInk", (0.88, 0.88, 0.86, 1.0), metallic=0.1, roughness=0.4,
-                       emission_color=(0.88, 0.88, 0.86, 1.0), emission_strength=0.45)
+    rim_mat = make_mat("CardRim", (0.11, 0.13, 0.17, 1.0), metallic=0.88, roughness=0.26, coat=0.35)
+    face_mat = make_mat("CardArtFace", (0.85, 0.85, 0.85, 1.0), metallic=0.18, roughness=0.42, coat=0.25)
 
-    # Card stands upright in XZ plane (facing -Y in Blender -> +Z in GLTF)
-    add_box("VaultCardBody", (0, 0, 0), (1.52, 0.055, 0.94), body_mat, bevel=0.022)
-    add_box("VaultCardInnerFrame", (0, -0.022, 0), (1.38, 0.016, 0.82), trim_mat, bevel=0.01)
-    # Corner play badge decal
-    add_torus("CornerPlayRing", (0.48, -0.036, -0.24), 0.085, 0.011, ring_mat,
-              rot=(math.pi / 2, 0, 0), maj_seg=28, min_seg=8)
-    add_cyl("CornerPlayCenter", (0.48, -0.036, -0.24), 0.032, 0.012, dot_mat,
-            rot=(math.pi / 2, 0, 0), segs=3)
-    # Side spine catches corridor backlight
-    add_box("SideHighlight", (-0.755, 0, 0), (0.02, 0.06, 0.88), trim_mat)
+    # Upright rounded archival sleeve cartridge (1.36w x 1.88h x 0.055d in XZ -> stands upright in GLTF)
+    add_box("VaultCardRim", (0, 0, 0), (1.36, 0.055, 1.88), rim_mat, bevel=0.028)
+
+    # Front UV-mapped artwork plane facing -Y in Blender (+Z in Three.js)
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, -0.029, 0), rotation=(math.pi / 2, 0, 0))
+    face_front = bpy.context.active_object
+    face_front.name = "VaultCardFace"
+    face_front.scale = (1.26, 1.78, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    face_front.data.materials.append(face_mat)
 
     out_path = os.path.join(MODELS_DIR, "vault_card.glb")
     bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)
@@ -241,39 +234,168 @@ def build_vault_card_glb():
 
 def render_showreel_hero():
     clear_scene()
-    configure_cycles(res_x=1280, res_y=720, samples=30)
-    obsidian = make_mat("ObsidianGround", (0.012, 0.016, 0.025, 1.0), metallic=0.45, roughness=0.42, coat=0.25)
-    glass_ring = make_mat("CyanRing", (0.18, 0.94, 0.85, 1.0), metallic=0.1, roughness=0.14,
-                          emission_color=(0.18, 0.94, 0.85, 1.0), emission_strength=4.2)
-    warm_ring = make_mat("WarmAccent", (0.98, 0.37, 0.16, 1.0), metallic=0.2, roughness=0.18,
-                         emission_color=(0.98, 0.37, 0.16, 1.0), emission_strength=4.8)
-    slate_rib = make_mat("SlateRib", (0.04, 0.048, 0.068, 1.0), metallic=0.82, roughness=0.26)
+    configure_cycles(res_x=1440, res_y=810, samples=36)
+    bpy.context.scene.cycles.volume_step_rate = 0.5
+    bpy.context.scene.cycles.volume_max_steps = 64
 
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=64, y_subdivisions=48, size=22.0, location=(0, 0, 0))
-    grid = bpy.context.active_object
+    # Deep midnight obsidian matte-rock mountain ridges
+    obsidian = make_mat("ObsidianMountain", (0.008, 0.012, 0.018, 1.0), metallic=0.08, roughness=0.82, coat=0.0)
+    ridge_far = make_mat("ObsidianFar", (0.004, 0.006, 0.010, 1.0), metallic=0.04, roughness=0.90, coat=0.0)
+    star_mat = make_mat("StarMote", (0.85, 0.94, 1.0, 1.0), emission_color=(0.85, 0.94, 1.0, 1.0), emission_strength=3.2)
+
+    # Volumetric Aurora Borealis shader (Density=0, pure additive volumetric light rays!)
+    def make_aurora_vol_mat(name, color_low, color_high, strength, seed_shift):
+        mat = bpy.data.materials.new(name=name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+        vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+        vol.inputs["Density"].default_value = 0.0
+
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+
+        # Vertical envelope: fade cleanly to 0 at bottom (0) and top (1)
+        vramp = nt.nodes.new("ShaderNodeValToRGB")
+        v0, v1 = vramp.color_ramp.elements[0], vramp.color_ramp.elements[1]
+        v0.position, v0.color = 0.02, (0, 0, 0, 1)
+        v1.position, v1.color = 0.95, (0, 0, 0, 1)
+        vmid = vramp.color_ramp.elements.new(0.25)
+        vmid.color = (1, 1, 1, 1)
+        nt.links.new(sep.outputs["Z"], vramp.inputs["Fac"])
+
+        # Horizontal curtain thickness taper (front/back Y fade inside slab)
+        yramp = nt.nodes.new("ShaderNodeValToRGB")
+        y0, y1 = yramp.color_ramp.elements[0], yramp.color_ramp.elements[1]
+        y0.position, y0.color = 0.05, (0, 0, 0, 1)
+        y1.position, y1.color = 0.95, (0, 0, 0, 1)
+        ymid = yramp.color_ramp.elements.new(0.50)
+        ymid.color = (1, 1, 1, 1)
+        nt.links.new(sep.outputs["Y"], yramp.inputs["Fac"])
+
+        # Tall vertical Aurora ray streaks via anisotropic Noise
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        mapping.inputs["Location"].default_value = (seed_shift, 0.0, 0.0)
+        mapping.inputs["Scale"].default_value = (14.0, 2.5, 0.8)
+        nt.links.new(tc.outputs["Generated"], mapping.inputs["Vector"])
+
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 2.6
+        noise.inputs["Detail"].default_value = 4.0
+        noise.inputs["Roughness"].default_value = 0.55
+        nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+
+        nramp = nt.nodes.new("ShaderNodeValToRGB")
+        nramp.color_ramp.elements[0].position = 0.36
+        nramp.color_ramp.elements[0].color = (0.05, 0.05, 0.05, 1)
+        nramp.color_ramp.elements[1].position = 0.78
+        nramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+        nt.links.new(noise.outputs["Fac"], nramp.inputs["Fac"])
+
+        m1 = nt.nodes.new("ShaderNodeMath")
+        m1.operation = "MULTIPLY"
+        nt.links.new(vramp.outputs["Color"], m1.inputs[0])
+        nt.links.new(yramp.outputs["Color"], m1.inputs[1])
+
+        m2 = nt.nodes.new("ShaderNodeMath")
+        m2.operation = "MULTIPLY"
+        nt.links.new(m1.outputs["Value"], m2.inputs[0])
+        nt.links.new(nramp.outputs["Color"], m2.inputs[1])
+
+        m3 = nt.nodes.new("ShaderNodeMath")
+        m3.operation = "MULTIPLY"
+        m3.inputs[1].default_value = strength
+        nt.links.new(m2.outputs["Value"], m3.inputs[0])
+
+        cramp = nt.nodes.new("ShaderNodeValToRGB")
+        cramp.color_ramp.elements[0].position = 0.14
+        cramp.color_ramp.elements[0].color = color_low
+        cramp.color_ramp.elements[1].position = 0.78
+        cramp.color_ramp.elements[1].color = color_high
+        nt.links.new(sep.outputs["Z"], cramp.inputs["Fac"])
+
+        nt.links.new(cramp.outputs["Color"], vol.inputs["Emission Color"])
+        nt.links.new(m3.outputs["Value"], vol.inputs["Emission Strength"])
+        nt.links.new(vol.outputs["Volume"], out_n.inputs["Volume"])
+        return mat
+
+    mat_a = make_aurora_vol_mat("AuroraVolCyan", (0.02, 0.96, 0.74, 1.0), (0.28, 0.22, 0.98, 1.0), 1.55, 0.0)
+    mat_b = make_aurora_vol_mat("AuroraVolDeep", (0.04, 0.84, 0.94, 1.0), (0.36, 0.16, 0.92, 1.0), 1.05, 3.7)
+
+    # Foreground craggy dark mountain ridge silhouette
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=96, y_subdivisions=64, size=24.0, location=(0, 2.2, -0.45))
+    fg_ridge = bpy.context.active_object
     bm = bmesh.new()
-    bm.from_mesh(grid.data)
+    bm.from_mesh(fg_ridge.data)
     for v in bm.verts:
-        ridge = math.sin(v.co.x * 0.65) * 0.58 + math.cos(v.co.y * 0.50) * 0.36 + math.sin((v.co.x + v.co.y) * 1.3) * 0.14
-        v.co.z = ridge * (0.48 + 0.07 * abs(v.co.x))
-    bm.to_mesh(grid.data)
+        valley = 0.48 + 0.12 * abs(v.co.x)
+        h = (
+            math.sin(v.co.x * 0.55) * 0.45
+            + math.cos(v.co.y * 0.45) * 0.28
+            + math.sin((v.co.x * 1.4 - v.co.y * 1.1)) * 0.16
+            + math.cos(v.co.x * 2.8 + v.co.y * 2.1) * 0.05
+        )
+        v.co.z = h * valley - (max(0.0, -v.co.y - 3.5) * 0.22)
+    bm.to_mesh(fg_ridge.data)
     bm.free()
     bpy.ops.object.shade_smooth()
-    grid.data.materials.append(obsidian)
+    fg_ridge.data.materials.append(obsidian)
 
-    for i in range(22):
-        x = -4.8 + i * 0.45
-        z = 1.65 + math.sin(i * 0.38) * 0.42
-        y = -1.25 + math.cos(i * 0.32) * 0.85
-        add_box(f"AuroraBar_{i}", (x, y, z), (0.048, 0.036, 1.85 + 0.48 * math.sin(i)), glass_ring,
-                rot=(0.08, 0.0, 0.22), bevel=0.008)
+    # Distant mountain wall behind Aurora
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=72, y_subdivisions=24, size=32.0, location=(0, -9.2, 0.1))
+    bg_ridge = bpy.context.active_object
+    bg_ridge.scale = (1.1, 0.45, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bm2 = bmesh.new()
+    bm2.from_mesh(bg_ridge.data)
+    for v in bm2.verts:
+        crest = math.sin(v.co.x * 0.35 + 0.8) * 1.15 + math.cos(v.co.x * 0.9) * 0.45 + math.sin(v.co.x * 2.1) * 0.18
+        v.co.z = crest * 0.72 + 0.25
+    bm2.to_mesh(bg_ridge.data)
+    bm2.free()
+    bpy.ops.object.shade_smooth()
+    bg_ridge.data.materials.append(ridge_far)
 
-    add_torus("HeroOrbitOuter", (0.0, -0.4, 2.05), 1.68, 0.030, slate_rib, rot=(math.radians(74), 0.15, 0.0), maj_seg=56, min_seg=18)
-    add_torus("HeroOrbitGlow", (0.0, -0.4, 2.05), 1.32, 0.015, warm_ring, rot=(math.radians(66), -0.2, 0.2), maj_seg=56, min_seg=16)
+    # Wavy volumetric Aurora Borealis slabs floating behind ridges
+    for idx, (y_pos, z_pos, phase, mat) in enumerate((
+        (-4.6, 2.15, 0.0, mat_a),
+        (-6.4, 2.45, 1.7, mat_b),
+    )):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, y_pos, z_pos))
+        slab = bpy.context.active_object
+        slab.name = f"AuroraVolSlab_{idx}"
+        slab.scale = (19.0, 2.0, 3.6)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        sub = slab.modifiers.new(name="Subsurf", type="SUBSURF")
+        sub.subdivision_type = "SIMPLE"
+        sub.levels = 3
+        sub.render_levels = 3
+        bpy.ops.object.modifier_apply(modifier=sub.name)
+        bm_v = bmesh.new()
+        bm_v.from_mesh(slab.data)
+        for v in bm_v.verts:
+            v.co.y += math.sin(v.co.x * 0.45 + phase) * 1.25 + math.cos(v.co.x * 0.9 + phase) * 0.45
+        bm_v.to_mesh(slab.data)
+        bm_v.free()
+        slab.data.materials.append(mat)
 
-    add_area_light("CyanHorizon", (0.0, -2.8, 4.2), (0, 0, 1.2), energy=300, size=5.5, color=(0.20, 0.96, 0.86))
-    add_area_light("OrangeRim", (-3.5, 2.8, 3.2), (0, -0.4, 1.5), energy=260, size=3.2, color=(0.98, 0.40, 0.18))
-    setup_camera_target((0.0, 6.0, 2.20), (0.0, -0.6, 1.35), lens=38.0)
+    # Natural scattered starfield specks
+    import random
+    rng = random.Random(42)
+    for _ in range(55):
+        sx = rng.uniform(-11.5, 11.5)
+        sz = rng.uniform(1.8, 6.2)
+        sy = rng.uniform(-14.5, -10.5)
+        sr = rng.uniform(0.008, 0.018)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=sr, location=(sx, sy, sz))
+        st = bpy.context.active_object
+        st.data.materials.append(star_mat)
+
+    add_area_light("AuroraTealGlow", (0.0, -4.5, 3.8), (0, 1.0, 0.2), energy=85, size=7.5, color=(0.14, 0.96, 0.84))
+    add_area_light("VioletHigh", (-4.0, -6.5, 5.2), (0, 0, 1.0), energy=45, size=6.0, color=(0.42, 0.36, 1.0))
+    setup_camera_target((0.0, 7.6, 1.45), (0.0, -3.5, 1.35), lens=36.0)
 
     bpy.context.scene.render.filepath = os.path.join(RENDERS_DIR, "showreel_hero.png")
     bpy.ops.render.render(write_still=True)
@@ -655,11 +777,8 @@ def render_fintech_saas():
 
 
 def main():
-    render_edge_srs_dark()
-    render_healthcare_emr()
-    render_ai_automation()
-    render_fintech_saas()
-    print("[Blender] 4 dark-mode studio PNG renders generated successfully.")
+    render_showreel_hero()
+    print("[Blender] Aurora showreel_hero.png updated cleanly.")
 
 
 if __name__ == "__main__":

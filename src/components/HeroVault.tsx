@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { ProjectItem } from '../data/projects';
+import { PROJECTS, type ProjectItem } from '../data/projects';
+import { createVaultAtlasTexture } from '../utils/vaultAtlas';
 
 interface HeroVaultProps {
   reels: ProjectItem[];
@@ -17,13 +18,13 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#070a0f';
+    ctx.fillStyle = '#06080d';
     ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = 'rgba(242, 242, 239, 0.065)';
+    ctx.strokeStyle = 'rgba(242, 242, 239, 0.075)';
     ctx.lineWidth = 1.4;
-    const step = 32;
-    for (let y = 12; y < 512; y += step) {
-      for (let x = 12; x < 512; x += step) {
+    const step = 34;
+    for (let y = 14; y < 512; y += step) {
+      for (let x = 14; x < 512; x += step) {
         ctx.beginPath();
         ctx.moveTo(x - 4, y - 3);
         ctx.lineTo(x, y + 3);
@@ -35,7 +36,7 @@ function makeFloorChevronTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 20);
+  tex.repeat.set(3, 18);
   return tex;
 }
 
@@ -46,12 +47,28 @@ function makeGlowSpriteTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
-    g.addColorStop(0, 'rgba(255, 118, 58, 0.85)');
-    g.addColorStop(0.24, 'rgba(251, 94, 40, 0.38)');
-    g.addColorStop(0.65, 'rgba(251, 94, 40, 0.05)');
+    g.addColorStop(0, 'rgba(255, 130, 56, 0.88)');
+    g.addColorStop(0.22, 'rgba(251, 94, 40, 0.42)');
+    g.addColorStop(0.62, 'rgba(251, 94, 40, 0.06)');
     g.addColorStop(1, 'rgba(9, 12, 18, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function makeParticleTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255, 210, 175, 0.95)');
+    g.addColorStop(0.4, 'rgba(255, 160, 100, 0.35)');
+    g.addColorStop(1, 'rgba(255, 160, 100, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
   }
   return new THREE.CanvasTexture(c);
 }
@@ -73,13 +90,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   const activeReel = reels[activeIndex] ?? reels[0];
 
   useEffect(() => {
-    targetZRef.current = activeIndex * 2.1;
+    targetZRef.current = activeIndex * 2.16;
     setSwitching(true);
     const t = window.setTimeout(() => setSwitching(false), 300);
     return () => window.clearTimeout(t);
   }, [activeIndex]);
 
-  // Subtle auto-advance showreel timer (paused on hover or reduced motion)
   useEffect(() => {
     if (!motionEnabled || paused || reels.length <= 1) return;
     const id = window.setInterval(() => {
@@ -115,81 +131,107 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x090c12);
-    scene.fog = new THREE.FogExp2(0x090c12, 0.058);
+    scene.background = new THREE.Color(0x07090e);
+    scene.fog = new THREE.FogExp2(0x07090e, 0.056);
 
     const camera = new THREE.PerspectiveCamera(
-      45,
+      46,
       (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight),
       0.1,
       90
     );
-    camera.position.set(0, 0.04, 5.2);
+    camera.position.set(0, 0.06, 5.1);
 
-    // Gallery corridor lighting: cool slate wall rim + focused center warm horizon glow
-    scene.add(new THREE.AmbientLight(0x161d29, 1.05));
+    // Sculptural library rack & steel rail lighting
+    scene.add(new THREE.AmbientLight(0x161d2a, 1.15));
 
-    const overheadCool = new THREE.DirectionalLight(0xbcc9e2, 1.25);
-    overheadCool.position.set(1.2, 6.0, 3.8);
+    const overheadCool = new THREE.DirectionalLight(0xd6e4ff, 1.9);
+    overheadCool.position.set(0.6, 8.0, 4.2);
     scene.add(overheadCool);
 
-    const backOrange = new THREE.PointLight(0xfb5e28, 18, 28, 1.5);
-    backOrange.position.set(0, 0.3, -18.5);
-    scene.add(backOrange);
+    // Tucked deeper inside the corridor between racks -> amber rim on inner card spines!
+    const coreAmber = new THREE.PointLight(0xff5b1a, 34, 28, 1.45);
+    coreAmber.position.set(0, 1.65, -10.5);
+    scene.add(coreAmber);
 
-    const midOrange = new THREE.PointLight(0xe55222, 4.5, 16, 1.5);
-    midOrange.position.set(0, 1.55, -3.2);
-    scene.add(midOrange);
+    const gantryWarm = new THREE.PointLight(0xff7236, 7.5, 16, 1.5);
+    gantryWarm.position.set(0, 1.85, -3.2);
+    scene.add(gantryWarm);
 
-    const sideRimL = new THREE.PointLight(0x2a3b58, 4.5, 22, 1.5);
-    sideRimL.position.set(-4.2, -0.4, -5);
-    scene.add(sideRimL);
+    scene.add(new THREE.HemisphereLight(0x283852, 0x080a0f, 0.95));
 
-    const sideRimR = new THREE.PointLight(0x2a3b58, 4.5, 22, 1.5);
-    sideRimR.position.set(4.2, -0.4, -5);
-    scene.add(sideRimR);
-
-    // Vanishing point warm volumetric sprite
+    // Warm volumetric vanishing horizon halo behind ceiling gantry
     const glowTex = makeGlowSpriteTexture();
     const glowSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTex,
         transparent: true,
-        opacity: 0.94,
+        opacity: 0.92,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       })
     );
-    glowSprite.position.set(0, 0.25, -24);
-    glowSprite.scale.set(14.5, 14.5, 1);
+    glowSprite.position.set(0, 0.72, -21);
+    glowSprite.scale.set(13.5, 13.5, 1);
     scene.add(glowSprite);
 
-    // Subtle chevron corridor aisle floor
+    // Dark central chevron walkway aisle framed by lower racks
     const floorTex = makeFloorChevronTexture();
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(13, 56),
+      new THREE.PlaneGeometry(5.6, 56),
       new THREE.MeshStandardMaterial({
         map: floorTex,
-        color: 0x11151e,
-        roughness: 0.48,
-        metalness: 0.52,
+        color: 0x10141d,
+        roughness: 0.92,
+        metalness: 0.12,
       })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, -2.95, -18);
+    floorMesh.position.set(0, -2.92, -18);
     scene.add(floorMesh);
+
+    // Floating warm dust embers drifting gently through the 3D light beams
+    const moteTex = makeParticleTexture();
+    const moteCount = 72;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3 + 0] = (Math.sin(i * 19.7) * 0.5 + (i % 2 === 0 ? 0.15 : -0.15)) * 7.2;
+      motePos[i * 3 + 1] = Math.cos(i * 11.3) * 2.9;
+      motePos[i * 3 + 2] = 2.8 - (i / moteCount) * 22.0;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      size: 0.085,
+      map: moteTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
 
     const vaultGroup = new THREE.Group();
     scene.add(vaultGroup);
 
     const rigGroup = new THREE.Group();
-    rigGroup.position.set(0, 1.44, -1.62);
+    rigGroup.position.set(0, 1.38, -1.62);
     scene.add(rigGroup);
 
-    const disposables: Array<{ dispose: () => void }> = [floorTex, glowTex];
+    // Build 12-tile 2K archive atlas from Divo's real projects
+    const atlasEntries = PROJECTS.filter((p) => p.darkSafe !== false && !p.isDummy)
+      .slice(0, 12)
+      .map((p) => ({ title: p.title, tag: p.category, image: p.image }));
+    while (atlasEntries.length < 12) {
+      atlasEntries.push(atlasEntries[atlasEntries.length % Math.max(1, atlasEntries.length)]);
+    }
+    const atlas = createVaultAtlasTexture(atlasEntries);
+
+    const disposables: Array<{ dispose: () => void }> = [floorTex, glowTex, moteTex, moteGeo, moteMat, atlas];
     let disposed = false;
 
     const loader = new GLTFLoader();
@@ -198,7 +240,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       (gltf) => {
         if (disposed) return;
         const rig = gltf.scene;
-        rig.scale.setScalar(1.06);
+        rig.scale.setScalar(1.08);
         rigGroup.add(rig);
       },
       undefined,
@@ -206,46 +248,88 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         if (disposed) return;
         const bar = new THREE.Mesh(
           new THREE.BoxGeometry(0.16, 2.4, 0.16),
-          new THREE.MeshStandardMaterial({ color: 0x202630, metalness: 0.8, roughness: 0.3 })
+          new THREE.MeshStandardMaterial({ color: 0x353c48, metalness: 0.9, roughness: 0.25 })
         );
         bar.position.y = 1.2;
         rigGroup.add(bar);
       }
     );
 
-    const zStep = 0.82;
-    const collectCardMatrices = (): THREE.Matrix4[] => {
-      const matrices: THREE.Matrix4[] = [];
+    const zStep = 0.72;
+    interface CardSlot {
+      matrix: THREE.Matrix4;
+      tileIdx: number;
+    }
+
+    // Arrange 28 dense upright filing-card bays flanking corridor & ceiling (matching skhiladze.com archive)
+    const collectCardSlots = (): CardSlot[] => {
+      const slots: CardSlot[] = [];
       const dummy = new THREE.Object3D();
-      const pushCard = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 0.56, sy = 0.88) => {
+      let seq = 0;
+
+      const pushCard = (x: number, y: number, z: number, rx: number, ry: number, rz = 0, scale = 1.0) => {
         dummy.position.set(x, y, z);
         dummy.rotation.set(rx, ry, rz);
-        dummy.scale.set(sx, sy, 0.9);
+        dummy.scale.setScalar(scale);
         dummy.updateMatrix();
-        matrices.push(dummy.matrix.clone());
+        slots.push({ matrix: dummy.matrix.clone(), tileIdx: (seq * 5) % atlas.tileCount });
+        seq++;
       };
 
       const bays = 28;
       for (let i = 0; i < bays; i++) {
-        const z = 1.4 - i * zStep;
-        for (const y of [-1.52, -0.45, 0.62, 1.68]) {
-          pushCard(-3.88, y, z, 0, Math.PI / 2, 0, 0.52, 0.86);
-          pushCard(3.88, y, z, 0, -Math.PI / 2, 0, 0.52, 0.86);
+        const zA = 2.6 - i * zStep;
+        const zB = zA - zStep * 0.5;
+
+        // Inner & outer vertical library rack columns spanning ceiling to floor
+        for (const y of [-2.25, -0.58, 1.10]) {
+          pushCard(-2.85, y, zA, 0, 1.24, 0, 0.92);
+          pushCard(2.85, y, zA, 0, -1.24, 0, 0.92);
         }
-        for (const x of [-2.45, -1.45, 1.45, 2.45]) {
-          pushCard(x, 2.68, z, Math.PI / 2.45, 0, 0, 0.52, 0.86);
+        for (const y of [-1.75, 0.05, 1.82]) {
+          pushCard(-4.18, y, zB, 0, 1.18, 0, 0.98);
+          pushCard(4.18, y, zB, 0, -1.18, 0, 0.98);
         }
+        // Overhead ceiling rack canopies flanking the central steel gantry beam
+        pushCard(-1.62, 2.74, zA, 0.16, 0.34, 0, 0.88);
+        pushCard(1.62, 2.74, zA, 0.16, -0.34, 0, 0.88);
       }
-      return matrices;
+      return slots;
     };
 
-    const cardMatrices = collectCardMatrices();
+    const cardSlots = collectCardSlots();
+
+    const makeAtlasInstancedMaterial = (baseMat: THREE.MeshStandardMaterial) => {
+      const mat = baseMat.clone();
+      mat.map = atlas.texture;
+      mat.color.setHex(0xffffff);
+      mat.roughness = 0.44;
+      mat.metalness = 0.14;
+      mat.side = THREE.DoubleSide;
+      mat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec2 aTileOffset;\nvarying vec2 vTileOffset;\n')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvTileOffset = aTileOffset;\n');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vTileOffset;\n')
+          .replace(
+            '#include <map_fragment>',
+            `#ifdef USE_MAP
+              vec2 tileUv = vMapUv * vec2(0.244, 0.326) + vec2(0.003, 0.003) + vTileOffset;
+              vec4 sampledDiffuseColor = texture2D( map, tileUv );
+              diffuseColor *= sampledDiffuseColor;
+            #endif`
+          );
+      };
+      mat.customProgramCacheKey = () => 'vault_atlas_tile_v1';
+      return mat;
+    };
 
     const populateFallbackCards = () => {
-      const geo = new THREE.BoxGeometry(1.45, 0.9, 0.05);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.28, metalness: 0.86 });
-      const inst = new THREE.InstancedMesh(geo, mat, cardMatrices.length);
-      cardMatrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
+      const geo = new THREE.BoxGeometry(1.36, 1.88, 0.05);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x141923, roughness: 0.32, metalness: 0.8 });
+      const inst = new THREE.InstancedMesh(geo, mat, cardSlots.length);
+      cardSlots.forEach((s, idx) => inst.setMatrixAt(idx, s.matrix));
       inst.instanceMatrix.needsUpdate = true;
       vaultGroup.add(inst);
       disposables.push(geo, mat, inst);
@@ -266,23 +350,36 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       }
 
       const combined = new THREE.Matrix4();
-      childMeshes.forEach((srcMesh) => {
-        if (srcMesh.name.includes('CornerPlay')) return;
-        const srcMat = srcMesh.material as THREE.MeshStandardMaterial;
-        const clonedMat = srcMat.clone();
-        clonedMat.color.setHex(0x0b0f17);
-        clonedMat.emissiveIntensity = 0;
-        clonedMat.metalness = 0.86;
-        clonedMat.roughness = 0.28;
+      const tileOffsets = new Float32Array(cardSlots.length * 2);
+      cardSlots.forEach((slot, idx) => {
+        const col = slot.tileIdx % 4;
+        const row = Math.floor(slot.tileIdx / 4);
+        tileOffsets[idx * 2 + 0] = col * 0.25;
+        tileOffsets[idx * 2 + 1] = row * (1 / 3);
+      });
 
-        const inst = new THREE.InstancedMesh(srcMesh.geometry, clonedMat, cardMatrices.length);
-        cardMatrices.forEach((cardM, idx) => {
-          combined.copy(cardM).multiply(srcMesh.matrixWorld);
+      childMeshes.forEach((srcMesh) => {
+        const isArtFace = srcMesh.name.includes('Face');
+        const clonedGeo = srcMesh.geometry.clone();
+        const srcMat = srcMesh.material as THREE.MeshStandardMaterial;
+
+        const mat = isArtFace ? makeAtlasInstancedMaterial(srcMat) : srcMat.clone();
+        if (!isArtFace) {
+          mat.color.setHex(0x181e2a);
+          mat.metalness = 0.88;
+          mat.roughness = 0.28;
+        } else {
+          clonedGeo.setAttribute('aTileOffset', new THREE.InstancedBufferAttribute(tileOffsets, 2));
+        }
+
+        const inst = new THREE.InstancedMesh(clonedGeo, mat, cardSlots.length);
+        cardSlots.forEach((slot, idx) => {
+          combined.copy(slot.matrix).multiply(srcMesh.matrixWorld);
           inst.setMatrixAt(idx, combined);
         });
         inst.instanceMatrix.needsUpdate = true;
         vaultGroup.add(inst);
-        disposables.push(srcMesh.geometry, clonedMat, inst);
+        disposables.push(clonedGeo, mat, inst);
       });
     };
 
@@ -336,15 +433,25 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       const vel = targetZ - prevTarget;
       prevTarget += vel * 0.1;
       rigGroup.rotation.x = Math.max(-0.08, Math.min(0.08, deltaZ * 0.025));
-      rigGroup.position.y = 1.44 + (motionEnabled ? Math.sin(t * 1.4) * 0.012 : 0);
+      rigGroup.position.y = 1.38 + (motionEnabled ? Math.sin(t * 1.4) * 0.012 : 0);
+
+      if (motionEnabled) {
+        const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < moteCount; i++) {
+          let mz = posAttr.getZ(i) + 0.014;
+          if (mz > 3.2) mz = -19.0;
+          posAttr.setZ(i, mz);
+        }
+        posAttr.needsUpdate = true;
+      }
 
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
-      camera.position.x += (mx * 0.32 - camera.position.x) * 0.06;
-      camera.position.y += (0.04 - my * 0.18 - camera.position.y) * 0.06;
+      camera.position.x += (mx * 0.34 - camera.position.x) * 0.06;
+      camera.position.y += (0.06 - my * 0.18 - camera.position.y) * 0.06;
       camera.lookAt(0, 0.02, -12);
 
-      backOrange.intensity = 17 + (motionEnabled ? Math.sin(t * 1.8) * 2.0 : 0);
+      coreAmber.intensity = 32 + (motionEnabled ? Math.sin(t * 1.8) * 3.0 : 0);
 
       renderer?.render(scene, camera);
     };
