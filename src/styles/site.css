@@ -594,8 +594,8 @@ a {
     0 0 84px var(--vault-glow);
   pointer-events: auto;
   transform-origin: center center;
+  backface-visibility: hidden;
   will-change: transform, opacity;
-  transition: box-shadow 0.55s var(--ease-out);
 }
 
 .hero__clamp-lip {

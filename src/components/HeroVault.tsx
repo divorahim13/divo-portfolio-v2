@@ -782,9 +782,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
     let raf = 0;
     let frame = 0;
+    let lastNow = performance.now();
     let currentZ = 0;
-    let smoothProgress = 0;
+    let smoothTrack = 0;
     let isVisible = true;
+    const colorA = new THREE.Color();
+    const colorB = new THREE.Color();
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -796,106 +799,119 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
 
     const animate = (now: number) => {
       raf = requestAnimationFrame(animate);
-      if (!isVisible) return;
+      if (!isVisible) {
+        lastNow = now;
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+      lastNow = now;
 
       frame++;
       const t = now * 0.001;
       const reelCount = Math.max(1, reelsLenRef.current);
 
-      const rawP = scrollProgressRef.current;
-      const prevSmooth = smoothProgress;
-      smoothProgress += (rawP - smoothProgress) * 0.11;
-      const scrollVel = (smoothProgress - prevSmooth) * 60;
-      const rawReelPos = smoothProgress * Math.max(0, reelCount - 1);
+      // C-infinity smooth dwell curve: gently weighted around every reel stop, crisp glide between stops,
+      // ZERO sharp corners, ZERO discontinuities forward or backward!
+      const rawTrack = scrollProgressRef.current * Math.max(0, reelCount - 1);
+      const weightedTarget = rawTrack - (0.82 * Math.sin(Math.PI * 2 * rawTrack)) / (Math.PI * 2);
 
-      // 1:1 skhiladze.com SOLID 3D PERSPECTIVE FLY-UNDER TRANSITION:
-      const baseIdx = Math.min(reelCount - 1, Math.floor(rawReelPos));
-      const nextIdx = Math.min(reelCount - 1, baseIdx + 1);
-      const frac = rawReelPos - baseIdx;
-      const rawU = Math.min(1, Math.max(0, (frac - 0.24) / 0.6));
-      const u = rawU * rawU * (3 - 2 * rawU);
-      const visualReelPos = baseIdx + u;
-      const nearestIdx = Math.round(visualReelPos);
+      // dt-normalized exponential smoothing (silky Lenis-like buttery glide on stepped 100px mouse wheels!)
+      const prevTrack = smoothTrack;
+      const trackAlpha = 1 - Math.exp(-7.8 * dt);
+      smoothTrack += (weightedTarget - smoothTrack) * trackAlpha;
+      const trackVel = (smoothTrack - prevTrack) / dt;
 
-      // Move dense 64-bay corridor forward smoothly in sync with reel transition
-      const targetZ = visualReelPos * 4.32 + manualZRef.current;
-      const deltaZ = targetZ - currentZ;
-      currentZ += deltaZ * 0.14;
+      // Sync dense 64-bay 3D corridor smoothly to continuous smoothTrack (dt-normalized, zero snap!)
+      const targetZ = smoothTrack * 4.08 + manualZRef.current;
+      const zAlpha = 1 - Math.exp(-10.5 * dt);
+      const prevZ = currentZ;
+      currentZ += (targetZ - currentZ) * zAlpha;
+      const zVel = (currentZ - prevZ) / dt;
       vaultGroup.position.z = ((currentZ % zStep) + zStep) % zStep;
 
+      // SINGLE CONTINUOUS WORLD-TRACK PROJECTION FOR EVERY CENTER CARD:
+      // d = i - smoothTrack (0 = clamped in front, >0 = deeper down corridor, <0 = flying up past lens)
+      // Constant zIndex = 40 - i prevents any z-fighting or layer pop!
       const vh = window.innerHeight || 900;
       for (let i = 0; i < reelCount; i++) {
         const el = frameRefs.current[i];
         if (!el) continue;
 
-        if (i === baseIdx && u < 0.78) {
-          el.style.visibility = 'visible';
-          el.style.pointerEvents = u < 0.18 ? 'auto' : 'none';
-          el.style.zIndex = '34';
-          if (u <= 0.002) {
-            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
-            el.style.opacity = '1';
-          } else {
-            const fly = Math.min(1, u / 0.68);
-            const flyEase = fly * fly * (2.2 - 1.2 * fly);
-            const sc = 1 + flyEase * 0.74;
-            const ty = -flyEase * (vh * 0.86);
-            el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-            el.style.opacity = fly > 0.92 ? String(Math.max(0, 1 - (fly - 0.92) / 0.08)) : '1';
-          }
-        } else if (i === nextIdx && nextIdx !== baseIdx && u > 0.02) {
-          el.style.visibility = 'visible';
-          el.style.pointerEvents = u > 0.72 ? 'auto' : 'none';
-          el.style.zIndex = '28';
-          if (u >= 0.996) {
-            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
-            el.style.opacity = '1';
-          } else {
-            const depth = 1 - u;
-            const sc = 1 / (1 + depth * 1.12);
-            const ty = -depth * 66;
-            const op = u < 0.14 ? Math.min(1, (u - 0.02) / 0.12) : 1;
-            el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-            el.style.opacity = op.toFixed(3);
-          }
-        } else {
+        const d = i - smoothTrack;
+        if (d < -0.78 || d > 1.18) {
           el.style.visibility = 'hidden';
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
+          continue;
+        }
+
+        el.style.visibility = 'visible';
+        el.style.zIndex = String(40 - i);
+        el.style.pointerEvents = Math.abs(d) < 0.24 ? 'auto' : 'none';
+
+        if (d >= 0) {
+          // Approaching forward along the overhead rail from deep inside the corridor (d: 1.18 -> 0)
+          const sc = 1 / (1 + d * 1.12); // true 3D perspective projection (0.47 -> 1.00)
+          const ty = -d * 58;
+          // 100% solid opaque from d <= 0.72 all the way to 0; smooth fog fade only far back (0.72..1.15)
+          const fogT = Math.min(1, Math.max(0, (1.15 - d) / 0.43));
+          const op = fogT * fogT * (3 - 2 * fogT);
+          el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+          el.style.opacity = op.toFixed(3);
+        } else {
+          // Camera flying smoothly UNDERNEATH the card (d: 0 -> -0.78):
+          // Zero initial velocity jerk (pow 1.65) -> accelerates smoothly UP & OVER top viewport edge!
+          const k = Math.min(1, -d / 0.74);
+          const p = Math.pow(k, 1.65);
+          const sc = 1 + p * 0.72;
+          const ty = -p * (vh * 0.88);
+          const op = k > 0.86 ? Math.max(0, 1 - (k - 0.86) / 0.14) : 1;
+          el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+          el.style.opacity = op.toFixed(3);
         }
       }
 
-      // Dynamic corridor mood lighting & backlit halo color
-      const theme = REEL_THEMES[nearestIdx % REEL_THEMES.length];
-      targetColor.setHex(theme.hex);
-      activeColor.lerp(targetColor, 0.085);
+      // Continuous per-pixel corridor color morph between reel themes (zero abrupt jumps!)
+      const idxLo = Math.max(0, Math.min(reelCount - 1, Math.floor(smoothTrack)));
+      const idxHi = Math.min(reelCount - 1, idxLo + 1);
+      const colorMix = smoothTrack - idxLo;
+      colorA.setHex(REEL_THEMES[idxLo % REEL_THEMES.length].hex);
+      colorB.setHex(REEL_THEMES[idxHi % REEL_THEMES.length].hex);
+      targetColor.copy(colorA).lerp(colorB, colorMix);
+      activeColor.lerp(targetColor, 1 - Math.exp(-9 * dt));
       coreAccent.color.copy(activeColor);
       deepCoreAccent.color.copy(activeColor);
       glowMat.color.copy(activeColor);
-      if (sectionRef.current) {
-        sectionRef.current.style.setProperty('--vault-glow', theme.glow);
+      if (sectionRef.current && frame % 2 === 0) {
+        const r = Math.round(activeColor.r * 255);
+        const g = Math.round(activeColor.g * 255);
+        const b = Math.round(activeColor.b * 255);
+        sectionRef.current.style.setProperty('--vault-glow', `rgba(${r}, ${g}, ${b}, 0.34)`);
       }
 
-      // Gantry carriage slides forward with incoming card during handoff
-      const handoffDepth = u > 0.02 && u < 0.99 ? 1 - u : 0;
-      rigGroup.rotation.x = Math.max(-0.07, Math.min(0.07, deltaZ * 0.025));
-      rigGroup.position.y = 0.72 + handoffDepth * 0.16 + (motionEnabled ? Math.sin(t * 1.4) * 0.005 : 0);
-      rigGroup.position.z = 1.05 - handoffDepth * 2.6;
+      // C-infinity continuous gantry arm motion (smooth bell arc between stops — ZERO teleporting!)
+      const fracMod = smoothTrack - Math.floor(smoothTrack);
+      const bell = Math.sin(fracMod * Math.PI); // 0 at every reel stop, smooth 1 at exact midpoint!
+      rigGroup.rotation.x = Math.max(-0.06, Math.min(0.06, zVel * 0.008));
+      rigGroup.position.y = 0.72 + bell * 0.11 + (motionEnabled ? Math.sin(t * 1.4) * 0.004 : 0);
+      rigGroup.position.z = 1.05 - bell * 0.95;
 
-      // Subtle dynamic telephoto FOV speed surge while flying through corridor
-      const targetFov = 36 + Math.min(2.8, Math.abs(scrollVel) * 1.1);
-      if (Math.abs(camera.fov - targetFov) > 0.02) {
-        camera.fov += (targetFov - camera.fov) * 0.12;
+      // Subtle dt-normalized telephoto FOV speed surge while scrolling
+      const targetFov = 36 + Math.min(2.4, Math.abs(trackVel) * 0.95);
+      if (Math.abs(camera.fov - targetFov) > 0.015) {
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
         camera.updateProjectionMatrix();
       }
 
       if (pointerIn && !dragging && frame % 3 === 0) pick();
 
       if (animating.size > 0) {
+        const hAlpha = 1 - Math.exp(-13 * dt);
         animating.forEach((idx) => {
           const target = idx === hoverIdx ? 1 : 0;
           let h = hoverAmt[idx];
-          h += (target - h) * 0.18;
+          h += (target - h) * hAlpha;
           if (Math.abs(target - h) < 0.004) h = target;
           hoverAmt[idx] = h;
           applyHover(idx, h);
@@ -913,13 +929,14 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         hoverDot.position.set(s.pos.x + dx + cornerX, s.pos.y + dy + cornerY, s.pos.z + 0.05);
         hoverDotMat.opacity = Math.min(1, h * 1.2);
       } else {
-        hoverDotMat.opacity += (0 - hoverDotMat.opacity) * 0.22;
+        hoverDotMat.opacity += (0 - hoverDotMat.opacity) * (1 - Math.exp(-14 * dt));
       }
 
       if (motionEnabled) {
         const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
+        const dzStep = (0.55 + zVel * 0.06) * dt;
         for (let i = 0; i < moteCount; i++) {
-          let mz = posAttr.getZ(i) + 0.009 + deltaZ * 0.038;
+          let mz = posAttr.getZ(i) + dzStep;
           if (mz > 4.6) mz = -14.5;
           if (mz < -14.5) mz = 4.6;
           posAttr.setZ(i, mz);
@@ -927,11 +944,11 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         posAttr.needsUpdate = true;
       }
 
-      // Subtle architectural parallax (camera glides gently while preserving crisp 1-point perspective!)
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
-      camera.position.x += (mx * 0.22 - camera.position.x) * 0.06;
-      camera.position.y += (CAM_Y - my * 0.1 - camera.position.y) * 0.06;
+      const camAlpha = 1 - Math.exp(-5.5 * dt);
+      camera.position.x += (mx * 0.22 - camera.position.x) * camAlpha;
+      camera.position.y += (CAM_Y - my * 0.1 - camera.position.y) * camAlpha;
       camera.lookAt(camera.position.x * 0.15, CAM_Y, -16);
 
       coreAccent.intensity = 25 + (motionEnabled ? Math.sin(t * 1.8) * 2.2 : 0);
@@ -1087,7 +1104,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
                 ) : (
                   <>
                     <img
-                      className={`hero__img${motionEnabled && idx === activeIndex ? ' is-live' : ''}`}
+                      className="hero__img"
                       src={item.image}
                       alt={`${item.title} showcase`}
                     />
