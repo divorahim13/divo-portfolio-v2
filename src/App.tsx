@@ -54,12 +54,15 @@ export const App: React.FC = () => {
   const [modeTransition, setModeTransition] = useState<ModeTransitionSpec | null>(null);
   const [workExitingToAbout, setWorkExitingToAbout] = useState(false);
   const [aboutInbound, setAboutInbound] = useState(false);
+  const [aboutPinnedEarly, setAboutPinnedEarly] = useState(false);
 
   const userMutedRef = useRef(false);
   const heroWorkProgressRef = useRef(0);
   const heroCardRectRef = useRef<ScreenRect | null>(null);
   const workFrameRectRef = useRef<ScreenRect | null>(null);
   const workAboutProgressRef = useRef(0);
+  const aboutStageRectRef = useRef<ScreenRect | null>(null);
+  const aboutCardRectRef = useRef<ScreenRect | null>(null);
   const pendingViewModeRef = useRef<'featured' | 'full'>('featured');
 
   const t = TRANSLATIONS[lang];
@@ -191,6 +194,7 @@ export const App: React.FC = () => {
     setWorkFlockDone(false);
     setWorkExitingToAbout(false);
     setAboutInbound(false);
+    setAboutPinnedEarly(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setHeroEntrySeq((s) => s + 1);
     if (motionEnabled) setFlockActive(true);
@@ -217,6 +221,7 @@ export const App: React.FC = () => {
     setWorkFlockDone(mode === 'full');
     setWorkExitingToAbout(false);
     setAboutInbound(false);
+    setAboutPinnedEarly(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setViewMode(mode);
   };
@@ -257,10 +262,12 @@ export const App: React.FC = () => {
       workAboutProgressRef.current = 1;
       setWorkExitingToAbout(false);
       setAboutInbound(false);
+      setAboutPinnedEarly(false);
     } else if (id === 'top' || id === 'work') {
       workAboutProgressRef.current = 0;
       setWorkExitingToAbout(false);
       setAboutInbound(false);
+      setAboutPinnedEarly(false);
     }
 
     const applyScroll = () => {
@@ -297,6 +304,7 @@ export const App: React.FC = () => {
     setWorkFlockDone(false);
     setWorkExitingToAbout(false);
     setAboutInbound(false);
+    setAboutPinnedEarly(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setGateTuned(false);
     setGateOpen(true);
@@ -345,9 +353,12 @@ export const App: React.FC = () => {
         sourceImage={lastWorkImage}
         progressRef={workAboutProgressRef}
         srcRectRef={workFrameRectRef}
-        onPhaseChange={({ hidingWork, aboutInbound: nextInbound }) => {
+        aboutStageRectRef={aboutStageRectRef}
+        aboutCardRectRef={aboutCardRectRef}
+        onPhaseChange={({ hidingWork, aboutInbound: nextInbound, aboutPinnedEarly: nextPinned }) => {
           setWorkExitingToAbout(hidingWork);
           setAboutInbound(nextInbound);
+          setAboutPinnedEarly(nextPinned);
         }}
         onPeelTrigger={() => soundEngine.playWorkToAboutPeel()}
       />
@@ -408,7 +419,10 @@ export const App: React.FC = () => {
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
           inbound={aboutInbound}
+          pinnedEarly={aboutPinnedEarly}
           workAboutProgressRef={workAboutProgressRef}
+          stageRectRef={aboutStageRectRef}
+          firstCardRectRef={aboutCardRectRef}
           onOpenProject={handleOpenProject}
           onChapterChange={(idx) => soundEngine.playAboutNode(idx)}
         />

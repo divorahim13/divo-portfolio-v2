@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, TimelineChapter } from '../data/projects';
+import type { ScreenRect } from './HeroWorkFlock';
 
 export interface AboutTimelineProps {
   t: I18nStrings;
@@ -8,7 +9,10 @@ export interface AboutTimelineProps {
   showcaseProjects: ProjectItem[];
   motionEnabled?: boolean;
   inbound?: boolean;
+  pinnedEarly?: boolean;
   workAboutProgressRef?: React.MutableRefObject<number>;
+  stageRectRef?: React.MutableRefObject<ScreenRect | null>;
+  firstCardRectRef?: React.MutableRefObject<ScreenRect | null>;
   onOpenProject: (item: ProjectItem) => void;
   onChapterChange?: (idx: number) => void;
 }
@@ -21,7 +25,10 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   showcaseProjects,
   motionEnabled = true,
   inbound = false,
+  pinnedEarly = false,
   workAboutProgressRef,
+  stageRectRef,
+  firstCardRectRef,
   onOpenProject,
   onChapterChange,
 }) => {
@@ -146,6 +153,29 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
         const cardOpacity = travelOpacity + (1 - travelOpacity) * zoomT;
         card.style.transform = `translate3d(0, calc(-50% + ${dy.toFixed(2)}px), 0)`;
         card.style.opacity = cardOpacity.toFixed(3);
+      }
+
+      if (stageRectRef && stage) {
+        const sr = stage.getBoundingClientRect();
+        if (sr.width > 80 && sr.height > 80) {
+          stageRectRef.current = {
+            left: sr.left,
+            top: sr.top,
+            width: sr.width,
+            height: sr.height,
+          };
+        }
+      }
+      if (firstCardRectRef && cardRefs.current[0]) {
+        const cr = cardRefs.current[0].getBoundingClientRect();
+        if (cr.width > 80 && cr.height > 40) {
+          firstCardRectRef.current = {
+            left: cr.left,
+            top: cr.top,
+            width: cr.width,
+            height: cr.height,
+          };
+        }
       }
 
       if (canvas) {
@@ -320,8 +350,12 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
     window.scrollTo({ top: topAbs, behavior: motionEnabled ? 'smooth' : 'auto' });
   };
 
+  const sectionClass = ['op', inbound ? 'is-inbound' : '', pinnedEarly ? 'is-pinned-early' : '']
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <section id="about" className={`op${inbound ? ' is-inbound' : ''}`}>
+    <section id="about" className={sectionClass}>
       <div ref={trackRef} className="op__track">
         <div className="op__sticky">
           <div className="op__top">

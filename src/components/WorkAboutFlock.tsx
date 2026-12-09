@@ -4,6 +4,7 @@ import type { ScreenRect } from './HeroWorkFlock';
 export interface WorkAboutPhase {
   hidingWork: boolean;
   aboutInbound: boolean;
+  aboutPinnedEarly: boolean;
 }
 
 interface WorkAboutFlockProps {
@@ -12,6 +13,8 @@ interface WorkAboutFlockProps {
   sourceImage: string;
   progressRef: React.MutableRefObject<number>;
   srcRectRef: React.MutableRefObject<ScreenRect | null>;
+  aboutStageRectRef: React.MutableRefObject<ScreenRect | null>;
+  aboutCardRectRef: React.MutableRefObject<ScreenRect | null>;
   onPhaseChange?: (phase: WorkAboutPhase) => void;
   onPeelTrigger?: () => void;
 }
@@ -23,10 +26,16 @@ interface FlockCell {
   v: number;
   peelStart: number;
   peelDur: number;
+  landDelay: number;
+  isSpineParticle: boolean;
+  spineT: number;
   h1: number;
   h2: number;
   h3: number;
   isWarm: boolean;
+  isBorderParticle: boolean;
+  cardU: number;
+  cardV: number;
   orbitAng: number;
   orbitRx: number;
   orbitRy: number;
@@ -65,22 +74,56 @@ function buildFlockCells(): FlockCell[] {
       const h1 = hash2(c, r, 1);
       const h2 = hash2(c, r, 2);
       const h3 = hash2(c, r, 3);
+      const h4 = hash2(c, r, 4);
       // Top-left (0,0) peels first; bottom-right (1,1) holds grid structure longest
       const diag = (c / (COLS - 1)) * 0.56 + (r / (ROWS - 1)) * 0.44;
-      const peelStart = 0.13 + diag * 0.34 + h1 * 0.045;
+      const peelStart = 0.11 + diag * 0.30 + h1 * 0.04;
+
+      // ~16% stream onto the white S-curve spine & 2021 node; ~84% fan across Chapter 01/06 card (28% along perimeter edge)
+      const isSpineParticle = c < 9;
+      const isBorderParticle = !isSpineParticle && h4 < 0.32;
+
+      let cardU = (c - 9 + 0.5) / (COLS - 9);
+      let cardV = v;
+      if (isBorderParticle) {
+        const edge = Math.floor(h1 * 4) % 4;
+        if (edge === 0) {
+          cardU = h2;
+          cardV = h3 * 0.06;
+        } else if (edge === 1) {
+          cardU = h2;
+          cardV = 1 - h3 * 0.06;
+        } else if (edge === 2) {
+          cardU = h3 * 0.05;
+          cardV = h2;
+        } else {
+          cardU = 1 - h3 * 0.05;
+          cardV = h2;
+        }
+      }
+
+      // Leftmost spine cells arrive first along S-curve, then inner/top-left card corners fill out Chapter 01/06
+      const landDelay = isSpineParticle ? h1 * 0.05 : 0.03 + cardU * 0.08 + cardV * 0.04 + h2 * 0.03;
+
       out.push({
         c,
         r,
         u,
         v,
         peelStart,
-        peelDur: 0.24 + h2 * 0.05,
+        peelDur: 0.22 + h2 * 0.05,
+        landDelay,
+        isSpineParticle,
+        spineT: (r + h2 * 0.6) / ROWS,
         h1,
         h2,
         h3,
-        isWarm: h3 < 0.14,
+        isWarm: h3 < 0.16,
+        isBorderParticle,
+        cardU,
+        cardV,
         orbitAng: h1 * Math.PI * 2,
-        orbitRx: 28 + Math.pow(h2, 0.72) * 185,
+        orbitRx: 26 + Math.pow(h2, 0.72) * 185,
         orbitRy: 16 + Math.pow(h3, 0.78) * 102,
         flutterPhase: h1 * 18.0 + h2 * 7.0,
       });
@@ -97,6 +140,8 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
   sourceImage,
   progressRef,
   srcRectRef,
+  aboutStageRectRef,
+  aboutCardRectRef,
   onPhaseChange,
   onPeelTrigger,
 }) => {
@@ -157,7 +202,7 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !active || !motionEnabled) {
-      onPhaseChangeRef.current?.({ hidingWork: false, aboutInbound: false });
+      onPhaseChangeRef.current?.({ hidingWork: false, aboutInbound: false, aboutPinnedEarly: false });
       return;
     }
     const ctx = canvas.getContext('2d');
@@ -169,13 +214,19 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
     let lastNow = performance.now();
     let lastHidingWork = false;
     let lastAboutInbound = false;
-    let peelFired = smoothWa > 0.16;
+    let lastPinnedEarly = false;
+    let peelFired = smoothWa > 0.14;
 
-    const emitPhase = (hidingWork: boolean, aboutInbound: boolean) => {
-      if (hidingWork !== lastHidingWork || aboutInbound !== lastAboutInbound) {
+    const emitPhase = (hidingWork: boolean, aboutInbound: boolean, aboutPinnedEarly: boolean) => {
+      if (
+        hidingWork !== lastHidingWork ||
+        aboutInbound !== lastAboutInbound ||
+        aboutPinnedEarly !== lastPinnedEarly
+      ) {
         lastHidingWork = hidingWork;
         lastAboutInbound = aboutInbound;
-        onPhaseChangeRef.current?.({ hidingWork, aboutInbound });
+        lastPinnedEarly = aboutPinnedEarly;
+        onPhaseChangeRef.current?.({ hidingWork, aboutInbound, aboutPinnedEarly });
       }
     };
 
@@ -188,10 +239,9 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
 
       const targetWa = clamp01(progressRef.current);
       if (Math.abs(targetWa - smoothWa) > 0.65) {
-        // Fast catch-up on direct navigation jump (e.g., clicking Header "About" or "Work")
         smoothWa = targetWa;
       } else {
-        smoothWa += (targetWa - smoothWa) * (1 - Math.exp(-8.5 * dt));
+        smoothWa += (targetWa - smoothWa) * (1 - Math.exp(-11.5 * dt));
       }
 
       if (Math.abs(targetWa - smoothWa) < 0.0008) {
@@ -203,19 +253,21 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
       const isDesktop = vw > 760;
 
       if (!isDesktop) {
-        emitPhase(false, false);
+        emitPhase(false, false, false);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         return;
       }
 
+      // Crossfade `.op__sticky` starting at wa = 0.72 WHILE pinned early at top: 0 and chevrons land directly onto Chapter 01/06!
       const hidingWork = smoothWa > 0.04;
-      const aboutInbound = Math.max(smoothWa, targetWa) > 0.005 && smoothWa < 0.94;
-      emitPhase(hidingWork, aboutInbound);
+      const aboutPinnedEarly = targetWa > 0.01 && targetWa < 0.996;
+      const aboutInbound = Math.max(smoothWa, targetWa) > 0.005 && smoothWa < 0.72;
+      emitPhase(hidingWork, aboutInbound, aboutPinnedEarly);
 
-      if (!peelFired && smoothWa > 0.16 && smoothWa < 0.85) {
+      if (!peelFired && smoothWa > 0.14 && smoothWa < 0.85) {
         peelFired = true;
         onPeelTriggerRef.current?.();
-      } else if (peelFired && smoothWa < 0.06) {
+      } else if (peelFired && smoothWa < 0.05) {
         peelFired = false;
       }
 
@@ -240,41 +292,59 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
           height: vw * 0.44 * (9 / 16),
         };
 
+        // Exact destination coordinates in #about (measured live from pinned Chapter 01/06 stage & card)
+        const stageR = aboutStageRectRef.current;
+        const centerX = stageR ? stageR.left + stageR.width * 0.5 : vw * 0.5;
+        const stageTop = stageR ? stageR.top : vh * 0.22;
+        const finalNodeY = stageR ? stageR.top + stageR.height * 0.5 : vh * 0.565;
+
+        const rawCard = aboutCardRectRef.current;
+        const estCardW = Math.min(430, (vw - 112) * 0.42);
+        const estCardH = 290;
+        const dstCard: ScreenRect =
+          rawCard && rawCard.width > 120
+            ? rawCard
+            : {
+                left: centerX + 14,
+                top: finalNodeY - estCardH * 0.5,
+                width: estCardW,
+                height: estCardH,
+              };
+
         const cellW = srcRect.width / COLS;
         const cellH = srcRect.height / ROWS;
         const baseSz = Math.min(cellW, cellH) * 0.35;
         const baseLw = Math.max(1.25, Math.min(cellW, cellH) * 0.13);
 
         const whiteLift = smooth(wa / 0.22);
-        const dissolveAll = smooth((wa - 0.82) / 0.17);
+        const settleFade = smooth((wa - 0.87) / 0.125); // gentle dissolve AFTER chevrons have landed on Card 01/06
         const timeSec = now * 0.001;
 
-        // Murmuration flock center drifts gracefully from upper-left to upper-center above the spine
-        const flockDrift = easeInOutCubic((wa - 0.28) / 0.56);
-        const flockCx = vw * (0.37 + flockDrift * 0.13);
-        const flockCy = vh * (0.27 + flockDrift * 0.07);
+        // Murmuration flock sweeps up-left then drifts right above Chapter 01/06 node & card
+        const flockDrift = easeInOutCubic((wa - 0.28) / 0.48);
+        const flockCx = vw * (0.37 + flockDrift * 0.19);
+        const flockCy = vh * (0.26 + flockDrift * 0.07);
 
-        // ===== 1. RISING CROSSHAIR HAIRLINE + VERTICAL SPINE WITH ELASTIC V-NOTCH (wa ∈ [0.48..0.98]) =====
-        const lineAppear = smooth((wa - 0.46) / 0.14);
-        const lineFadeOut = 1 - smooth((wa - 0.89) / 0.09);
+        // ===== 1. RISING CROSSHAIR HAIRLINE + VERTICAL SPINE WITH ELASTIC V-NOTCH (wa ∈ [0.44..0.88]) =====
+        const lineAppear = smooth((wa - 0.44) / 0.14);
+        const lineFadeOut = 1 - smooth((wa - 0.80) / 0.09);
         const lineAlpha = lineAppear * lineFadeOut;
 
-        const riseU = easeOutCubic((wa - 0.46) / 0.34);
-        const yLine = vh * (0.91 - riseU * 0.34); // settles smoothly to vh * 0.57
-        const centerX = vw * 0.5;
+        const riseU = easeOutCubic((wa - 0.44) / 0.30);
+        const yLine = vh * 0.90 + (finalNodeY - vh * 0.90) * riseU;
 
-        // Orb trajectory: upper-left hovering -> accelerates downward onto (centerX, yLine) -> snaps to Chapter 01 node
-        const orbAppear = smooth((wa - 0.06) / 0.16);
-        const orbFadeOut = 1 - smooth((wa - 0.93) / 0.065);
-        const orbAlpha = orbAppear * orbFadeOut;
+        // Orb trajectory: upper-left hovering -> dives onto (centerX, yLine) with elastic V-notch -> locks onto Chapter 01/06 node
+        const orbAppear = smooth((wa - 0.06) / 0.15);
+        const orbHandOff = 1 - smooth((wa - 0.86) / 0.09);
+        const orbAlpha = orbAppear * orbHandOff;
 
-        const orbDiveU = easeInOutCubic((wa - 0.48) / 0.27); // 0.48..0.75: breaks from flock & impacts hairline
-        const orbSettleU = easeOutCubic((wa - 0.78) / 0.16); // 0.78..0.94: rebounds to taut spine center
+        const orbDiveU = easeInOutCubic((wa - 0.44) / 0.25); // 0.44..0.69: dives onto hairline
+        const orbSettleU = easeOutCubic((wa - 0.72) / 0.14); // 0.72..0.86: rebounds taut onto finalNodeY
 
-        // Elastic V-notch depth (peaks ~38px at wa = 0.76, damped elastic rebound to 0 by wa = 0.91)
-        const impactIn = smooth((wa - 0.65) / 0.11);
-        const impactOut = 1 - smooth((wa - 0.76) / 0.15);
-        const reboundOsc = wa > 0.76 && wa < 0.92 ? Math.sin((wa - 0.76) * 42) * 3.8 * (1 - (wa - 0.76) / 0.16) : 0;
+        const impactIn = smooth((wa - 0.60) / 0.09);
+        const impactOut = 1 - smooth((wa - 0.69) / 0.13);
+        const reboundOsc =
+          wa > 0.69 && wa < 0.84 ? Math.sin((wa - 0.69) * 46) * 3.6 * (1 - (wa - 0.69) / 0.15) : 0;
         const notchDepth = Math.max(0, impactIn * impactOut * 38 + reboundOsc);
 
         const orbStartX = vw * 0.34;
@@ -282,21 +352,20 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
         const orbArcLiftX = vw * 0.41;
         const orbArcLiftY = vh * 0.34;
 
-        // Quadratic curve from upper-left orb position onto center impact point
         const invD = 1 - orbDiveU;
-        const diveX = invD * invD * orbStartX + 2 * invD * orbDiveU * orbArcLiftX + orbDiveU * orbDiveU * centerX;
+        const diveX =
+          invD * invD * orbStartX + 2 * invD * orbDiveU * orbArcLiftX + orbDiveU * orbDiveU * centerX;
         const diveY =
-          invD * invD * orbStartY + 2 * invD * orbDiveU * orbArcLiftY + orbDiveU * orbDiveU * (yLine + notchDepth);
+          invD * invD * orbStartY +
+          2 * invD * orbDiveU * orbArcLiftY +
+          orbDiveU * orbDiveU * (yLine + notchDepth);
 
-        const finalNodeY = vh * 0.57;
         const orbX = diveX + (centerX - diveX) * orbSettleU;
         const orbY =
-          wa < 0.78
-            ? diveY
-            : yLine + notchDepth + (finalNodeY - (yLine + notchDepth)) * orbSettleU;
+          wa < 0.72 ? diveY : yLine + notchDepth + (finalNodeY - (yLine + notchDepth)) * orbSettleU;
 
         if (lineAlpha > 0.008) {
-          // Vertical spine axis below the hairline (matches AboutTimeline center hairline)
+          // Vertical spine axis below hairline
           ctx.strokeStyle = `rgba(242, 242, 239, ${(0.18 * lineAlpha).toFixed(3)})`;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
@@ -322,11 +391,10 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
           }
           ctx.stroke();
 
-          // Subtle orange tension highlight along the bowed V-notch edges
           if (notchDepth > 2) {
-            const tensionA = clamp01(notchDepth / 36) * lineAlpha * 0.62;
+            const tensionA = clamp01(notchDepth / 36) * lineAlpha * 0.65;
             ctx.strokeStyle = `rgba(251, 94, 40, ${tensionA.toFixed(3)})`;
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.65;
             ctx.beginPath();
             ctx.moveTo(centerX - notchHalfW * 0.72, yLine);
             ctx.quadraticCurveTo(centerX - notchHalfW * 0.28, yLine, centerX, apexY);
@@ -335,26 +403,25 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
           }
         }
 
-        // ===== 2. BATCHED 54x30 CHEVRON MATRIX & DIAGONAL MURMURATION FLOCK =====
-        // 6 quantized buckets: dim slate, mid white, bright white, soft gold, warm orange, dissolving mist
+        // ===== 2. BATCHED 54x30 CHEVRON MATRIX: ROW 06 -> FLOCK -> LANDING ON #about CHAPTER 01/06 =====
         const bSlate: number[] = [];
         const bWhiteMid: number[] = [];
         const bWhiteHi: number[] = [];
         const bGold: number[] = [];
         const bOrange: number[] = [];
-        const bFade: number[] = [];
+        const bSettled: number[] = [];
 
         const rgb = rgbRef.current;
+        const spineStartY = Math.max(stageTop + 14, finalNodeY - 120);
 
         for (let i = 0; i < COUNT; i++) {
           const cell = FLOCK_CELLS[i];
           const gx = srcRect.left + cell.u * srcRect.width;
           const gy = srcRect.top + cell.v * srcRect.height;
 
-          // Individual peel progress (0 = still anchored on Row 06 grid, 1 = flying in flock)
           const peelU = easeInOutCubic((wa - cell.peelStart) / cell.peelDur);
+          const landU = easeInOutCubic((wa - (0.64 + cell.landDelay)) / 0.22);
 
-          // Sample original luma to keep dark cells slightly subtler before whiteLift finishes
           let luma = 0.55;
           if (rgb) {
             luma = (0.299 * rgb.r[i] + 0.587 * rgb.g[i] + 0.114 * rgb.b[i]) / 255;
@@ -362,43 +429,69 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
 
           let px = gx;
           let py = gy;
-          let rot = 0; // 0 = downward 'v' matching WorkSection
+          let rot = 0;
           let sz = baseSz;
 
           if (peelU > 0.001) {
-            // Swirling elliptical murmuration target around flockCx/flockCy
+            // Position 2: swirling elliptical murmuration flock above stage
             const swirlSpeed = 0.55 + cell.h2 * 0.55;
             const curAng = cell.orbitAng + timeSec * swirlSpeed + wa * 2.2;
-            const spreadBoost = 1 + dissolveAll * (1.25 + cell.h1 * 0.9);
-            const tx = flockCx + Math.cos(curAng) * cell.orbitRx * spreadBoost;
-            const ty =
-              flockCy +
-              Math.sin(curAng) * cell.orbitRy * spreadBoost +
-              Math.sin(curAng * 2 + cell.h3 * 6) * 14 -
-              dissolveAll * (36 + cell.h2 * 64);
+            const tx = flockCx + Math.cos(curAng) * cell.orbitRx;
+            const ty = flockCy + Math.sin(curAng) * cell.orbitRy + Math.sin(curAng * 2 + cell.h3 * 6) * 12;
 
-            // Sweeping Bezier control point arching up-left like a real starling stream
             const ctrlX = gx * 0.42 + tx * 0.58 - (48 + cell.h1 * 110);
             const ctrlY = Math.min(gy, ty) - (38 + cell.h2 * 135);
 
             const inv = 1 - peelU;
-            px = inv * inv * gx + 2 * inv * peelU * ctrlX + peelU * peelU * tx;
-            py = inv * inv * gy + 2 * inv * peelU * ctrlY + peelU * peelU * ty;
+            const flockX = inv * inv * gx + 2 * inv * peelU * ctrlX + peelU * peelU * tx;
+            const flockY = inv * inv * gy + 2 * inv * peelU * ctrlY + peelU * peelU * ty;
 
-            // Derivative tangent for authentic bird heading alignment
             const vx = 2 * inv * (ctrlX - gx) + 2 * peelU * (tx - ctrlX);
             const vy = 2 * inv * (ctrlY - gy) + 2 * peelU * (ty - ctrlY);
             const heading = Math.atan2(vy, vx) - Math.PI * 0.5;
-            const flutter = Math.sin(timeSec * 8.5 + cell.flutterPhase) * 0.22 * peelU;
             const orbitHeading = curAng + Math.PI * 0.5;
-            const blendHeading = heading * (1 - peelU * 0.6) + orbitHeading * (peelU * 0.6);
-            rot = blendHeading * peelU + flutter;
-            sz = baseSz * (1 + peelU * (0.28 + cell.h3 * 0.25)) * (1 - dissolveAll * 0.35);
+            const flockRot =
+              (heading * (1 - peelU * 0.6) + orbitHeading * (peelU * 0.6)) * peelU +
+              Math.sin(timeSec * 8.5 + cell.flutterPhase) * 0.22 * peelU;
+
+            if (landU <= 0.001) {
+              px = flockX;
+              py = flockY;
+              rot = flockRot;
+              sz = baseSz * (1 + peelU * (0.28 + cell.h3 * 0.22));
+            } else {
+              // Position 3 (waP ∈ [0.64..0.94]): Chevrons cascade downward & land onto Chapter 01/06 spine & card!
+              let dstX: number;
+              let dstY: number;
+              if (cell.isSpineParticle) {
+                const st = cell.spineT;
+                const sCurveX = centerX - Math.sin(st * Math.PI) * 11;
+                dstX = sCurveX + (cell.h1 - 0.5) * 14;
+                dstY = spineStartY + st * (finalNodeY - spineStartY + 46);
+              } else {
+                dstX = dstCard.left + cell.cardU * dstCard.width;
+                dstY = dstCard.top + cell.cardV * dstCard.height;
+              }
+
+              // Sweeping arc down-right onto Chapter 01/06
+              const lCtrlX = (flockX + dstX) * 0.5 + (cell.isSpineParticle ? -36 : 48) * (0.5 + cell.h2);
+              const lCtrlY = Math.min(flockY, dstY) - 24 * (1 - landU);
+              const invL = 1 - landU;
+
+              px = invL * invL * flockX + 2 * invL * landU * lCtrlX + landU * landU * dstX;
+              py = invL * invL * flockY + 2 * invL * landU * lCtrlY + landU * landU * dstY;
+
+              const lvx = 2 * invL * (lCtrlX - flockX) + 2 * landU * (dstX - lCtrlX);
+              const lvy = 2 * invL * (lCtrlY - flockY) + 2 * landU * (dstY - lCtrlY);
+              const diveHeading = Math.atan2(lvy, lvx) - Math.PI * 0.5;
+              const settleRot = diveHeading * (1 - landU * 0.85);
+              rot = flockRot * (1 - landU) + settleRot * landU;
+              sz = baseSz * (1.28 - landU * 0.34);
+            }
           }
 
-          if (dissolveAll > 0.96) continue;
+          if (settleFade > 0.96) continue;
 
-          // Inline rotated 'v' chevron vertices (zero ctx.save/restore)
           const cosR = Math.cos(rot);
           const sinR = Math.sin(rot);
           const lx = -sz * 0.92;
@@ -415,10 +508,12 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
           const x3 = px + rx * cosR - ry * sinR;
           const y3 = py + rx * sinR + ry * cosR;
 
-          if (dissolveAll > 0.35) {
-            bFade.push(x1, y1, x2, y2, x3, y3);
+          if (settleFade > 0.45) {
+            bSettled.push(x1, y1, x2, y2, x3, y3);
+          } else if (cell.isBorderParticle && landU > 0.35) {
+            bOrange.push(x1, y1, x2, y2, x3, y3);
           } else if (cell.isWarm && (whiteLift > 0.25 || peelU > 0.1)) {
-            if (cell.h1 < 0.38) {
+            if (cell.h1 < 0.42) {
               bOrange.push(x1, y1, x2, y2, x3, y3);
             } else {
               bGold.push(x1, y1, x2, y2, x3, y3);
@@ -432,7 +527,7 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
           }
         }
 
-        const masterFade = 1 - dissolveAll;
+        const masterFade = 1 - settleFade;
         const drawBucket = (arr: number[], strokeStyle: string, lw: number) => {
           if (arr.length === 0) return;
           ctx.strokeStyle = strokeStyle;
@@ -449,16 +544,16 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
         };
 
         drawBucket(bSlate, `rgba(110, 130, 162, ${(0.24 * masterFade).toFixed(3)})`, baseLw);
-        drawBucket(bWhiteMid, `rgba(226, 232, 240, ${(0.58 * masterFade).toFixed(3)})`, baseLw);
-        drawBucket(bWhiteHi, `rgba(242, 242, 239, ${(0.90 * masterFade).toFixed(3)})`, baseLw * 1.05);
-        drawBucket(bGold, `rgba(245, 186, 118, ${(0.84 * masterFade).toFixed(3)})`, baseLw * 1.08);
+        drawBucket(bWhiteMid, `rgba(226, 232, 240, ${(0.60 * masterFade).toFixed(3)})`, baseLw);
+        drawBucket(bWhiteHi, `rgba(242, 242, 239, ${(0.92 * masterFade).toFixed(3)})`, baseLw * 1.05);
+        drawBucket(bGold, `rgba(245, 186, 118, ${(0.86 * masterFade).toFixed(3)})`, baseLw * 1.08);
         drawBucket(bOrange, `rgba(251, 94, 40, ${(0.92 * masterFade).toFixed(3)})`, baseLw * 1.12);
-        drawBucket(bFade, `rgba(242, 242, 239, ${(0.42 * masterFade).toFixed(3)})`, baseLw);
+        drawBucket(bSettled, `rgba(242, 242, 239, ${(0.52 * masterFade).toFixed(3)})`, baseLw);
 
-        // ===== 3. GLOWING VERMILION ORB + IMPACT BLOOM =====
+        // ===== 3. GLOWING VERMILION ORB + IMPACT BLOOM (hands off directly to AboutTimeline's 2021 orb) =====
         if (orbAlpha > 0.01) {
           const impactBoost = clamp01(notchDepth / 34);
-          const glowR = 30 + impactBoost * 36;
+          const glowR = 28 + impactBoost * 36;
           const halo = ctx.createRadialGradient(orbX, orbY, 2, orbX, orbY, glowR);
           halo.addColorStop(0, `rgba(251, 94, 40, ${((0.68 + impactBoost * 0.24) * orbAlpha).toFixed(3)})`);
           halo.addColorStop(0.45, `rgba(251, 94, 40, ${((0.22 + impactBoost * 0.16) * orbAlpha).toFixed(3)})`);
@@ -502,7 +597,7 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
       window.removeEventListener('resize', wake);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [active, motionEnabled, progressRef, srcRectRef]);
+  }, [active, motionEnabled, progressRef, srcRectRef, aboutStageRectRef, aboutCardRectRef]);
 
   if (!active || !motionEnabled) return null;
 

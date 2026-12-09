@@ -1202,9 +1202,13 @@ a {
   z-index: 21;
 }
 
-.op.is-inbound {
+.op.is-inbound,
+.op.is-pinned-early {
   background: transparent;
   border-top-color: transparent;
+}
+
+.op.is-inbound {
   pointer-events: none;
 }
 
@@ -1222,7 +1226,19 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: opacity 0.48s var(--ease-out);
+  transition: opacity 0.42s var(--ease-out);
+}
+
+.op.is-pinned-early .op__sticky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+}
+
+.op.is-pinned-early .op__top {
+  background: transparent;
 }
 
 .op.is-inbound .op__sticky {
@@ -2266,7 +2282,8 @@ a {
   .op__track {
     min-height: auto;
   }
-  .op__sticky {
+  .op__sticky,
+  .op.is-pinned-early .op__sticky {
     position: relative;
     height: auto;
     overflow: visible;
