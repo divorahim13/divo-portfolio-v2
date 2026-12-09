@@ -709,6 +709,16 @@ a {
 }
 
 /* ==================== RADIAL FULL ARCHIVE ==================== */
+.full-flow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 88;
+  pointer-events: none;
+  display: block;
+}
+
 .archive {
   position: relative;
   min-height: 100vh;
@@ -718,6 +728,12 @@ a {
   align-items: center;
   justify-content: center;
   background: var(--bg);
+  transition: opacity 0.22s ease;
+}
+
+.archive.is-leaving {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .archive__ArcHeaders {
@@ -746,6 +762,27 @@ a {
   pointer-events: none;
 }
 
+.archive__center-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 6px rgba(251, 94, 40, 0.14), 0 0 22px rgba(251, 94, 40, 0.65);
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 0.28s var(--ease-out), transform 0.32s var(--ease-out);
+}
+
+.archive__center-dot.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+}
+
 .archive__preview {
   position: relative;
   z-index: 4;
@@ -758,6 +795,18 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  clip-path: inset(10% 10% 10% 10% round 14px);
+  transform: scale(0.95);
+  pointer-events: none;
+  transition: opacity 0.36s var(--ease-out), clip-path 0.42s var(--ease-out), transform 0.42s var(--ease-out);
+}
+
+.archive__preview.is-visible {
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0% round 14px);
+  transform: scale(1);
+  pointer-events: auto;
 }
 
 .archive__preview img {
@@ -882,7 +931,7 @@ a {
 
 .make__track {
   position: relative;
-  min-height: 420vh;
+  min-height: 530vh;
   background: var(--bg);
 }
 
@@ -961,6 +1010,35 @@ a {
   z-index: 25;
   pointer-events: none;
   display: block;
+}
+
+.wa-flock-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 26;
+  pointer-events: none;
+  display: block;
+}
+
+.make.is-wa-exiting .make__side,
+.make.is-wa-exiting [data-land] {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  transition: opacity 0.32s ease, transform 0.36s var(--ease-out);
+  pointer-events: none;
+}
+
+.make.is-wa-exiting .make__frame {
+  background: transparent;
+  pointer-events: none;
+}
+
+.make.is-wa-exiting .make__chevron-canvas,
+.make.is-wa-exiting .make__photo {
+  opacity: 0 !important;
+  transition: none;
 }
 
 .make__list {
@@ -1119,6 +1197,17 @@ a {
   background: var(--bg);
 }
 
+.make + .op {
+  margin-top: -110vh;
+  z-index: 21;
+}
+
+.op.is-inbound {
+  background: transparent;
+  border-top-color: transparent;
+  pointer-events: none;
+}
+
 .op__track {
   position: relative;
   min-height: 540vh;
@@ -1133,6 +1222,12 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  transition: opacity 0.48s var(--ease-out);
+}
+
+.op.is-inbound .op__sticky {
+  opacity: 0;
+  transition: opacity 0.16s ease;
 }
 
 .op__top {
@@ -2115,10 +2210,12 @@ a {
     bottom: 72px;
   }
 
-  .hero + .make {
+  .hero + .make,
+  .make + .op {
     margin-top: 0;
   }
-  .vx-flock-canvas {
+  .vx-flock-canvas,
+  .wa-flock-canvas {
     display: none;
   }
   .make [data-arrive],

@@ -199,7 +199,7 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
       lastNow = now;
 
       const targetVx = clamp01(progressRef.current);
-      if (!motionEnabled || !active) {
+      if (!motionEnabled || !active || Math.abs(targetVx - smoothVx) > 0.65) {
         smoothVx = targetVx;
       } else {
         smoothVx += (targetVx - smoothVx) * (1 - Math.exp(-8.5 * dt));

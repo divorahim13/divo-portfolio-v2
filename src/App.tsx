@@ -19,7 +19,9 @@ import { FixedDocks } from './components/FixedDocks';
 import { HeroVault } from './components/HeroVault';
 import { HeroWorkFlock, type ScreenRect } from './components/HeroWorkFlock';
 import { FullArchive } from './components/FullArchive';
+import { FullModeTransition, type ModeTransitionSpec } from './components/FullModeTransition';
 import { WorkSection } from './components/WorkSection';
+import { WorkAboutFlock } from './components/WorkAboutFlock';
 import { AboutTimeline } from './components/AboutTimeline';
 import { ContactFinale } from './components/ContactFinale';
 import { ProjectLightbox } from './components/ProjectLightbox';
@@ -49,11 +51,16 @@ export const App: React.FC = () => {
   const [activeSection, setActiveSection] = useState<NavSection>('top');
   const [workFlockDone, setWorkFlockDone] = useState(false);
   const [heroEntrySeq, setHeroEntrySeq] = useState(0);
+  const [modeTransition, setModeTransition] = useState<ModeTransitionSpec | null>(null);
+  const [workExitingToAbout, setWorkExitingToAbout] = useState(false);
+  const [aboutInbound, setAboutInbound] = useState(false);
 
   const userMutedRef = useRef(false);
   const heroWorkProgressRef = useRef(0);
   const heroCardRectRef = useRef<ScreenRect | null>(null);
   const workFrameRectRef = useRef<ScreenRect | null>(null);
+  const workAboutProgressRef = useRef(0);
+  const pendingViewModeRef = useRef<'featured' | 'full'>('featured');
 
   const t = TRANSLATIONS[lang];
 
@@ -87,6 +94,11 @@ export const App: React.FC = () => {
   const firstWorkImage = useMemo(() => {
     const id = localizedServices[0]?.previewId;
     return (localizedProjects.find((p) => p.id === id) ?? localizedProjects[0])?.image ?? './renders/deutschpintar_live.png';
+  }, [localizedServices, localizedProjects]);
+
+  const lastWorkImage = useMemo(() => {
+    const id = localizedServices[localizedServices.length - 1]?.previewId;
+    return (localizedProjects.find((p) => p.id === id) ?? localizedProjects[0])?.image ?? './renders/showreel_hero.png';
   }, [localizedServices, localizedProjects]);
 
   const gateRenders = useMemo(() => {
@@ -171,10 +183,14 @@ export const App: React.FC = () => {
     }
     soundEngine.playGatePortalTransition();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    setModeTransition(null);
     setViewMode('featured');
     setActiveReel(0);
     heroWorkProgressRef.current = 0;
+    workAboutProgressRef.current = 0;
     setWorkFlockDone(false);
+    setWorkExitingToAbout(false);
+    setAboutInbound(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setHeroEntrySeq((s) => s + 1);
     if (motionEnabled) setFlockActive(true);
@@ -193,21 +209,36 @@ export const App: React.FC = () => {
     if (next) soundEngine.playTick(720);
   };
 
+  const applyViewModeSwap = (mode: 'featured' | 'full') => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setActiveReel(0);
+    heroWorkProgressRef.current = mode === 'full' ? 1 : 0;
+    workAboutProgressRef.current = 0;
+    setWorkFlockDone(mode === 'full');
+    setWorkExitingToAbout(false);
+    setAboutInbound(false);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setViewMode(mode);
+  };
+
   const handleSetViewMode = (mode: 'featured' | 'full') => {
     setSelectedProjectId(null);
     setContactOpen(false);
     soundEngine.playModeSwitch(mode);
-    if (mode === viewMode) {
+    if (mode === viewMode && !modeTransition) {
       window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    setActiveReel(0);
-    heroWorkProgressRef.current = mode === 'full' ? 1 : 0;
-    setWorkFlockDone(mode === 'full');
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    setViewMode(mode);
+    const targetDir: ModeTransitionSpec['dir'] = mode === 'full' ? 'to-full' : 'to-featured';
+    if (modeTransition && modeTransition.dir === targetDir) return;
+
+    pendingViewModeRef.current = mode;
+    if (!motionEnabled) {
+      applyViewModeSwap(mode);
+      return;
+    }
+    setModeTransition((prev) => ({ dir: targetDir, seq: (prev?.seq ?? 0) + 1 }));
   };
 
   const handleOpenProject = (item: ProjectItem) => {
@@ -219,7 +250,18 @@ export const App: React.FC = () => {
     soundEngine.playTick(500);
     setSelectedProjectId(null);
     setContactOpen(false);
+    setModeTransition(null);
     if (gateOpen) setGateOpen(false);
+
+    if (id === 'about' || id === 'contact') {
+      workAboutProgressRef.current = 1;
+      setWorkExitingToAbout(false);
+      setAboutInbound(false);
+    } else if (id === 'top' || id === 'work') {
+      workAboutProgressRef.current = 0;
+      setWorkExitingToAbout(false);
+      setAboutInbound(false);
+    }
 
     const applyScroll = () => {
       if (id === 'top') {
@@ -246,11 +288,15 @@ export const App: React.FC = () => {
   const handleReplayIntro = () => {
     setSelectedProjectId(null);
     setContactOpen(false);
+    setModeTransition(null);
     window.scrollTo({ top: 0, behavior: 'auto' });
     setViewMode('featured');
     setActiveReel(0);
     heroWorkProgressRef.current = 0;
+    workAboutProgressRef.current = 0;
     setWorkFlockDone(false);
+    setWorkExitingToAbout(false);
+    setAboutInbound(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setGateTuned(false);
     setGateOpen(true);
@@ -275,8 +321,15 @@ export const App: React.FC = () => {
 
       <FlockTransition active={flockActive} onDone={() => setFlockActive(false)} />
 
+      <FullModeTransition
+        transition={modeTransition}
+        motionEnabled={motionEnabled}
+        onSwap={() => applyViewModeSwap(pendingViewModeRef.current)}
+        onDone={() => setModeTransition(null)}
+      />
+
       <HeroWorkFlock
-        active={viewMode === 'featured' && !gateOpen}
+        active={viewMode === 'featured' && !gateOpen && !workExitingToAbout}
         motionEnabled={motionEnabled}
         sourceImage={lastHeroImage}
         targetImage={firstWorkImage}
@@ -284,6 +337,19 @@ export const App: React.FC = () => {
         srcRectRef={heroCardRectRef}
         dstRectRef={workFrameRectRef}
         onFlockDoneChange={setWorkFlockDone}
+      />
+
+      <WorkAboutFlock
+        active={!gateOpen}
+        motionEnabled={motionEnabled}
+        sourceImage={lastWorkImage}
+        progressRef={workAboutProgressRef}
+        srcRectRef={workFrameRectRef}
+        onPhaseChange={({ hidingWork, aboutInbound: nextInbound }) => {
+          setWorkExitingToAbout(hidingWork);
+          setAboutInbound(nextInbound);
+        }}
+        onPeelTrigger={() => soundEngine.playWorkToAboutPeel()}
       />
 
       <Header
@@ -316,6 +382,7 @@ export const App: React.FC = () => {
           <FullArchive
             t={t}
             items={localizedProjects}
+            leaving={modeTransition?.dir === 'to-featured'}
             onOpenProject={handleOpenProject}
             onTick={() => soundEngine.playTick(690)}
           />
@@ -328,6 +395,7 @@ export const App: React.FC = () => {
           motionEnabled={motionEnabled}
           hasHeroAbove={viewMode === 'featured'}
           flockDone={workFlockDone}
+          exitingToAbout={workExitingToAbout}
           transitionProgressRef={heroWorkProgressRef}
           frameRectRef={workFrameRectRef}
           onOpenProject={handleOpenProject}
@@ -339,6 +407,8 @@ export const App: React.FC = () => {
           chapters={localizedChapters}
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
+          inbound={aboutInbound}
+          workAboutProgressRef={workAboutProgressRef}
           onOpenProject={handleOpenProject}
           onChapterChange={(idx) => soundEngine.playAboutNode(idx)}
         />

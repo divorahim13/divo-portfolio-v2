@@ -382,6 +382,52 @@ class SoundEngine {
     }
   }
 
+  public playWorkToAboutPeel(): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) return;
+    try {
+      const now = ctx.currentTime;
+
+      // Swirling air-shimmer sweep for murmuration peel
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 2.4;
+      bp.frequency.setValueAtTime(240, now);
+      bp.frequency.exponentialRampToValueAtTime(1280, now + 0.36);
+      bp.frequency.exponentialRampToValueAtTime(360, now + 0.72);
+
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(0.095, now + 0.16);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
+
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      noise.start(now);
+      noise.stop(now + 0.78);
+
+      // Soft elastic tension thump for orb V-notch impact
+      const thump = ctx.createOscillator();
+      const tg = ctx.createGain();
+      thump.type = 'sine';
+      thump.frequency.setValueAtTime(132, now + 0.26);
+      thump.frequency.exponentialRampToValueAtTime(52, now + 0.48);
+      tg.gain.setValueAtTime(0.001, now + 0.26);
+      tg.gain.linearRampToValueAtTime(0.14, now + 0.29);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+      thump.connect(tg);
+      tg.connect(this.master);
+      thump.start(now + 0.26);
+      thump.stop(now + 0.56);
+    } catch {
+      // ignore
+    }
+  }
+
   public playAboutNode(idx: number): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();

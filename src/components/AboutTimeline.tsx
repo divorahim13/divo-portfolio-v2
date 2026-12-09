@@ -7,6 +7,8 @@ export interface AboutTimelineProps {
   chapters: TimelineChapter[];
   showcaseProjects: ProjectItem[];
   motionEnabled?: boolean;
+  inbound?: boolean;
+  workAboutProgressRef?: React.MutableRefObject<number>;
   onOpenProject: (item: ProjectItem) => void;
   onChapterChange?: (idx: number) => void;
 }
@@ -18,6 +20,8 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   chapters,
   showcaseProjects,
   motionEnabled = true,
+  inbound = false,
+  workAboutProgressRef,
   onOpenProject,
   onChapterChange,
 }) => {
@@ -41,15 +45,22 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   const active = chapters[activeIdx] ?? chapters[0];
   const showcaseItem = showcaseProjects[showcaseIdx % Math.max(1, showcaseProjects.length)];
 
-  // Track section scroll -> continuous targetPRef (0..1)
+  // Track section scroll -> Work->About overlap progress (waP) + continuous targetPRef (0..1)
   useEffect(() => {
     const onScroll = () => {
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 900;
+      if (workAboutProgressRef) {
+        if (window.innerWidth > 760 && motionEnabled) {
+          workAboutProgressRef.current = Math.min(1, Math.max(0, 1 - rect.top / (vh * 1.1)));
+        } else {
+          workAboutProgressRef.current = 1;
+        }
+      }
       const span = Math.max(1, el.offsetHeight - vh);
-      const p = Math.max(0, Math.min(1, -rect.top / span));
+      const p = rect.top > 0 ? 0 : Math.max(0, Math.min(1, -rect.top / span));
       targetPRef.current = p;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -59,7 +70,7 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [motionEnabled, workAboutProgressRef]);
 
   // Rotate showcase thumbnail slowly for the overview card
   useEffect(() => {
@@ -310,7 +321,7 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   };
 
   return (
-    <section id="about" className="op">
+    <section id="about" className={`op${inbound ? ' is-inbound' : ''}`}>
       <div ref={trackRef} className="op__track">
         <div className="op__sticky">
           <div className="op__top">

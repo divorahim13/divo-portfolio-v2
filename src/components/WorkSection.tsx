@@ -10,6 +10,7 @@ interface WorkSectionProps {
   motionEnabled: boolean;
   hasHeroAbove?: boolean;
   flockDone?: boolean;
+  exitingToAbout?: boolean;
   transitionProgressRef?: React.MutableRefObject<number>;
   frameRectRef?: React.MutableRefObject<ScreenRect | null>;
   onOpenProject: (item: ProjectItem) => void;
@@ -23,6 +24,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   motionEnabled,
   hasHeroAbove = false,
   flockDone = true,
+  exitingToAbout = false,
   transitionProgressRef,
   frameRectRef,
   onOpenProject,
@@ -54,9 +56,10 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     if (!el || window.innerWidth <= 760) return -1;
     const vh = window.innerHeight || 900;
     const trackRect = el.getBoundingClientRect();
-    if (trackRect.top > 0 || trackRect.bottom < vh * 0.45) return -1;
-    const span = Math.max(1, el.offsetHeight - vh);
-    const p = Math.min(0.9999, Math.max(0, -trackRect.top / span));
+    if (trackRect.top > 0 || trackRect.bottom < vh * 0.15) return -1;
+    const overlapReserve = motionEnabled ? vh * 1.1 : 0;
+    const rowSpan = Math.max(1, el.offsetHeight - vh - overlapReserve);
+    const p = Math.min(0.9999, Math.max(0, -trackRect.top / rowSpan));
     return Math.min(services.length - 1, Math.floor(p * services.length));
   };
 
@@ -359,6 +362,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     phaseFlags.inView ? 'is-in' : '',
     phaseFlags.landed ? 'is-landed' : '',
     isFlockVisible ? 'is-flock-done' : '',
+    exitingToAbout ? 'is-wa-exiting' : '',
   ]
     .filter(Boolean)
     .join(' ');
