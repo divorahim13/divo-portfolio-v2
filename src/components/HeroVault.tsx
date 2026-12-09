@@ -385,6 +385,88 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
 
+    // 3D GPU-bloomed Spark Streak System for Section 1 -> Section 2 ember cascade
+    const makeSparkStreakTex = () => {
+      const sc = document.createElement('canvas');
+      sc.width = 64;
+      sc.height = 192;
+      const sctx = sc.getContext('2d');
+      if (sctx) {
+        const g = sctx.createLinearGradient(32, 16, 32, 176);
+        g.addColorStop(0, 'rgba(251, 94, 40, 0)');
+        g.addColorStop(0.42, 'rgba(251, 120, 48, 0.38)');
+        g.addColorStop(0.76, 'rgba(255, 190, 96, 0.88)');
+        g.addColorStop(0.92, 'rgba(255, 245, 224, 1)');
+        g.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        sctx.fillStyle = g;
+        sctx.beginPath();
+        sctx.ellipse(32, 108, 9, 82, 0, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(sc);
+      tex.needsUpdate = true;
+      return tex;
+    };
+    const sparkTex = makeSparkStreakTex();
+    const sparkCount = 260;
+    const sparkLinePos = new Float32Array(sparkCount * 6);
+    const sparkLineCol = new Float32Array(sparkCount * 6);
+    const sparkHeadPos = new Float32Array(sparkCount * 3);
+    const sparkHeadCol = new Float32Array(sparkCount * 3);
+    const sparkState = Array.from({ length: sparkCount }, (_, idx) => {
+      const side = idx % 2 === 0 ? 1 : -1;
+      return {
+        x: side * (0.28 + Math.random() * 4.4) + (Math.random() - 0.5) * 1.8,
+        y: (Math.random() - 0.35) * 3.8,
+        zRel: -Math.random() * 14.5,
+        vx: (Math.random() - 0.5) * 0.85,
+        vy: -(0.85 + Math.random() * 2.4),
+        vz: 2.2 + Math.random() * 5.2,
+        phase: Math.random() * Math.PI * 2,
+        hot: Math.random(),
+      };
+    });
+    const sparkLineGeo = new THREE.BufferGeometry();
+    const sparkLinePosAttr = new THREE.BufferAttribute(sparkLinePos, 3);
+    sparkLinePosAttr.setUsage(THREE.DynamicDrawUsage);
+    const sparkLineColAttr = new THREE.BufferAttribute(sparkLineCol, 3);
+    sparkLineColAttr.setUsage(THREE.DynamicDrawUsage);
+    sparkLineGeo.setAttribute('position', sparkLinePosAttr);
+    sparkLineGeo.setAttribute('color', sparkLineColAttr);
+    const sparkLineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sparkLines = new THREE.LineSegments(sparkLineGeo, sparkLineMat);
+    sparkLines.frustumCulled = false;
+    sparkLines.visible = false;
+    scene.add(sparkLines);
+
+    const sparkHeadGeo = new THREE.BufferGeometry();
+    const sparkHeadPosAttr = new THREE.BufferAttribute(sparkHeadPos, 3);
+    sparkHeadPosAttr.setUsage(THREE.DynamicDrawUsage);
+    const sparkHeadColAttr = new THREE.BufferAttribute(sparkHeadCol, 3);
+    sparkHeadColAttr.setUsage(THREE.DynamicDrawUsage);
+    sparkHeadGeo.setAttribute('position', sparkHeadPosAttr);
+    sparkHeadGeo.setAttribute('color', sparkHeadColAttr);
+    const sparkHeadMat = new THREE.PointsMaterial({
+      map: sparkTex,
+      size: 0.42,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sparkHeads = new THREE.Points(sparkHeadGeo, sparkHeadMat);
+    sparkHeads.frustumCulled = false;
+    sparkHeads.visible = false;
+    scene.add(sparkHeads);
+
     // Glowing HDR `#fb5e28` corner dot snapped to hovered rack card
     const hoverDotTex = makeHoverDotTexture();
     const hoverDotMat = new THREE.SpriteMaterial({
@@ -434,6 +516,11 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       moteTex,
       moteGeo,
       moteMat,
+      sparkTex,
+      sparkLineGeo,
+      sparkLineMat,
+      sparkHeadGeo,
+      sparkHeadMat,
       hoverDotTex,
       hoverDotMat,
       atlas,
@@ -985,9 +1072,10 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         const lift = dist < CAM_REST_OFFSET ? Math.pow(Math.max(0, (CAM_REST_OFFSET - dist) / 2.2), 1.25) * 1.05 : 0;
         st.root.position.y = lift;
 
-        // Smooth fog emergence 12.5 -> 8.2, 100% solid opaque for dist <= 8.2!
+        // Smooth fog emergence 12.5 -> 8.2, dissolving gently into sparks on Section 2 exit
         const emerge = Math.min(1, Math.max(0, (12.5 - dist) / (12.5 - 8.2)));
-        st.faceMat.opacity = emerge;
+        const exitStationFade = smoothExit > 0.04 ? Math.max(0, 1 - smoothExit * 1.45) : 1;
+        st.faceMat.opacity = emerge * exitStationFade;
 
         // Subtle forward nudge when pointer hovers this station's 3D screen
         const targetHoverZ = hoverStationIdx === i ? 0.035 : 0;
@@ -1040,6 +1128,75 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           posAttr.setZ(i, mz);
         }
         posAttr.needsUpdate = true;
+      }
+
+      // Section 1 -> Section 2 ember spark streak transition
+      const tailApproach =
+        smoothExit > 0.005 ? 0 : Math.max(0, (scrollProgressRef.current - 0.72) / 0.28) * 0.65;
+      const sparkIntensity = Math.min(1, smoothExit * 1.55 + tailApproach);
+      if (sparkIntensity > 0.01) {
+        sparkLines.visible = true;
+        sparkHeads.visible = true;
+        sparkLineMat.opacity = Math.min(0.95, sparkIntensity * 0.95);
+        sparkHeadMat.opacity = Math.min(0.98, sparkIntensity * 1.04);
+        const speedMul = 0.65 + exitEase * 2.15;
+        const streakScale = 0.055 + 0.095 * sparkIntensity;
+        const hdrGain = 1.45 + exitEase * 1.85;
+        const tSec = now * 0.001;
+        for (let i = 0; i < sparkCount; i++) {
+          const sp = sparkState[i];
+          if (motionEnabled) {
+            const curl = Math.sin(tSec * 2.6 + sp.phase) * 0.35;
+            sp.x += (sp.vx + curl) * dt * speedMul;
+            sp.y += sp.vy * dt * (0.75 + exitEase * 1.65);
+            sp.zRel += sp.vz * dt * speedMul;
+            if (sp.y < -3.2 || sp.zRel > 1.4) {
+              sp.y = 1.9 + Math.random() * 1.8;
+              sp.zRel = -12.5 - Math.random() * 3.5;
+              const side = i % 2 === 0 ? 1 : -1;
+              sp.x = side * (0.35 + Math.random() * 4.1) + (Math.random() - 0.5) * 1.4;
+            }
+          }
+          const hx = sp.x;
+          const hy = sp.y;
+          const hz = zCam + sp.zRel;
+          const tx = hx - sp.vx * streakScale;
+          const ty = hy - sp.vy * streakScale * (0.9 + exitEase * 0.7);
+          const tz = hz - sp.vz * streakScale;
+
+          const lIdx = i * 6;
+          sparkLinePos[lIdx] = tx;
+          sparkLinePos[lIdx + 1] = ty;
+          sparkLinePos[lIdx + 2] = tz;
+          sparkLinePos[lIdx + 3] = hx;
+          sparkLinePos[lIdx + 4] = hy;
+          sparkLinePos[lIdx + 5] = hz;
+
+          const rHead = (1.0 * (1 - sp.hot * 0.04) + 0.05) * hdrGain;
+          const gHead = (0.42 + sp.hot * 0.44) * hdrGain;
+          const bHead = (0.14 + sp.hot * 0.58) * hdrGain;
+          sparkLineCol[lIdx] = rHead * 0.36;
+          sparkLineCol[lIdx + 1] = gHead * 0.22;
+          sparkLineCol[lIdx + 2] = bHead * 0.14;
+          sparkLineCol[lIdx + 3] = rHead;
+          sparkLineCol[lIdx + 4] = gHead;
+          sparkLineCol[lIdx + 5] = bHead;
+
+          const hIdx = i * 3;
+          sparkHeadPos[hIdx] = hx;
+          sparkHeadPos[hIdx + 1] = hy;
+          sparkHeadPos[hIdx + 2] = hz;
+          sparkHeadCol[hIdx] = rHead * 1.15;
+          sparkHeadCol[hIdx + 1] = gHead * 1.1;
+          sparkHeadCol[hIdx + 2] = bHead * 1.15;
+        }
+        sparkLinePosAttr.needsUpdate = true;
+        sparkLineColAttr.needsUpdate = true;
+        sparkHeadPosAttr.needsUpdate = true;
+        sparkHeadColAttr.needsUpdate = true;
+      } else {
+        sparkLines.visible = false;
+        sparkHeads.visible = false;
       }
 
       composer.render();

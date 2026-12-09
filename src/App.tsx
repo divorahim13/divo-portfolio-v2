@@ -219,6 +219,7 @@ export const App: React.FC = () => {
           t={t}
           chapters={localizedChapters}
           showcaseProjects={localizedFeatured.slice(0, 6)}
+          motionEnabled={motionEnabled}
           onOpenProject={handleOpenProject}
         />
 

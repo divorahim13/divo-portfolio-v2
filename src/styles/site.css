@@ -823,19 +823,20 @@ a {
 .make {
   position: relative;
   z-index: 20;
-  margin-top: -18vh;
+  margin-top: -28vh;
   --make-enter: 1;
 }
 
 .make__bridge {
   position: relative;
   width: 100%;
-  height: 18vh;
+  height: 28vh;
+  overflow: hidden;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
     rgba(9, 12, 18, 0) 0%,
-    rgba(9, 12, 18, 0.58) 52%,
+    rgba(9, 12, 18, 0.54) 48%,
     rgba(9, 12, 18, 0.94) 84%,
     var(--bg) 100%
   );
@@ -844,7 +845,19 @@ a {
   justify-content: center;
 }
 
+.make__spark-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .make__horizon-beam {
+  position: relative;
+  z-index: 3;
   width: min(86vw, 1240px);
   height: 1px;
   background: linear-gradient(
@@ -1005,11 +1018,11 @@ a {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+  background: var(--bg);
+  border: none;
+  box-shadow: none;
 }
 
 .make__photo {
@@ -1023,7 +1036,7 @@ a {
 }
 
 .make__frame:hover .make__photo {
-  opacity: 0.94;
+  opacity: 1;
 }
 
 .make__chevron-canvas {
@@ -1036,7 +1049,7 @@ a {
 }
 
 .make__frame:hover .make__chevron-canvas {
-  opacity: 0.14;
+  opacity: 0;
 }
 
 .make__mw {
@@ -1052,7 +1065,7 @@ a {
 
 .op__track {
   position: relative;
-  min-height: 295vh;
+  min-height: 540vh;
 }
 
 .op__sticky {
@@ -1060,18 +1073,22 @@ a {
   top: 0;
   height: 100vh;
   overflow: hidden;
-  padding: 96px clamp(20px, 4vw, 56px) 90px;
+  padding: 78px clamp(20px, 4vw, 56px) 58px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
 .op__top {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  z-index: 4;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  z-index: 6;
 }
 
 .op__step-line {
@@ -1105,7 +1122,10 @@ a {
 .op__stage {
   position: relative;
   flex: 1;
-  margin-top: 18px;
+  margin-top: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 92%, transparent 100%);
 }
 
 .op__line-canvas {
@@ -1117,34 +1137,40 @@ a {
   z-index: 4;
 }
 
+.op__world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .op__card {
   position: absolute;
+  top: 50%;
   z-index: 3;
-  width: min(440px, 44%);
-  background: var(--bg-2);
+  width: min(430px, 42%);
+  background: rgba(16, 20, 29, 0.94);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 22px 24px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
-  transition: transform 0.5s var(--ease-out), opacity 0.4s ease;
+  padding: 20px 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.58);
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition: border-color 0.25s ease;
+}
+
+.op__card.is-current {
+  border-color: rgba(251, 94, 40, 0.42);
 }
 
 .op__card--flush-right {
-  left: 50%;
-  top: 26%;
+  left: calc(50% + 14px);
 }
 
 .op__card--flush-left {
-  right: 50%;
-  top: 26%;
-}
-
-.op__card--ghost {
-  top: 4%;
-  opacity: 0.14;
-  pointer-events: none;
-  transform: scale(0.94) translateY(-16px);
-  z-index: 2;
+  right: calc(50% + 14px);
 }
 
 .op__card-year {
@@ -2032,13 +2058,29 @@ a {
   }
 
   .op__track {
-    min-height: 240vh;
+    min-height: auto;
   }
   .op__sticky {
-    padding: 76px 16px 80px;
+    position: relative;
+    height: auto;
+    overflow: visible;
+    padding: 72px 16px;
+    gap: 20px;
   }
-  .op__card--ghost {
+  .op__stage {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .op__line-canvas {
     display: none;
+  }
+  .op__world {
+    position: relative;
+    transform: none !important;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
   .op__card--flush-left,
   .op__card--flush-right {
@@ -2046,7 +2088,8 @@ a {
     left: auto;
     right: auto;
     top: auto;
-    margin: 18px auto 0;
+    transform: none !important;
+    opacity: 1 !important;
     width: 100%;
     padding: 18px;
   }

@@ -2,259 +2,303 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, TimelineChapter } from '../data/projects';
 
-interface AboutTimelineProps {
+export interface AboutTimelineProps {
   t: I18nStrings;
   chapters: TimelineChapter[];
   showcaseProjects: ProjectItem[];
+  motionEnabled?: boolean;
   onOpenProject: (item: ProjectItem) => void;
 }
 
-const renderChapterVisual = (
-  ch: TimelineChapter,
-  currentShowcase: ProjectItem | undefined,
-  showcaseIdx: number,
-  totalShowcase: number,
-  onOpenProject: (item: ProjectItem) => void
-) => (
-  <>
-    <div className="op__card-year">{ch.year}</div>
-    <h3 className="op__card-title">{ch.role}</h3>
-    <div className="op__card-org">{ch.org}</div>
-    <p className="op__card-body">{ch.summary}</p>
-
-    {ch.kind === 'bars' && ch.metrics && (
-      <div className="op__bars">
-        {ch.metrics.map((m) => (
-          <div key={m.label} className="op__bar-row">
-            <span>{m.label}</span>
-            <div className="op__bar-track">
-              <div className="op__bar-fill" style={{ width: `${m.pct}%` }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-
-    {ch.kind === 'pipeline' && ch.pipelineSteps && (
-      <div className="op__pipeline">
-        {ch.pipelineSteps.map((st, idx) => (
-          <React.Fragment key={st}>
-            <span className="op__chip">{st}</span>
-            {idx < ch.pipelineSteps!.length - 1 && (
-              <span style={{ color: 'var(--accent)', fontSize: 12 }}>&rarr;</span>
-            )}
-          </React.Fragment>
-        ))}
-      </div>
-    )}
-
-    {ch.kind === 'status' && ch.statusBadge && (
-      <div className="op__status-pill">
-        <span
-          style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', display: 'inline-block' }}
-        />
-        <span>{ch.statusBadge}</span>
-      </div>
-    )}
-
-    {ch.kind === 'split' && ch.splitLeft && ch.splitRight && (
-      <div className="op__split">
-        <div className="op__split-box">
-          <small>{ch.splitLeft.label}</small>
-          <strong>{ch.splitLeft.value}</strong>
-        </div>
-        <div className="op__split-box" style={{ borderColor: 'rgba(251, 94, 40, 0.4)' }}>
-          <small style={{ color: 'var(--accent)' }}>{ch.splitRight.label}</small>
-          <strong>{ch.splitRight.value}</strong>
-        </div>
-      </div>
-    )}
-
-    {ch.kind === 'chips' && ch.chips && (
-      <div className="op__pipeline">
-        {ch.chips.map((c) => (
-          <span key={c} className="op__chip">
-            {c}
-          </span>
-        ))}
-      </div>
-    )}
-
-    {ch.kind === 'showcase' && currentShowcase && (
-      <div
-        className="op__showcase"
-        role="button"
-        tabIndex={0}
-        data-cursor="Inspect"
-        onClick={() => onOpenProject(currentShowcase)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onOpenProject(currentShowcase);
-        }}
-      >
-        <img src={currentShowcase.image} alt={currentShowcase.title} />
-        <div className="hero__pill" style={{ left: 10, bottom: 10, fontSize: 12, padding: '5px 12px' }}>
-          <span>{currentShowcase.title}</span>
-          <span className="hero__pill-sub">{currentShowcase.status}</span>
-        </div>
-        <span className="op__showcase-idx">
-          {String(showcaseIdx + 1).padStart(2, '0')}/{String(totalShowcase).padStart(2, '0')}
-        </span>
-      </div>
-    )}
-  </>
-);
+const CARD_PITCH = 285;
 
 export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   t,
   chapters,
   showcaseProjects,
+  motionEnabled = true,
   onOpenProject,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const lineCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+
+  const targetPRef = useRef(0);
+  const smoothPRef = useRef(0);
+  const activeIdxRef = useRef(0);
+  const isVisibleRef = useRef(true);
+
   const [activeIdx, setActiveIdx] = useState(0);
   const [showcaseIdx, setShowcaseIdx] = useState(0);
-  const progressRef = useRef(0);
 
+  const n = Math.max(1, chapters.length);
+  const active = chapters[activeIdx] ?? chapters[0];
+  const showcaseItem = showcaseProjects[showcaseIdx % Math.max(1, showcaseProjects.length)];
+
+  // Track section scroll -> continuous targetPRef (0..1)
   useEffect(() => {
     const onScroll = () => {
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const total = Math.max(1, el.offsetHeight - window.innerHeight);
-      const raw = Math.max(0, Math.min(1, -rect.top / total));
-      progressRef.current = raw;
-      const idx = Math.min(chapters.length - 1, Math.floor(raw * chapters.length));
-      setActiveIdx(idx);
+      const vh = window.innerHeight || 900;
+      const span = Math.max(1, el.offsetHeight - vh);
+      const p = Math.max(0, Math.min(1, -rect.top / span));
+      targetPRef.current = p;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [chapters.length]);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
+  // Rotate showcase thumbnail slowly for the overview card
   useEffect(() => {
-    if (showcaseProjects.length === 0) return;
+    if (showcaseProjects.length <= 1) return;
     const id = window.setInterval(() => {
-      setShowcaseIdx((prev) => (prev + 1) % showcaseProjects.length);
-    }, 2800);
+      setShowcaseIdx((i) => (i + 1) % showcaseProjects.length);
+    }, 2200);
     return () => window.clearInterval(id);
   }, [showcaseProjects.length]);
 
-  // Draw crisp vertical center axis + S-bend spine curve + year notch + orange orb + companion glow dot
+  // Single dt-normalized RAF loop driving world pan, 6-card zoom-out, and continuous S-curve spine canvas
   useEffect(() => {
-    const canvas = lineCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
     let raf = 0;
-    let isVisible = true;
-    let smoothP = progressRef.current;
+    let disposed = false;
+    let lastNow = performance.now();
 
-    const draw = () => {
-      raf = requestAnimationFrame(draw);
-      if (!isVisible) return;
+    const drawStage = (now: number) => {
+      if (disposed) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
 
-      const w = canvas.clientWidth || 1000;
-      const h = canvas.clientHeight || 500;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== Math.floor(w * dpr)) {
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
+      const stage = stageRef.current;
+      const world = worldRef.current;
+      const canvas = canvasRef.current;
+
+      const targetP = targetPRef.current;
+      if (!motionEnabled) {
+        smoothPRef.current = targetP;
+      } else {
+        smoothPRef.current += (targetP - smoothPRef.current) * (1 - Math.exp(-9.0 * dt));
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      const smoothP = smoothPRef.current;
 
-      smoothP += (progressRef.current - smoothP) * 0.16;
-      const midX = w * 0.5;
-      const alignRight = activeIdx % 2 === 0;
-      const dir = alignRight ? 1 : -1;
+      // Split timeline cleanly: [0..0.78] chapter traversal, [0.78..0.94] full 6-card zoom-out overview
+      const travelP = Math.min(1, smoothP / 0.78);
+      const clampedTrack = travelP * Math.max(0, n - 1);
+      const zoomRaw = Math.max(0, Math.min(1, (smoothP - 0.78) / 0.16));
+      const zoomT = zoomRaw * zoomRaw * (3 - 2 * zoomRaw);
 
-      // Subtle top horizontal datum & continuous vertical center spline
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.12)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(midX, 0);
-      ctx.lineTo(midX, h);
-      ctx.stroke();
+      const nearestInt = Math.min(n - 1, Math.max(0, Math.round(clampedTrack)));
+      if (nearestInt !== activeIdxRef.current) {
+        activeIdxRef.current = nearestInt;
+        setActiveIdx(nearestInt);
+      }
 
-      // Active white S-curve down center into active card corner
-      const yTop = Math.max(20, h * 0.08);
-      const orbY = h * 0.34;
-      const orbX = midX;
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.78)';
-      ctx.lineWidth = 1.65;
-      ctx.beginPath();
-      ctx.moveTo(midX, yTop);
-      ctx.bezierCurveTo(midX - dir * 56, yTop + 42, midX + dir * 48, orbY - 46, orbX, orbY);
-      ctx.lineTo(midX, h * 0.88);
-      ctx.stroke();
+      const stageH = stage?.clientHeight || 580;
+      const stageW = stage?.clientWidth || 1200;
 
-      // Year tick mark placed cleanly above the active card on its own side
-      const tickY = Math.max(24, h * 0.26 - 16);
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.55)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(midX, tickY);
-      ctx.lineTo(midX + dir * 10, tickY);
-      ctx.stroke();
+      // Tighten vertical pitch smoothly during overview zoom-out so all 6 chapters frame cleanly
+      const effectivePitch = CARD_PITCH * (1 - zoomT * 0.38);
+      const totalSpanH = Math.max(1, (n - 1) * effectivePitch + 430);
+      const fitScale = Math.min(0.42, (stageH * 0.84) / totalSpanH);
+      const worldScale = 1 - zoomT * (1 - fitScale);
 
-      ctx.font = '500 11px "Martian Mono", monospace';
-      ctx.fillStyle = 'rgba(242, 242, 239, 0.72)';
-      ctx.textAlign = alignRight ? 'left' : 'right';
-      ctx.fillText(chapters[activeIdx]?.year ?? '', midX + dir * 16, tickY + 4);
+      const midWorldY = Math.max(0, n - 1) * effectivePitch * 0.5 + 26 * zoomT;
+      const camY = clampedTrack * effectivePitch * (1 - zoomT) + midWorldY * zoomT;
 
-      // Glowing orange orb at spine node
-      const grad = ctx.createRadialGradient(orbX, orbY, 2, orbX, orbY, 20);
-      grad.addColorStop(0, '#ff7a4d');
-      grad.addColorStop(0.35, 'rgba(251, 94, 40, 0.85)');
-      grad.addColorStop(1, 'rgba(251, 94, 40, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(orbX, orbY, 20, 0, Math.PI * 2);
-      ctx.fill();
+      if (world) {
+        world.style.transform = `scale(${worldScale.toFixed(4)})`;
+      }
 
-      ctx.beginPath();
-      ctx.arc(orbX, orbY, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#fb5e28';
-      ctx.fill();
+      for (let i = 0; i < n; i++) {
+        const card = cardRefs.current[i];
+        if (!card) continue;
+        const dy = i * effectivePitch - camY;
+        const distUnits = Math.abs(i - clampedTrack);
+        const travelOpacity = Math.max(0.14, 1 - distUnits * 0.52);
+        const cardOpacity = travelOpacity + (1 - travelOpacity) * zoomT;
+        card.style.transform = `translate3d(0, calc(-50% + ${dy.toFixed(2)}px), 0)`;
+        card.style.opacity = cardOpacity.toFixed(3);
+      }
 
-      // Faint companion white glow dot further along spine
-      const subY = Math.min(h - 28, orbY + 125);
-      ctx.beginPath();
-      ctx.arc(midX, subY, 3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(242, 242, 239, 0.7)';
-      ctx.fill();
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const cw = Math.max(1, canvas.clientWidth || stageW);
+          const ch = Math.max(1, canvas.clientHeight || stageH);
+          if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
+            canvas.width = Math.floor(cw * dpr);
+            canvas.height = Math.floor(ch * dpr);
+          }
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cw, ch);
+
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+          const nodeY = (trackVal: number) => cy + (trackVal * effectivePitch - camY) * worldScale;
+
+          // Center hairline guide axis
+          ctx.strokeStyle = 'rgba(242, 242, 239, 0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, 0);
+          ctx.lineTo(cx, ch);
+          ctx.stroke();
+
+          // Continuous S-curve centerline path from top above Ch.01 down to orbY (zero top kink)
+          const startY = Math.min(18, nodeY(0) - 96 * worldScale);
+          const orbY = nodeY(clampedTrack);
+          const ampBase = Math.min(11, 13 * worldScale);
+
+          const sampleCurveX = (yScreen: number): number => {
+            const worldTrack = (camY + (yScreen - cy) / Math.max(0.08, worldScale)) / Math.max(1, effectivePitch);
+            const clampedW = Math.max(-0.5, Math.min(n - 0.5, worldTrack));
+            const onset = Math.min(1, Math.max(0, (yScreen - startY) / 48));
+            const smoothOnset = onset * onset * (3 - 2 * onset);
+            const wave = Math.sin(clampedW * Math.PI);
+            return cx + wave * ampBase * smoothOnset;
+          };
+
+          const steps = 110;
+          const spanLen = Math.max(1, orbY - startY);
+
+          ctx.strokeStyle = 'rgba(242, 242, 239, 0.88)';
+          ctx.lineWidth = Math.max(1.35, 2.0 * (0.65 + 0.35 * worldScale));
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const tStep = s / steps;
+            const sy = startY + spanLen * tStep;
+            const sx = sampleCurveX(sy);
+            if (s === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          const orbX = sampleCurveX(orbY);
+
+          // Year ticks placed strictly on the opposite side of each card so text never overlaps cards
+          ctx.font = `500 ${Math.max(10, Math.round(11 * (0.78 + 0.22 * worldScale)))}px "JetBrains Mono", monospace`;
+          ctx.textBaseline = 'middle';
+          for (let i = 0; i < n; i++) {
+            const ty = nodeY(i);
+            if (ty < -24 || ty > ch + 24) continue;
+            const isRightCard = i % 2 === 0;
+            const reached = i <= clampedTrack + 0.15;
+            const isCurrent = Math.abs(i - clampedTrack) < 0.48;
+
+            // Tick line toward opposite side
+            const tickDir = isRightCard ? -1 : 1;
+            ctx.strokeStyle = isCurrent
+              ? 'rgba(251, 94, 40, 0.88)'
+              : reached
+                ? 'rgba(242, 242, 239, 0.52)'
+                : 'rgba(242, 242, 239, 0.18)';
+            ctx.lineWidth = isCurrent ? 1.6 : 1.1;
+            ctx.beginPath();
+            ctx.moveTo(cx, ty);
+            ctx.lineTo(cx + tickDir * Math.max(7, 12 * worldScale), ty);
+            ctx.stroke();
+
+            // Spine dot
+            ctx.fillStyle = isCurrent
+              ? '#fb5e28'
+              : reached
+                ? 'rgba(242, 242, 239, 0.85)'
+                : 'rgba(242, 242, 239, 0.25)';
+            ctx.beginPath();
+            ctx.arc(cx, ty, isCurrent ? 3.2 : 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Year label opposite card
+            ctx.textAlign = isRightCard ? 'right' : 'left';
+            ctx.fillStyle = isCurrent
+              ? '#f2f2ef'
+              : reached
+                ? 'rgba(242, 242, 239, 0.62)'
+                : 'rgba(242, 242, 239, 0.30)';
+            ctx.fillText(chapters[i].year, cx + tickDir * Math.max(14, 20 * worldScale), ty);
+          }
+
+          // Glowing #fb5e28 marker orb along the continuous spline
+          const outerGlow = ctx.createRadialGradient(orbX, orbY, 2, orbX, orbY, 28);
+          outerGlow.addColorStop(0, 'rgba(251, 94, 40, 0.56)');
+          outerGlow.addColorStop(0.55, 'rgba(251, 94, 40, 0.14)');
+          outerGlow.addColorStop(1, 'rgba(251, 94, 40, 0)');
+          ctx.fillStyle = outerGlow;
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 28, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fb5e28';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff5ee';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (isVisibleRef.current && (motionEnabled || Math.abs(targetPRef.current - smoothPRef.current) > 0.0005)) {
+        raf = requestAnimationFrame(drawStage);
+      }
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
+        const vis = entries[0]?.isIntersecting ?? true;
+        if (vis !== isVisibleRef.current) {
+          isVisibleRef.current = vis;
+          cancelAnimationFrame(raf);
+          if (vis) {
+            lastNow = performance.now();
+            raf = requestAnimationFrame(drawStage);
+          }
+        }
       },
       { threshold: 0.01 }
     );
-    observer.observe(canvas);
+    if (trackRef.current) observer.observe(trackRef.current);
 
-    raf = requestAnimationFrame(draw);
+    const onScrollKick = () => {
+      if (!motionEnabled && isVisibleRef.current) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(drawStage);
+      }
+    };
+    window.addEventListener('scroll', onScrollKick, { passive: true });
+    raf = requestAnimationFrame(drawStage);
+
     return () => {
+      disposed = true;
       observer.disconnect();
+      window.removeEventListener('scroll', onScrollKick);
       cancelAnimationFrame(raf);
     };
-  }, [activeIdx, chapters]);
+  }, [chapters, n, motionEnabled]);
 
   const jumpToChapter = (idx: number) => {
-    setActiveIdx(idx);
     const el = trackRef.current;
     if (!el) return;
-    const total = Math.max(1, el.offsetHeight - window.innerHeight);
-    const top = window.scrollY + el.getBoundingClientRect().top + (idx / Math.max(1, chapters.length - 1)) * total;
-    window.scrollTo({ top, behavior: 'smooth' });
+    const vh = window.innerHeight || 900;
+    const span = Math.max(1, el.offsetHeight - vh);
+    const pTarget = (idx / Math.max(1, n - 1)) * 0.78;
+    const topAbs = el.getBoundingClientRect().top + window.scrollY + pTarget * span;
+    window.scrollTo({ top: topAbs, behavior: motionEnabled ? 'smooth' : 'auto' });
   };
-
-  const ch = chapters[activeIdx] ?? chapters[0];
-  const prevCh = activeIdx > 0 ? chapters[activeIdx - 1] : null;
-  const currentShowcase = showcaseProjects[showcaseIdx % Math.max(1, showcaseProjects.length)];
-  const alignRight = activeIdx % 2 === 0;
 
   return (
     <section id="about" className="op">
@@ -276,43 +320,111 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
                 <span>{t.aboutEyebrow}</span>
               </div>
               <div className="op__step-line">
-                <span className="op__step-idx">{ch.index}</span>
-                <span className="op__step-role">{ch.role}</span>
+                <span className="op__step-idx">{active.index}</span>
+                <span className="op__step-role">{active.role}</span>
               </div>
             </div>
-
-            <div className="op__year">{ch.year === 'Now' ? t.aboutNow : ch.year}</div>
+            <div className="op__year">{active.year}</div>
           </div>
 
-          <div className="op__stage">
-            <canvas ref={lineCanvasRef} className="op__line-canvas" aria-hidden="true" />
+          <div ref={stageRef} className="op__stage">
+            <canvas ref={canvasRef} className="op__line-canvas" aria-hidden="true" />
 
-            {/* Ghosted previous chapter card flush against opposite side of center line */}
-            {prevCh && (
-              <article
-                className={`op__card op__card--ghost ${alignRight ? 'op__card--flush-left' : 'op__card--flush-right'}`}
-                aria-hidden="true"
-              >
-                {renderChapterVisual(prevCh, currentShowcase, showcaseIdx, showcaseProjects.length, () => {})}
-              </article>
-            )}
+            <div ref={worldRef} className="op__world">
+              {chapters.map((ch, i) => {
+                const isRight = i % 2 === 0;
+                const isActive = i === activeIdx;
+                return (
+                  <article
+                    key={ch.index}
+                    ref={(el) => {
+                      cardRefs.current[i] = el;
+                    }}
+                    className={`op__card ${isRight ? 'op__card--flush-right' : 'op__card--flush-left'}${
+                      isActive ? ' is-current' : ''
+                    }`}
+                  >
+                    <div className="op__card-year">
+                      {ch.index} / {ch.year}
+                    </div>
+                    <h3 className="op__card-title">{ch.role}</h3>
+                    <div className="op__card-org">{ch.org}</div>
+                    <p className="op__card-body">{ch.summary}</p>
 
-            {/* Active chapter card pinned flush against center vertical line */}
-            <article className={`op__card ${alignRight ? 'op__card--flush-right' : 'op__card--flush-left'}`}>
-              {renderChapterVisual(ch, currentShowcase, showcaseIdx, showcaseProjects.length, onOpenProject)}
-            </article>
+                    {ch.kind === 'bars' && ch.metrics && (
+                      <div className="op__bars">
+                        {ch.metrics.map((m) => (
+                          <div key={m.label} className="op__bar-row">
+                            <span>{m.label}</span>
+                            <div className="op__bar-track">
+                              <div className="op__bar-fill" style={{ width: `${m.pct}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {ch.kind === 'pipeline' && ch.pipelineSteps && (
+                      <div className="op__pipeline">
+                        {ch.pipelineSteps.map((step) => (
+                          <span key={step} className="op__chip">
+                            {step}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {ch.kind === 'status' && ch.statusBadge && (
+                      <div className="op__status-pill">
+                        <span className="dot" />
+                        <span>{ch.statusBadge}</span>
+                      </div>
+                    )}
+
+                    {ch.kind === 'split' && ch.splitLeft && ch.splitRight && (
+                      <div className="op__split">
+                        <div className="op__split-box">
+                          <small>{ch.splitLeft.label}</small>
+                          <strong>{ch.splitLeft.value}</strong>
+                        </div>
+                        <div className="op__split-box">
+                          <small>{ch.splitRight.label}</small>
+                          <strong>{ch.splitRight.value}</strong>
+                        </div>
+                      </div>
+                    )}
+
+                    {ch.kind === 'chips' && ch.chips && (
+                      <div className="op__pipeline">
+                        {ch.chips.map((chip) => (
+                          <span key={chip} className="op__chip">
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {ch.kind === 'showcase' && showcaseItem && (
+                      <div className="op__showcase" onClick={() => onOpenProject(showcaseItem)}>
+                        <img src={showcaseItem.image} alt={showcaseItem.title} />
+                        <span className="op__showcase-idx">
+                          {showcaseIdx + 1} / {showcaseProjects.length} — {showcaseItem.title}
+                        </span>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="op__chapter-dots" role="tablist" aria-label="Timeline chapters">
-            {chapters.map((item, idx) => (
+          <div className="op__chapter-dots" aria-label="Career chapters">
+            {chapters.map((ch, idx) => (
               <button
-                key={item.index}
+                key={ch.index}
                 type="button"
-                role="tab"
-                aria-selected={idx === activeIdx}
-                aria-label={`${item.index} ${item.year} ${item.role}`}
-                title={`${item.index} · ${item.year} — ${item.role}`}
-                className={`op__chapter-dot${idx === activeIdx ? ' is-active' : ''}`}
+                className={`op__chapter-dot ${idx === activeIdx ? 'is-active' : ''}`}
+                aria-label={ch.role}
                 onClick={() => jumpToChapter(idx)}
               />
             ))}

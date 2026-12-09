@@ -22,8 +22,12 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   const [openIdx, setOpenIdx] = useState(0);
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -1, y: -1, inside: false });
+  const enterPRef = useRef(1);
+  const prevRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
+  const currRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
   const lastScrollBandRef = useRef(-1);
 
   const projectById = (id: string) => projects.find((p) => p.id === id) ?? projects[0];
@@ -39,6 +43,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       const vh = window.innerHeight || 900;
       const rawEnter = !motionEnabled ? 1 : 1 - Math.min(1, Math.max(0, rect.top / (vh * 0.88)));
       const easeEnter = rawEnter * rawEnter * (3 - 2 * rawEnter);
+      enterPRef.current = easeEnter;
       if (sectionRef.current) {
         sectionRef.current.style.setProperty('--make-enter', easeEnter.toFixed(4));
       }
@@ -62,16 +67,143 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     };
   }, [services.length, motionEnabled]);
 
-  // Real-time rasterized 'v' chevron preview matrix (52x30 crisp matrix, cached luma, IntersectionObserver pause)
+  // Section 1 -> Section 2 luminous ember spark cascade bridging across .make__bridge
+  useEffect(() => {
+    const sparkCanvas = sparkCanvasRef.current;
+    if (!sparkCanvas) return;
+    const sctx = sparkCanvas.getContext('2d');
+    if (!sctx) return;
+
+    const count = 132;
+    const particles = Array.from({ length: count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.045,
+      vy: 0.34 + Math.random() * 0.65,
+      size: 1.4 + Math.random() * 2.5,
+      life: Math.random(),
+      phase: Math.random() * Math.PI * 2,
+      hot: Math.random(),
+    }));
+
+    let raf = 0;
+    let disposed = false;
+    let isVisible = true;
+    let lastT = performance.now();
+
+    const drawSparks = (now: number) => {
+      if (disposed || !isVisible) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+
+      const w = sparkCanvas.clientWidth || window.innerWidth || 1280;
+      const h = sparkCanvas.clientHeight || 220;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (sparkCanvas.width !== Math.floor(w * dpr) || sparkCanvas.height !== Math.floor(h * dpr)) {
+        sparkCanvas.width = Math.floor(w * dpr);
+        sparkCanvas.height = Math.floor(h * dpr);
+      }
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.clearRect(0, 0, w, h);
+
+      const enterVal = enterPRef.current;
+      // Rich cascade during bridge entry & steady warm embers above the horizon beam
+      const handoffBoost = Math.sin(Math.min(1, Math.max(0, enterVal)) * Math.PI);
+      const bridgeAlpha = motionEnabled ? 0.52 + handoffBoost * 0.48 : 0.45;
+
+      sctx.save();
+      sctx.globalCompositeOperation = 'lighter';
+      const tSec = now * 0.001;
+
+      for (let i = 0; i < count; i++) {
+        const pt = particles[i];
+        if (motionEnabled) {
+          pt.x += (pt.vx + Math.sin(tSec * 2.2 + pt.phase) * 0.015) * dt;
+          pt.y += pt.vy * dt * (0.75 + handoffBoost * 1.15);
+          if (pt.y > 1.06) {
+            pt.y = -0.06;
+            pt.x = Math.random();
+          }
+          if (pt.x < -0.02) pt.x = 1.02;
+          if (pt.x > 1.02) pt.x = -0.02;
+        }
+
+        const edgeFade = Math.sin(Math.min(1, Math.max(0, pt.y)) * Math.PI);
+        const alpha = bridgeAlpha * edgeFade * (0.48 + 0.52 * pt.hot);
+        if (alpha <= 0.015) continue;
+
+        const px = pt.x * w;
+        const py = pt.y * h;
+        const tailLen = (8 + pt.vy * 16) * (0.7 + handoffBoost * 0.9);
+        const tx = px - pt.vx * 180;
+        const ty = py - tailLen;
+
+        const r = 251;
+        const g = Math.round(94 + pt.hot * 112);
+        const b = Math.round(40 + pt.hot * 110);
+
+        const grad = sctx.createLinearGradient(tx, ty, px, py);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.92).toFixed(3)})`);
+        sctx.strokeStyle = grad;
+        sctx.lineWidth = pt.size * 0.95;
+        sctx.lineCap = 'round';
+        sctx.beginPath();
+        sctx.moveTo(tx, ty);
+        sctx.lineTo(px, py);
+        sctx.stroke();
+
+        sctx.fillStyle = `rgba(255, ${Math.min(255, g + 35)}, ${Math.min(255, b + 55)}, ${Math.min(1, alpha * 1.15).toFixed(3)})`;
+        sctx.beginPath();
+        sctx.arc(px, py, pt.size * 0.72, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      sctx.restore();
+
+      if (motionEnabled && isVisible) {
+        raf = requestAnimationFrame(drawSparks);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const nextVis = entries[0]?.isIntersecting ?? true;
+        if (nextVis !== isVisible) {
+          isVisible = nextVis;
+          cancelAnimationFrame(raf);
+          if (isVisible) {
+            lastT = performance.now();
+            raf = requestAnimationFrame(drawSparks);
+          }
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(sparkCanvas);
+    raf = requestAnimationFrame(drawSparks);
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [motionEnabled]);
+
+  // Real-time rasterized full-RGB 54x30 'v' chevron preview matrix over faint scanlines (frameless reference match)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !previewProject) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const cols = 52;
+    const cols = 54;
     const rows = 30;
-    let lumaGrid: Float32Array | null = null;
+    const len = cols * rows;
+    if (currRgbRef.current) {
+      prevRgbRef.current = currRgbRef.current;
+    }
+
+    let morphStart = performance.now();
     let raf = 0;
     let disposed = false;
     let isVisible = true;
@@ -79,28 +211,47 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     const img = new Image();
     img.src = previewProject.image;
 
-    const cacheImageLuma = () => {
+    const cacheImageRgb = () => {
       if (disposed || !img.complete || img.naturalWidth <= 0) return;
       const off = document.createElement('canvas');
       off.width = cols;
       off.height = rows;
       const octx = off.getContext('2d');
       if (!octx) return;
-      octx.drawImage(img, 0, 0, cols, rows);
+
+      // Cover-fit crop into cols x rows without stretching
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const scale = Math.max(cols / iw, rows / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (cols - dw) * 0.5;
+      const dy = (rows - dh) * 0.5;
+      octx.drawImage(img, dx, dy, dw, dh);
+
       const data = octx.getImageData(0, 0, cols, rows).data;
-      const grid = new Float32Array(cols * rows);
-      for (let i = 0; i < cols * rows; i++) {
+      const rArr = new Float32Array(len);
+      const gArr = new Float32Array(len);
+      const bArr = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
         const idx = i * 4;
-        grid[i] = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const avg = (r + g + b) / 3;
+        rArr[i] = Math.min(255, Math.max(0, avg + (r - avg) * 1.42));
+        gArr[i] = Math.min(255, Math.max(0, avg + (g - avg) * 1.42));
+        bArr[i] = Math.min(255, Math.max(0, avg + (b - avg) * 1.42));
       }
-      lumaGrid = grid;
+      currRgbRef.current = { r: rArr, g: gArr, b: bArr };
+      morphStart = performance.now();
     };
 
     if (img.complete && img.naturalWidth > 0) {
-      cacheImageLuma();
+      cacheImageRgb();
     } else {
       img.onload = () => {
-        cacheImageLuma();
+        cacheImageRgb();
         if (!disposed) drawFrame(performance.now());
       };
     }
@@ -110,7 +261,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       const w = canvas.clientWidth || 640;
       const h = canvas.clientHeight || 360;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      if (canvas.width !== Math.floor(w * dpr)) {
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
       }
@@ -119,38 +270,80 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
       const cw = w / cols;
       const ch = h / rows;
+
+      // Subtle horizontal scanlines behind the chevron matrix
+      ctx.strokeStyle = 'rgba(242, 242, 239, 0.032)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        const sy = Math.round((r + 0.5) * ch) + 0.5;
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+      }
+      ctx.stroke();
+
+      const curr = currRgbRef.current;
+      const prev = prevRgbRef.current;
+      const morphT = motionEnabled ? Math.min(1, (now - morphStart) / 360) : 1;
+      const m = morphT * morphT * (3 - 2 * morphT);
       const waveT = motionEnabled ? now * 0.0022 : 0;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const baseLw = Math.max(1.25, Math.min(cw, ch) * 0.13);
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
           const px = (c + 0.5) * cw;
           const py = (r + 0.5) * ch;
-          const rawLuma = lumaGrid
-            ? lumaGrid[r * cols + c]
-            : 0.25 + 0.22 * Math.sin(c * 0.24 + waveT) * Math.cos(r * 0.28);
-          const luma = Math.pow(Math.min(1, rawLuma * 1.15), 0.78);
+
+          let cr: number;
+          let cg: number;
+          let cb: number;
+          if (curr) {
+            const tr = curr.r[i];
+            const tg = curr.g[i];
+            const tb = curr.b[i];
+            if (prev && m < 1) {
+              cr = prev.r[i] + (tr - prev.r[i]) * m;
+              cg = prev.g[i] + (tg - prev.g[i]) * m;
+              cb = prev.b[i] + (tb - prev.b[i]) * m;
+            } else {
+              cr = tr;
+              cg = tg;
+              cb = tb;
+            }
+          } else {
+            const pulse = 0.25 + 0.22 * Math.sin(c * 0.24 + waveT) * Math.cos(r * 0.28);
+            cr = 185 * pulse;
+            cg = 195 * pulse;
+            cb = 210 * pulse;
+          }
+
+          const luma = (0.299 * cr + 0.587 * cg + 0.114 * cb) / 255;
 
           let hoverBoost = 0;
           if (pointerRef.current.inside) {
             const d = Math.hypot(px - pointerRef.current.x, py - pointerRef.current.y);
-            hoverBoost = Math.max(0, 1 - d / 115);
+            hoverBoost = Math.max(0, 1 - d / 110);
           }
 
-          const borderZone = c < 5 || c >= cols - 5 || r < 3 || r >= rows - 3;
-          if (borderZone) {
-            ctx.strokeStyle = `rgba(251, 94, 40, ${0.55 + hoverBoost * 0.42})`;
-          } else {
-            const alpha = Math.min(0.98, 0.2 + luma * 0.8);
-            ctx.strokeStyle =
-              hoverBoost > 0.35 ? `rgba(251, 94, 40, ${alpha})` : `rgba(242, 242, 239, ${alpha})`;
-          }
+          if (luma < 0.045 && hoverBoost < 0.08) continue;
 
-          ctx.lineWidth = borderZone ? 1.45 : 1.3;
-          const sz = Math.min(cw, ch) * (0.36 + hoverBoost * 0.14);
+          const boosted = Math.pow(Math.min(1, luma * 1.18), 0.72);
+          const alpha = Math.min(0.98, 0.08 + boosted * 0.9 + hoverBoost * 0.22);
+          const rr = Math.round(Math.min(255, cr * (1.05 + hoverBoost * 0.28) + hoverBoost * 42));
+          const gg = Math.round(Math.min(255, cg * (1.05 + hoverBoost * 0.12) + hoverBoost * 16));
+          const bb = Math.round(Math.min(255, cb * (1.05 + hoverBoost * 0.06)));
+
+          ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = baseLw + hoverBoost * 0.45;
+          const sz = Math.min(cw, ch) * (0.35 + hoverBoost * 0.13);
           ctx.beginPath();
-          ctx.moveTo(px - sz, py - sz * 0.62);
+          ctx.moveTo(px - sz * 0.92, py - sz * 0.56);
           ctx.lineTo(px, py + sz * 0.62);
-          ctx.lineTo(px + sz, py - sz * 0.62);
+          ctx.lineTo(px + sz * 0.92, py - sz * 0.56);
           ctx.stroke();
         }
       }
@@ -185,6 +378,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   return (
     <section ref={sectionRef} className="make">
       <div className="make__bridge" aria-hidden="true">
+        <canvas ref={sparkCanvasRef} className="make__spark-canvas" />
         <div className="make__horizon-beam" />
       </div>
       <div id="work" ref={trackRef} className="make__track">
