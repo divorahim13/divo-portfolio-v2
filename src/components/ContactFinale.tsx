@@ -6,28 +6,54 @@ interface ContactFinaleProps {
   t: I18nStrings;
   motionEnabled: boolean;
   onOpenContact: () => void;
-  onOpenContactChannel?: (channelScope: string) => void;
+  onOpenContactChannel?: (channelName: string) => void;
+  onCopyEmail?: () => void;
   onReplayIntro: () => void;
   onToggleMotion: () => void;
 }
+
+const formatJakartaClock = (): string => {
+  try {
+    return `${new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())} WIB (${PROFILE.timezone})`;
+  } catch {
+    return PROFILE.timezone;
+  }
+};
 
 export const ContactFinale: React.FC<ContactFinaleProps> = ({
   t,
   motionEnabled,
   onOpenContact,
   onOpenContactChannel,
+  onCopyEmail,
   onReplayIntro,
   onToggleMotion,
 }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -999, y: -999 });
   const scheduleDrawRef = useRef<() => void>(() => {});
   const [copied, setCopied] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [localTime, setLocalTime] = useState<string>(() => formatJakartaClock());
 
-  // Unified high-density chevron lattice + carved monumental "Divo Tarjono." wordmark (batched & idle-safe)
+  // Live Jakarta clock updater
+  useEffect(() => {
+    setLocalTime(formatJakartaClock());
+    const id = window.setInterval(() => setLocalTime(formatJakartaClock()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Unified high-density chevron lattice + carved monumental "Divo Tarjono." wordmark with viewport sweep-in
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const sec = sectionRef.current;
+    if (!canvas || !sec) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -41,6 +67,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
     let glyphMask = new Uint8Array(0);
     let dotPos = { x: 0, y: 0, r: 9 };
     const step = 10;
+
+    let enteredAtMs = 0;
+    let hasEntered = false;
+    let isVisible = false;
 
     const rebuildMask = (w: number, h: number) => {
       cachedW = w;
@@ -74,7 +104,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       }
 
       const startX = (cols - totalW) * 0.5;
-      const centerRowY = rows * 0.23;
+      const centerRowY = w < 760 ? Math.min(rows * 0.14, 13.2) : rows * 0.23;
 
       mctx.font = `500 ${fontSize}px "Space Grotesk", sans-serif`;
       mctx.fillStyle = '#707784';
@@ -108,8 +138,12 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
     };
 
     let raf = 0;
-    const draw = () => {
+    let disposed = false;
+
+    const draw = (now: number) => {
       raf = 0;
+      if (disposed) return;
+
       const w = canvas.clientWidth || window.innerWidth;
       const h = canvas.clientHeight || window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -128,6 +162,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       const py = pointerRef.current.y;
       const cw = w / Math.max(1, cols);
       const ch = h / Math.max(1, rows);
+
+      // Left-to-right carved reveal clock on first scroll entry (0..820ms)
+      const revealElapsed = hasEntered ? now - enteredAtMs : 9999;
+      const sweepFront = motionEnabled && hasEntered ? Math.min(1.25, revealElapsed / 780) : 1.25;
 
       const hotChevrons: Array<{ x: number; y: number; sz: number; kind: number; near: number }> = [];
 
@@ -155,15 +193,19 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       // Pass 2: single batched path for muted first-name chevrons (kind 1)
       ctx.beginPath();
       for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
+        const colMax = cols;
+        for (let c = 0; c < colMax; c++) {
           const kind = glyphMask[r * cols + c] ?? 0;
           if (kind !== 1) continue;
+          const u = c / Math.max(1, cols);
+          if (u > sweepFront) continue;
           const x = (c + 0.5) * cw;
           const y = (r + 0.5) * ch;
           const dist = Math.hypot(x - px, y - py);
           const near = motionEnabled ? Math.max(0, 1 - dist / 145) : 0;
-          if (near > 0.2) {
-            hotChevrons.push({ x, y, sz: 3.1 + near * 1.2, kind, near });
+          const crest = motionEnabled && sweepFront < 1.15 ? Math.max(0, 1 - Math.abs(sweepFront - u) / 0.08) : 0;
+          if (near > 0.2 || crest > 0.35) {
+            hotChevrons.push({ x, y, sz: 3.1 + Math.max(near, crest * 0.7) * 1.2, kind, near: Math.max(near, crest) });
           } else {
             addChevron(x, y, 3.0);
           }
@@ -179,12 +221,15 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
         for (let c = 0; c < cols; c++) {
           const kind = glyphMask[r * cols + c] ?? 0;
           if (kind !== 2) continue;
+          const u = c / Math.max(1, cols);
+          if (u > sweepFront) continue;
           const x = (c + 0.5) * cw;
           const y = (r + 0.5) * ch;
           const dist = Math.hypot(x - px, y - py);
           const near = motionEnabled ? Math.max(0, 1 - dist / 145) : 0;
-          if (near > 0.2) {
-            hotChevrons.push({ x, y, sz: 3.2 + near * 1.3, kind, near });
+          const crest = motionEnabled && sweepFront < 1.15 ? Math.max(0, 1 - Math.abs(sweepFront - u) / 0.08) : 0;
+          if (near > 0.2 || crest > 0.35) {
+            hotChevrons.push({ x, y, sz: 3.2 + Math.max(near, crest * 0.7) * 1.3, kind, near: Math.max(near, crest) });
           } else {
             addChevron(x, y, 3.1);
           }
@@ -194,7 +239,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Pass 4: individual cursor ripple highlight chevrons (~dozens at most)
+      // Pass 4: cursor ripple & sweep crest highlight chevrons
       for (let i = 0; i < hotChevrons.length; i++) {
         const hItem = hotChevrons[i];
         ctx.strokeStyle =
@@ -208,30 +253,57 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       }
 
       // Signature vermilion-orange period circle beside wordmark
-      const g = ctx.createRadialGradient(dotPos.x, dotPos.y, 2, dotPos.x, dotPos.y, dotPos.r * 2.5);
-      g.addColorStop(0, '#fb5e28');
-      g.addColorStop(0.45, 'rgba(251, 94, 40, 0.32)');
-      g.addColorStop(1, 'rgba(251, 94, 40, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(dotPos.x, dotPos.y, dotPos.r * 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      const dotReveal = Math.min(1, Math.max(0, (sweepFront - 0.85) / 0.25));
+      if (dotReveal > 0.01) {
+        const dotR = dotPos.r * (0.7 + 0.3 * dotReveal);
+        const g = ctx.createRadialGradient(dotPos.x, dotPos.y, 2, dotPos.x, dotPos.y, dotR * 2.6);
+        g.addColorStop(0, `rgba(251, 94, 40, ${dotReveal.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(251, 94, 40, ${(0.34 * dotReveal).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(251, 94, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(dotPos.x, dotPos.y, dotR * 2.6, 0, Math.PI * 2);
+        ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(dotPos.x, dotPos.y, dotPos.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#fb5e28';
-      ctx.fill();
+        ctx.beginPath();
+        ctx.arc(dotPos.x, dotPos.y, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(251, 94, 40, ${dotReveal.toFixed(3)})`;
+        ctx.fill();
+      }
+
+      if (motionEnabled && isVisible && hasEntered && sweepFront < 1.25) {
+        raf = requestAnimationFrame(draw);
+      }
     };
 
     const scheduleDraw = () => {
-      if (raf) return;
+      if (raf || disposed) return;
       raf = requestAnimationFrame(draw);
     };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isVisible = Boolean(entry?.isIntersecting);
+        if (isVisible) {
+          setInView(true);
+          if (!hasEntered) {
+            hasEntered = true;
+            enteredAtMs = performance.now();
+          }
+          scheduleDraw();
+        }
+      },
+      { threshold: 0.14 }
+    );
+    observer.observe(sec);
 
     scheduleDrawRef.current = scheduleDraw;
     scheduleDraw();
     window.addEventListener('resize', scheduleDraw);
     return () => {
+      disposed = true;
+      observer.disconnect();
       window.removeEventListener('resize', scheduleDraw);
       if (raf) cancelAnimationFrame(raf);
       scheduleDrawRef.current = () => {};
@@ -239,6 +311,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   }, [motionEnabled]);
 
   const copyEmail = async () => {
+    onCopyEmail?.();
     try {
       await navigator.clipboard.writeText(PROFILE.email);
       setCopied(true);
@@ -248,10 +321,18 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
     }
   };
 
+  const channels = [
+    { key: 'LinkedIn', label: PROFILE.linkedinLabel },
+    { key: 'Upwork', label: PROFILE.upworkLabel },
+    { key: 'Telegram', label: 'Telegram' },
+    { key: 'WhatsApp', label: 'WhatsApp' },
+  ];
+
   return (
     <footer
+      ref={sectionRef}
       id="contact"
-      className="finale"
+      className={`finale${inView || !motionEnabled ? ' is-in' : ''}`}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -263,17 +344,23 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
       <div className="finale__spacer" aria-label={PROFILE.fullName} />
 
       <div className="finale__content">
-        <div className="finale__avail">
+        <div className="finale__avail" style={{ '--fi': 0 } as React.CSSProperties}>
           <span className="finale__avail-dot" aria-hidden="true" />
           <span>{t.availabilityBadge}</span>
         </div>
 
-        <p className="finale__bio">{t.contactBio}</p>
+        <p className="finale__bio" style={{ '--fi': 1 } as React.CSSProperties}>
+          {t.contactBio}
+        </p>
 
-        <div className="finale__meta">
+        <div className="finale__meta" style={{ '--fi': 2 } as React.CSSProperties}>
           <div className="finale__meta-item">
             <span>{t.metaBasedLabel}</span>
             <strong>{PROFILE.location}</strong>
+          </div>
+          <div className="finale__meta-item">
+            <span>{t.metaTimeLabel}</span>
+            <strong>{localTime}</strong>
           </div>
           <div className="finale__meta-item">
             <span>{t.metaLangLabel}</span>
@@ -285,7 +372,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
           </div>
         </div>
 
-        <div className="finale__actions">
+        <div className="finale__actions" style={{ '--fi': 3 } as React.CSSProperties}>
           <button type="button" className="btn-orange" onClick={onOpenContact} data-cursor="Open">
             <span className="btn-orange__dot" aria-hidden="true" />
             <span className="roll">
@@ -296,31 +383,36 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
             </span>
           </button>
 
-          <button type="button" className="finale__link" onClick={copyEmail} data-cursor="Copy">
-            {copied ? t.contactCopied : PROFILE.email}
+          <button
+            type="button"
+            className={`finale__link finale__link--copy${copied ? ' is-copied' : ''}`}
+            onClick={copyEmail}
+            data-cursor="Copy"
+          >
+            {copied ? `✓ ${t.contactCopied}` : PROFILE.email}
           </button>
 
           <a href={PROFILE.githubUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
-            GitHub
+            GitHub &#8599;
           </a>
 
           <a href={PROFILE.deutschPintarUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
-            DeutschPintar
+            DeutschPintar &#8599;
           </a>
 
           <a href={PROFILE.divUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
-            DIV Lang
+            DIV Lang &#8599;
           </a>
 
-          {[PROFILE.linkedinLabel, PROFILE.upworkLabel, `Telegram · ${PROFILE.telegramHandle}`, `WhatsApp · ${PROFILE.whatsappHandle}`].map((ch) => (
+          {channels.map((ch) => (
             <button
-              key={ch}
+              key={ch.key}
               type="button"
-              className="finale__link finale__link--demo"
-              onClick={() => (onOpenContactChannel ? onOpenContactChannel(`Via ${ch}`) : onOpenContact())}
+              className="finale__channel-pill"
+              onClick={() => (onOpenContactChannel ? onOpenContactChannel(ch.key) : onOpenContact())}
               data-cursor="Open"
             >
-              {ch.split(' · ')[0]}
+              {ch.label}
             </button>
           ))}
         </div>

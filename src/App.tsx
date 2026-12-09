@@ -46,6 +46,7 @@ export const App: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactScope, setContactScope] = useState('');
+  const [contactChannel, setContactChannel] = useState('Email');
   const [pastHero, setPastHero] = useState(false);
   const [atContact, setAtContact] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('top');
@@ -447,13 +448,18 @@ export const App: React.FC = () => {
           t={t}
           motionEnabled={motionEnabled}
           onOpenContact={() => {
+            soundEngine.playOpen();
             setContactScope('');
+            setContactChannel('Email');
             setContactOpen(true);
           }}
-          onOpenContactChannel={(channelScope) => {
-            setContactScope(channelScope);
+          onOpenContactChannel={(channelName) => {
+            soundEngine.playOpen();
+            setContactScope('');
+            setContactChannel(channelName);
             setContactOpen(true);
           }}
+          onCopyEmail={() => soundEngine.playTick(760)}
           onReplayIntro={handleReplayIntro}
           onToggleMotion={() => setMotionEnabled((m) => !m)}
         />
@@ -473,7 +479,9 @@ export const App: React.FC = () => {
         }}
         onToggleSound={handleToggleSound}
         onOpenContact={() => {
+          soundEngine.playOpen();
           setContactScope('');
+          setContactChannel('Email');
           setContactOpen(true);
         }}
         onScrollToContact={() => handleScrollTo('contact')}
@@ -490,8 +498,10 @@ export const App: React.FC = () => {
         }}
         onSelectProject={(item) => setSelectedProjectId(item.id)}
         onInquireProject={(item) => {
+          soundEngine.playOpen();
           setSelectedProjectId(null);
           setContactScope(`${item.title} (${item.category})`);
+          setContactChannel('Email');
           setContactOpen(true);
         }}
       />
@@ -500,6 +510,9 @@ export const App: React.FC = () => {
         t={t}
         open={contactOpen}
         defaultScope={contactScope}
+        defaultChannel={contactChannel}
+        onTick={() => soundEngine.playTick(680)}
+        onSubmitSound={() => soundEngine.playOpen()}
         onClose={() => {
           soundEngine.playClose();
           setContactOpen(false);

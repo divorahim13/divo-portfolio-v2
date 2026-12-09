@@ -28,6 +28,7 @@ export interface I18nStrings {
   metaLangValue: string;
   metaWorksLabel: string;
   metaWorksValue: string;
+  metaTimeLabel: string;
   footerMotto: string;
   footerDemoNote: string;
   replayGate: string;
@@ -52,15 +53,22 @@ export interface I18nStrings {
   contactScope: string;
   contactQuickScope: string;
   contactBudgetLabel: string;
+  contactChannelLabel: string;
   contactMessage: string;
   contactSend: string;
   contactCopyEmail: string;
   contactCopied: string;
+  contactCopyBrief: string;
+  contactBriefCopied: string;
   contactSuccess: string;
   contactDemoSentTitle: string;
   contactDemoSentBody: string;
+  contactOpenGmail: string;
   contactOpenMailto: string;
   contactResetForm: string;
+  contactPlaceholderName: string;
+  contactPlaceholderScope: string;
+  contactPlaceholderMsg: string;
   contactErrRequired: string;
   contactErrEmail: string;
   cursorWatch: string;
@@ -100,6 +108,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     metaLangValue: 'Indonesian, English, German (B1–B2)',
     metaWorksLabel: 'Works',
     metaWorksValue: 'Remotely, worldwide · Indonesia & Global',
+    metaTimeLabel: 'Local Time',
     footerMotto: 'A point, a line, a system, a name.',
     footerDemoNote: 'Demo social placeholders active — customize handles cleanly in src/data/projects.ts before public launch.',
     replayGate: 'Watch again',
@@ -125,15 +134,22 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     contactScope: 'Project / Opportunity',
     contactQuickScope: 'Quick Select Scope',
     contactBudgetLabel: 'Budget / Track',
+    contactChannelLabel: 'Preferred Reply Channel',
     contactMessage: 'Project Brief & Timeline',
-    contactSend: 'Submit Brief',
+    contactSend: 'Prepare & Send Brief',
     contactCopyEmail: 'Copy Email',
     contactCopied: 'Email copied!',
-    contactSuccess: 'Inquiry formatted cleanly — opening your mail app or copy divo732@gmail.com directly.',
-    contactDemoSentTitle: 'Inquiry Recorded (Demo Preview)',
-    contactDemoSentBody: 'Your project brief is preview-logged below. Click Open Mail Client to send immediately to divo732@gmail.com.',
-    contactOpenMailto: 'Open Mail Client',
+    contactCopyBrief: 'Copy Full Brief',
+    contactBriefCopied: 'Brief copied!',
+    contactSuccess: 'Inquiry formatted cleanly — open in Gmail, your mail app, or copy divo732@gmail.com directly.',
+    contactDemoSentTitle: 'Brief Ready to Dispatch',
+    contactDemoSentBody: 'Your project brief is structured below. Send directly via Gmail Web, local Mail App, or copy the formatted brief into WhatsApp/Telegram.',
+    contactOpenGmail: 'Open in Gmail',
+    contactOpenMailto: 'Open Mail App',
     contactResetForm: 'Send Another',
+    contactPlaceholderName: 'Ahmad / Lukas',
+    contactPlaceholderScope: 'AI CRM / SaaS MVP / 3D Product Web / Ausbildung',
+    contactPlaceholderMsg: 'Share deliverables, target timeline, or tech requirements...',
     contactErrRequired: 'Please complete your name, email, and brief first.',
     contactErrEmail: 'Please enter a valid email address.',
     cursorWatch: 'Inspect',
@@ -171,6 +187,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     metaLangValue: 'Indonesia, Inggris, Jerman (B1–B2)',
     metaWorksLabel: 'Kerja',
     metaWorksValue: 'Remote, seluruh dunia · Indonesia & Global',
+    metaTimeLabel: 'Waktu Lokal',
     footerMotto: 'Sebuah titik, garis, sistem, dan nama.',
     footerDemoNote: 'Placeholder kanal sosial demo aktif — sesuaikan di src/data/projects.ts sebelum rilis publik.',
     replayGate: 'Putar ulang intro',
@@ -196,15 +213,22 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     contactScope: 'Jenis Proyek / Kebutuhan',
     contactQuickScope: 'Pilih Cepat Kategori',
     contactBudgetLabel: 'Estimasi Anggaran / Jalur',
+    contactChannelLabel: 'Kanal Balasan Pilihan',
     contactMessage: 'Detail Proyek & Target Waktu',
-    contactSend: 'Kirim Ringkasan',
+    contactSend: 'Siapkan & Kirim Ringkasan',
     contactCopyEmail: 'Salin Email',
     contactCopied: 'Email disalin!',
+    contactCopyBrief: 'Salin Ringkasan Lengkap',
+    contactBriefCopied: 'Ringkasan disalin!',
     contactSuccess: 'Ringkasan siap dikirim ke divo732@gmail.com.',
-    contactDemoSentTitle: 'Ringkasan Tercatat (Pratinjau Demo)',
-    contactDemoSentBody: 'Detail proyek Anda berhasil dirangkum. Klik Buka Aplikasi Email untuk mengirim langsung ke divo732@gmail.com.',
+    contactDemoSentTitle: 'Ringkasan Siap Dikirim',
+    contactDemoSentBody: 'Detail proyek Anda sudah terstruktur rapi. Kirim langsung lewat Gmail Web, aplikasi Email, atau salin ringkasan untuk WhatsApp/Telegram.',
+    contactOpenGmail: 'Kirim via Gmail Web',
     contactOpenMailto: 'Buka Aplikasi Email',
     contactResetForm: 'Kirim Pesan Lain',
+    contactPlaceholderName: 'Budi / Lukas',
+    contactPlaceholderScope: 'AI CRM / SaaS MVP / Katalog 3D / Ausbildung',
+    contactPlaceholderMsg: 'Ceritakan kebutuhan sistem, target rilis, atau stack yang diinginkan...',
     contactErrRequired: 'Mohon isi nama, email, dan ringkasan proyek terlebih dahulu.',
     contactErrEmail: 'Mohon masukkan alamat email yang valid.',
     cursorWatch: 'Lihat',
@@ -242,6 +266,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     metaLangValue: 'Indonesisch, Englisch, Deutsch (B1–B2)',
     metaWorksLabel: 'Verfügbar',
     metaWorksValue: 'Weltweit remote · Indonesien & DACH',
+    metaTimeLabel: 'Ortszeit',
     footerMotto: 'Ein Punkt, eine Linie, ein System, ein Name.',
     footerDemoNote: 'Demo-Platzhalter für Social-Kanäle aktiv — vor Livegang in src/data/projects.ts anpassen.',
     replayGate: 'Intro wiederholen',
@@ -267,15 +292,22 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     contactScope: 'Projekt / Thema',
     contactQuickScope: 'Schnellauswahl',
     contactBudgetLabel: 'Budget / Fokus',
+    contactChannelLabel: 'Bevorzugter Antwortkanal',
     contactMessage: 'Beschreibung & Zeitrahmen',
-    contactSend: 'Anfrage absenden',
+    contactSend: 'Anfrage vorbereiten',
     contactCopyEmail: 'E-Mail kopieren',
     contactCopied: 'Kopiert!',
+    contactCopyBrief: 'Briefing kopieren',
+    contactBriefCopied: 'Briefing kopiert!',
     contactSuccess: 'Entwurf bereit für divo732@gmail.com.',
-    contactDemoSentTitle: 'Anfrage erfasst (Demo-Vorschau)',
-    contactDemoSentBody: 'Ihre Anfrage wurde unten zusammengefasst. Klicken Sie auf E-Mail-Programm öffnen, um sie direkt zu senden.',
+    contactDemoSentTitle: 'Briefing versandbereit',
+    contactDemoSentBody: 'Ihre Anfrage wurde strukturiert. Direkt über Gmail Web, lokales E-Mail-Programm oder als kopierter Text für Telegram/WhatsApp senden.',
+    contactOpenGmail: 'In Gmail öffnen',
     contactOpenMailto: 'E-Mail-Programm öffnen',
     contactResetForm: 'Weitere Anfrage',
+    contactPlaceholderName: 'Lukas / Anna',
+    contactPlaceholderScope: 'Edge SaaS / POS / 3D-Web / Ausbildung',
+    contactPlaceholderMsg: 'Beschreiben Sie Ziele, gewünschten Zeitrahmen oder Anforderungen...',
     contactErrRequired: 'Bitte Name, E-Mail und Nachricht ausfüllen.',
     contactErrEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
     cursorWatch: 'Ansehen',
