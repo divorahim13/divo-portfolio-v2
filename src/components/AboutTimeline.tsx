@@ -42,6 +42,7 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
 
   const targetPRef = useRef(0);
   const smoothPRef = useRef(0);
+  const velPRef = useRef(0);
   const activeIdxRef = useRef(0);
   const isVisibleRef = useRef(true);
 
@@ -104,10 +105,22 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
       const canvas = canvasRef.current;
 
       const targetP = targetPRef.current;
-      if (!motionEnabled) {
+      if (!motionEnabled || Math.abs(targetP - smoothPRef.current) > 0.55) {
         smoothPRef.current = targetP;
+        velPRef.current = 0;
       } else {
-        smoothPRef.current += (targetP - smoothPRef.current) * (1 - Math.exp(-9.0 * dt));
+        // Critically-damped spring for fluid chapter pan & 6-card overview zoom
+        const omega = 12.0;
+        const cDt = Math.min(0.033, dt);
+        const f = 1 + 2 * cDt * omega;
+        const oo = omega * omega;
+        const hoo = cDt * oo;
+        const hhoo = cDt * hoo;
+        const detInv = 1 / (f + hhoo);
+        const detPos = f * smoothPRef.current + cDt * velPRef.current + hhoo * targetP;
+        const detVel = velPRef.current + hoo * (targetP - smoothPRef.current);
+        smoothPRef.current = Math.max(0, Math.min(1, detPos * detInv));
+        velPRef.current = detVel * detInv;
       }
       const smoothP = smoothPRef.current;
 

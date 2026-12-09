@@ -183,6 +183,7 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
     let disposed = false;
     let raf = 0;
     let smoothVx = clamp01(progressRef.current);
+    let velVx = 0;
     let lastNow = performance.now();
 
     const notifyDone = (done: boolean) => {
@@ -195,15 +196,28 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
     const draw = (now: number) => {
       if (disposed) return;
       raf = 0;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
 
       const targetVx = clamp01(progressRef.current);
-      if (!motionEnabled || !active || Math.abs(targetVx - smoothVx) > 0.65) {
+      if (!motionEnabled || !active || Math.abs(targetVx - smoothVx) > 0.6) {
         smoothVx = targetVx;
+        velVx = 0;
       } else {
-        smoothVx += (targetVx - smoothVx) * (1 - Math.exp(-8.5 * dt));
-        if (Math.abs(targetVx - smoothVx) < 0.0005) smoothVx = targetVx;
+        const omega = 13.5;
+        const f = 1 + 2 * dt * omega;
+        const oo = omega * omega;
+        const hoo = dt * oo;
+        const hhoo = dt * hoo;
+        const detInv = 1 / (f + hhoo);
+        const detPos = f * smoothVx + dt * velVx + hhoo * targetVx;
+        const detVel = velVx + hoo * (targetVx - smoothVx);
+        smoothVx = clamp01(detPos * detInv);
+        velVx = detVel * detInv;
+        if (Math.abs(targetVx - smoothVx) < 0.0005 && Math.abs(velVx) < 0.002) {
+          smoothVx = targetVx;
+          velVx = 0;
+        }
       }
 
       const flockReady = !motionEnabled || !active || smoothVx >= 0.955 || targetVx >= 0.98;
@@ -454,7 +468,7 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
             const qR = Math.min(255, Math.round(cr / 16) * 16);
             const qG = Math.min(255, Math.round(cg / 16) * 16);
             const qB = Math.min(255, Math.round(cb / 16) * 16);
-            const qA = Math.min(0.98, Math.max(0.08, Math.round(alpha / 0.08) * 0.08));
+            const qA = Math.min(0.98, Math.max(0.04, Math.round(alpha / 0.04) * 0.04));
             key = `${qR},${qG},${qB},${qA.toFixed(2)}`;
           }
 
@@ -504,7 +518,11 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
         ctx.globalAlpha = 1;
       }
 
-      if (active && motionEnabled && (Math.abs(targetVx - smoothVx) > 0.0005 || (smoothVx > 0.002 && !flockFinished))) {
+      if (
+        active &&
+        motionEnabled &&
+        (Math.abs(targetVx - smoothVx) > 0.0005 || Math.abs(velVx) > 0.002 || (smoothVx > 0.002 && !flockFinished))
+      ) {
         raf = requestAnimationFrame(draw);
       }
     };

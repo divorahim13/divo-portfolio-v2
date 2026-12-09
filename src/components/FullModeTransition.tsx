@@ -25,7 +25,7 @@ interface DotCell {
 
 const COLS = 54;
 const ROWS = 34;
-const TOTAL_MS = 960;
+const TOTAL_MS = 1080;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (v: number) => {
@@ -38,7 +38,7 @@ const easeOutCubic = (v: number) => {
 };
 const easeInOutCubic = (v: number) => {
   const c = clamp01(v);
-  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+  return c * c * c * (c * (c * 6 - 15) + 10);
 };
 
 const hash2 = (x: number, y: number, seed: number) => {
@@ -112,7 +112,7 @@ export const FullModeTransition: React.FC<FullModeTransitionProps> = ({
     let cancelled = false;
     const startMs = performance.now();
     const isForward = transition.dir === 'to-full';
-    const swapAtMs = isForward ? 440 : 420;
+    const swapAtMs = isForward ? 495 : 465;
 
     const renderFrame = (now: number) => {
       if (cancelled) return;
@@ -149,9 +149,9 @@ export const FullModeTransition: React.FC<FullModeTransitionProps> = ({
 
       if (isForward) {
         // ===== FEATURED -> FULL: Dot-matrix CCW vortex -> converge onto dial ring -> equator-to-poles dissolve =====
-        const veilIn = smooth(p / 0.16);
-        const veilOut = 1 - smooth((p - 0.52) / 0.34);
-        const veilAlpha = Math.min(veilIn, veilOut) * 0.96;
+        const veilIn = smooth(p / 0.18);
+        const veilOut = 1 - smooth((p - 0.56) / 0.34);
+        const veilAlpha = Math.min(veilIn, veilOut);
         if (veilAlpha > 0.004) {
           ctx.fillStyle = `rgba(9, 12, 18, ${veilAlpha.toFixed(3)})`;
           ctx.fillRect(0, 0, vw, vh);
@@ -291,7 +291,7 @@ export const FullModeTransition: React.FC<FullModeTransitionProps> = ({
         // ===== FULL -> FEATURED: Expanding orange horizontal band -> vertical streak collapse onto y = 50% =====
         const veilIn = smooth(p / 0.24);
         const veilOut = 1 - smooth((p - 0.72) / 0.26);
-        const veilAlpha = Math.min(veilIn, veilOut) * 0.96;
+        const veilAlpha = Math.min(veilIn, veilOut);
         if (veilAlpha > 0.004) {
           ctx.fillStyle = `rgba(9, 12, 18, ${veilAlpha.toFixed(3)})`;
           ctx.fillRect(0, 0, vw, vh);

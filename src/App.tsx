@@ -214,7 +214,7 @@ export const App: React.FC = () => {
   };
 
   const applyViewModeSwap = (mode: 'featured' | 'full') => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     setActiveReel(0);
     heroWorkProgressRef.current = mode === 'full' ? 1 : 0;
     workAboutProgressRef.current = 0;
@@ -224,6 +224,9 @@ export const App: React.FC = () => {
     setAboutPinnedEarly(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setViewMode(mode);
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    });
   };
 
   const handleSetViewMode = (mode: 'featured' | 'full') => {
