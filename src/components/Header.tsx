@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { PROFILE } from '../data/projects';
 import type { I18nStrings } from '../data/i18n';
+
+export type NavSection = 'top' | 'work' | 'about' | 'contact';
 
 interface HeaderProps {
   t: I18nStrings;
   viewMode: 'featured' | 'full';
+  activeSection?: NavSection;
   hidden?: boolean;
   compact?: boolean;
   onSetViewMode: (mode: 'featured' | 'full') => void;
@@ -14,20 +17,41 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   t,
   viewMode,
+  activeSection = 'top',
   hidden = false,
   compact = false,
   onSetViewMode,
   onScrollTo,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (hidden) setMobileMenuOpen(false);
+  }, [hidden]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const handleNavClick = (id: NavSection) => {
+    setMobileMenuOpen(false);
+    onScrollTo(id);
+  };
+
   return (
     <header className={`bar${hidden ? ' is-hidden' : ''}${compact ? ' is-compact' : ''}`}>
       <a
         href="#top"
         className="brand"
-        tabIndex={hidden || compact ? -1 : 0}
+        tabIndex={hidden ? -1 : 0}
         onClick={(e) => {
           e.preventDefault();
-          onScrollTo('top');
+          handleNavClick('top');
         }}
       >
         <span className="brand__first">{PROFILE.firstName}</span>
@@ -38,54 +62,103 @@ export const Header: React.FC<HeaderProps> = ({
       <nav className="bar__nav" aria-label="Primary navigation">
         <a
           href="#work"
-          tabIndex={hidden || compact ? -1 : 0}
+          className={activeSection === 'work' ? 'is-active' : undefined}
+          aria-current={activeSection === 'work' ? 'location' : undefined}
+          tabIndex={hidden ? -1 : 0}
           onClick={(e) => {
             e.preventDefault();
-            onScrollTo('work');
+            handleNavClick('work');
           }}
         >
           {t.navWork}
         </a>
         <a
           href="#about"
-          tabIndex={hidden || compact ? -1 : 0}
+          className={activeSection === 'about' ? 'is-active' : undefined}
+          aria-current={activeSection === 'about' ? 'location' : undefined}
+          tabIndex={hidden ? -1 : 0}
           onClick={(e) => {
             e.preventDefault();
-            onScrollTo('about');
+            handleNavClick('about');
           }}
         >
           {t.navAbout}
         </a>
         <a
           href="#contact"
-          tabIndex={hidden || compact ? -1 : 0}
+          className={activeSection === 'contact' ? 'is-active' : undefined}
+          aria-current={activeSection === 'contact' ? 'location' : undefined}
+          tabIndex={hidden ? -1 : 0}
           onClick={(e) => {
             e.preventDefault();
-            onScrollTo('contact');
+            handleNavClick('contact');
           }}
         >
           {t.navContact}
         </a>
       </nav>
 
-      <div className="view" role="group" aria-label="Portfolio view mode">
+      <div className="bar__right">
+        <div className="view" role="group" aria-label="Portfolio view mode">
+          <button
+            type="button"
+            className={`view__btn${viewMode === 'featured' ? ' is-active' : ''}`}
+            tabIndex={hidden ? -1 : 0}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onSetViewMode('featured');
+            }}
+          >
+            <span>{t.modeFeatured}</span>
+            <span className="view__dot" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`view__btn${viewMode === 'full' ? ' is-active' : ''}`}
+            tabIndex={hidden ? -1 : 0}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onSetViewMode('full');
+            }}
+          >
+            <span>{t.modeFull}</span>
+            <span className="view__dot" aria-hidden="true" />
+          </button>
+        </div>
+
         <button
           type="button"
-          className={`view__btn${viewMode === 'featured' ? ' is-active' : ''}`}
-          onClick={() => onSetViewMode('featured')}
+          className={`bar__menu-btn${mobileMenuOpen ? ' is-open' : ''}`}
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-drawer"
+          tabIndex={hidden ? -1 : 0}
+          onClick={() => setMobileMenuOpen((v) => !v)}
         >
-          <span>{t.modeFeatured}</span>
-          <span className="view__dot" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={`view__btn${viewMode === 'full' ? ' is-active' : ''}`}
-          onClick={() => onSetViewMode('full')}
-        >
-          <span>{t.modeFull}</span>
-          <span className="view__dot" aria-hidden="true" />
+          <span />
+          <span />
         </button>
       </div>
+
+      {mobileMenuOpen && !hidden && (
+        <nav id="mobile-nav-drawer" className="bar__mobile-nav" aria-label="Mobile navigation">
+          {(['work', 'about', 'contact'] as const).map((sec) => {
+            const label = sec === 'work' ? t.navWork : sec === 'about' ? t.navAbout : t.navContact;
+            return (
+              <button
+                key={sec}
+                type="button"
+                className={`bar__mobile-link${activeSection === sec ? ' is-active' : ''}`}
+                aria-current={activeSection === sec ? 'location' : undefined}
+                onClick={() => handleNavClick(sec)}
+              >
+                <span>{label}</span>
+                {activeSection === sec && <span className="view__dot is-on" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </header>
   );
 };

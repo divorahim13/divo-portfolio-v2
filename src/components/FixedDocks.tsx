@@ -8,10 +8,13 @@ interface FixedDocksProps {
   soundOn: boolean;
   hideDock?: boolean;
   hideFab?: boolean;
+  hideSideTab?: boolean;
+  atContact?: boolean;
   onSetLang: (lang: Lang) => void;
   onToggleSound: () => void;
   onOpenContact: () => void;
   onScrollToContact: () => void;
+  onScrollToTop?: () => void;
 }
 
 export const FixedDocks: React.FC<FixedDocksProps> = ({
@@ -20,10 +23,13 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
   soundOn,
   hideDock = false,
   hideFab = false,
+  hideSideTab = false,
+  atContact = false,
   onSetLang,
   onToggleSound,
   onOpenContact,
   onScrollToContact,
+  onScrollToTop,
 }) => {
   const eqCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -109,15 +115,17 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
 
       <button
         type="button"
-        className="side-tab"
-        onClick={onScrollToContact}
-        aria-label="Divo Tarjono 2026 Portfolio Index"
+        className={`side-tab${hideSideTab ? ' is-hidden' : ''}`}
+        tabIndex={hideSideTab ? -1 : 0}
+        aria-hidden={hideSideTab}
+        onClick={atContact && onScrollToTop ? onScrollToTop : onScrollToContact}
+        aria-label={atContact ? 'Back to top' : 'Jump to contact section'}
         data-cursor="Open"
       >
         <span className="side-tab__mark">
           D<span>.</span>
         </span>
-        <span className="side-tab__vert">2026 · Folio</span>
+        <span className="side-tab__vert">{atContact ? '↑ TOP' : '2026 · Folio'}</span>
       </button>
     </>
   );

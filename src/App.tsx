@@ -14,7 +14,7 @@ import { soundEngine } from './utils/audio';
 import { CustomCursor } from './components/CustomCursor';
 import { IntroGate } from './components/IntroGate';
 import { FlockTransition } from './components/FlockTransition';
-import { Header } from './components/Header';
+import { Header, type NavSection } from './components/Header';
 import { FixedDocks } from './components/FixedDocks';
 import { HeroVault } from './components/HeroVault';
 import { HeroWorkFlock, type ScreenRect } from './components/HeroWorkFlock';
@@ -26,8 +26,12 @@ import { ProjectLightbox } from './components/ProjectLightbox';
 import { ContactModal } from './components/ContactModal';
 
 export const App: React.FC = () => {
+  const initialHash =
+    typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+  const hasSectionHash = initialHash === 'work' || initialHash === 'about' || initialHash === 'contact';
   const skipGate =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('skip') === '1';
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('skip') === '1' || hasSectionHash);
 
   const [gateOpen, setGateOpen] = useState(!skipGate);
   const [gateTuned, setGateTuned] = useState(skipGate);
@@ -42,6 +46,7 @@ export const App: React.FC = () => {
   const [contactScope, setContactScope] = useState('');
   const [pastHero, setPastHero] = useState(false);
   const [atContact, setAtContact] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavSection>('top');
   const [workFlockDone, setWorkFlockDone] = useState(false);
 
   const heroWorkProgressRef = useRef(0);
@@ -91,11 +96,12 @@ export const App: React.FC = () => {
     return out;
   }, []);
 
-  // Lock page scroll while IntroGate is open so no background scrollbar renders
+  // Lock background page scroll while IntroGate, ProjectLightbox, or ContactModal is open
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
-    if (gateOpen) {
+    const locked = gateOpen || Boolean(selectedProjectId) || contactOpen;
+    if (locked) {
       html.style.overflow = 'hidden';
       body.style.overflow = 'hidden';
     } else {
@@ -106,24 +112,33 @@ export const App: React.FC = () => {
       html.style.overflow = '';
       body.style.overflow = '';
     };
-  }, [gateOpen]);
+  }, [gateOpen, selectedProjectId, contactOpen]);
 
-  // Track scroll position to clean up fixed header & floating contact CTA on inner sections
+  // Track active section spy + header compact + floating contact CTA state
   useEffect(() => {
     const updateScrollState = () => {
+      const vh = window.innerHeight || 900;
       const workEl = document.getElementById('work');
+      const aboutEl = document.getElementById('about');
+      const contactEl = document.getElementById('contact');
+
       if (workEl && viewMode === 'featured') {
         setPastHero(workEl.getBoundingClientRect().top <= 40);
       } else {
-        setPastHero(window.scrollY > window.innerHeight * 0.52);
+        setPastHero(window.scrollY > vh * 0.35);
       }
-      const contactEl = document.getElementById('contact');
-      if (contactEl) {
-        const rect = contactEl.getBoundingClientRect();
-        setAtContact(rect.top < window.innerHeight * 0.62);
-      } else {
-        setAtContact(false);
-      }
+
+      const contactTop = contactEl ? contactEl.getBoundingClientRect().top : Infinity;
+      const aboutTop = aboutEl ? aboutEl.getBoundingClientRect().top : Infinity;
+      const workTop = workEl ? workEl.getBoundingClientRect().top : Infinity;
+
+      setAtContact(contactTop < vh * 0.62);
+
+      let nextSec: NavSection = 'top';
+      if (contactTop <= vh * 0.55) nextSec = 'contact';
+      else if (aboutTop <= vh * 0.45) nextSec = 'about';
+      else if (workTop <= vh * 0.35) nextSec = 'work';
+      setActiveSection(nextSec);
     };
     window.addEventListener('scroll', updateScrollState, { passive: true });
     window.addEventListener('resize', updateScrollState, { passive: true });
@@ -134,7 +149,24 @@ export const App: React.FC = () => {
     };
   }, [viewMode]);
 
+  // Honor deep-link section hash on first load (after gate bypass)
+  useEffect(() => {
+    if (!hasSectionHash) return;
+    const id = window.setTimeout(() => {
+      const target = document.getElementById(initialHash);
+      if (target) {
+        const y = Math.ceil(target.getBoundingClientRect().top + window.scrollY) + (initialHash === 'contact' ? 0 : 2);
+        window.scrollTo({ top: y, behavior: motionEnabled ? 'smooth' : 'auto' });
+      }
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const handleEnterGate = () => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setActiveReel(0);
+    heroWorkProgressRef.current = viewMode === 'full' ? 1 : 0;
+    setWorkFlockDone(viewMode === 'full');
     setGateOpen(false);
     if (motionEnabled) setFlockActive(true);
     soundEngine.playTuneIn();
@@ -148,9 +180,20 @@ export const App: React.FC = () => {
   };
 
   const handleSetViewMode = (mode: 'featured' | 'full') => {
-    setViewMode(mode);
+    setSelectedProjectId(null);
+    setContactOpen(false);
     soundEngine.playTick(540);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (mode === viewMode) {
+      window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setActiveReel(0);
+    heroWorkProgressRef.current = mode === 'full' ? 1 : 0;
+    setWorkFlockDone(mode === 'full');
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setViewMode(mode);
   };
 
   const handleOpenProject = (item: ProjectItem) => {
@@ -160,16 +203,41 @@ export const App: React.FC = () => {
 
   const handleScrollTo = (id: string) => {
     soundEngine.playTick(500);
-    if (id === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    setSelectedProjectId(null);
+    setContactOpen(false);
+    if (gateOpen) setGateOpen(false);
+
+    const applyScroll = () => {
+      if (id === 'top') {
+        window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+      const el = document.getElementById(id);
+      if (el) {
+        const offset = id === 'work' || id === 'about' ? 2 : 0;
+        const targetY = Math.max(0, Math.ceil(el.getBoundingClientRect().top + window.scrollY) + offset);
+        window.scrollTo({ top: targetY, behavior: motionEnabled ? 'smooth' : 'auto' });
+        window.history.replaceState(null, '', `#${id}`);
+      }
+    };
+
+    if (gateOpen) {
+      window.requestAnimationFrame(applyScroll);
+    } else {
+      applyScroll();
     }
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleReplayIntro = () => {
+    setSelectedProjectId(null);
+    setContactOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    setViewMode('featured');
+    setActiveReel(0);
+    heroWorkProgressRef.current = 0;
+    setWorkFlockDone(false);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setGateTuned(false);
     setGateOpen(true);
   };
@@ -205,6 +273,7 @@ export const App: React.FC = () => {
       <Header
         t={t}
         viewMode={viewMode}
+        activeSection={activeSection}
         hidden={gateOpen}
         compact={pastHero || viewMode === 'full'}
         onSetViewMode={handleSetViewMode}
@@ -277,6 +346,8 @@ export const App: React.FC = () => {
         soundOn={soundOn}
         hideDock={gateOpen && !gateTuned}
         hideFab={gateOpen || atContact || viewMode === 'full'}
+        hideSideTab={gateOpen}
+        atContact={atContact}
         onSetLang={(l) => {
           setLang(l);
           soundEngine.playTick(660);
@@ -287,6 +358,7 @@ export const App: React.FC = () => {
           setContactOpen(true);
         }}
         onScrollToContact={() => handleScrollTo('contact')}
+        onScrollToTop={() => handleScrollTo('top')}
       />
 
       <ProjectLightbox

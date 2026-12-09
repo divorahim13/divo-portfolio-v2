@@ -71,10 +71,22 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const rawPtrRef = useRef({ x: -999, y: -999, inside: false });
   const smoothPtrRef = useRef({ x: -999, y: -999, vx: 0, vy: 0, inside: false });
   const radiusThresholdRef = useRef<number>(180);
+  const tunedRef = useRef(!motionEnabled);
+  const leavingRef = useRef(false);
+  const enterTimerRef = useRef<number | null>(null);
   const onTuneReadyRef = useRef(onTuneReady);
   onTuneReadyRef.current = onTuneReady;
+  const onEnterRef = useRef(onEnter);
+  onEnterRef.current = onEnter;
 
   const [leaving, setLeaving] = useState(false);
+
+  const triggerEnter = () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    enterTimerRef.current = window.setTimeout(() => onEnterRef.current(), 420);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -336,6 +348,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
       if (!tunedFired && elapsed >= 2100) {
         tunedFired = true;
+        tunedRef.current = true;
         onTuneReadyRef.current?.();
       }
 
@@ -790,11 +803,32 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     }
   };
 
-  const triggerEnter = () => {
-    if (leaving) return;
-    setLeaving(true);
-    window.setTimeout(onEnter, 420);
-  };
+  // Global keyboard & scroll-down entry support while IntroGate is open
+  useEffect(() => {
+    tunedRef.current = !motionEnabled;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.closest('.dock')) return;
+      e.preventDefault();
+      triggerEnter();
+    };
+    const handleWheel = (e: WheelEvent) => {
+      if (!tunedRef.current) return;
+      if (e.deltaY > 28) {
+        triggerEnter();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('wheel', handleWheel);
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+      }
+    };
+  }, [motionEnabled]);
 
   return (
     <div
