@@ -1245,6 +1245,14 @@ a {
   opacity: 0;
 }
 
+.op.is-card-wiping .op__card--first {
+  clip-path: inset(0 calc((1 - var(--card0-wipe, 1)) * 100%) 0 0 round 14px);
+}
+
+.op.is-card-wiping .op__card:not(.op__card--first) {
+  opacity: calc(var(--op-other-cards, 1) * 0.45) !important;
+}
+
 .op__top {
   position: relative;
   display: flex;
@@ -2305,12 +2313,15 @@ a {
     gap: 16px;
   }
   .op__card--flush-left,
-  .op__card--flush-right {
+  .op__card--flush-right,
+  .op.is-card-wiping .op__card--first,
+  .op.is-card-wiping .op__card:not(.op__card--first) {
     position: relative;
     left: auto;
     right: auto;
     top: auto;
     transform: none !important;
+    clip-path: none !important;
     opacity: 1 !important;
     width: 100%;
     padding: 18px;

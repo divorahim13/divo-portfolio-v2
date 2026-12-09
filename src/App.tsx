@@ -55,6 +55,7 @@ export const App: React.FC = () => {
   const [workExitingToAbout, setWorkExitingToAbout] = useState(false);
   const [aboutInbound, setAboutInbound] = useState(false);
   const [aboutPinnedEarly, setAboutPinnedEarly] = useState(false);
+  const [aboutCardWiping, setAboutCardWiping] = useState(false);
 
   const userMutedRef = useRef(false);
   const heroWorkProgressRef = useRef(0);
@@ -195,6 +196,7 @@ export const App: React.FC = () => {
     setWorkExitingToAbout(false);
     setAboutInbound(false);
     setAboutPinnedEarly(false);
+    setAboutCardWiping(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setHeroEntrySeq((s) => s + 1);
     if (motionEnabled) setFlockActive(true);
@@ -222,6 +224,7 @@ export const App: React.FC = () => {
     setWorkExitingToAbout(false);
     setAboutInbound(false);
     setAboutPinnedEarly(false);
+    setAboutCardWiping(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setViewMode(mode);
     window.requestAnimationFrame(() => {
@@ -266,11 +269,13 @@ export const App: React.FC = () => {
       setWorkExitingToAbout(false);
       setAboutInbound(false);
       setAboutPinnedEarly(false);
+      setAboutCardWiping(false);
     } else if (id === 'top' || id === 'work') {
       workAboutProgressRef.current = 0;
       setWorkExitingToAbout(false);
       setAboutInbound(false);
       setAboutPinnedEarly(false);
+      setAboutCardWiping(false);
     }
 
     const applyScroll = () => {
@@ -308,6 +313,7 @@ export const App: React.FC = () => {
     setWorkExitingToAbout(false);
     setAboutInbound(false);
     setAboutPinnedEarly(false);
+    setAboutCardWiping(false);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setGateTuned(false);
     setGateOpen(true);
@@ -358,10 +364,16 @@ export const App: React.FC = () => {
         srcRectRef={workFrameRectRef}
         aboutStageRectRef={aboutStageRectRef}
         aboutCardRectRef={aboutCardRectRef}
-        onPhaseChange={({ hidingWork, aboutInbound: nextInbound, aboutPinnedEarly: nextPinned }) => {
+        onPhaseChange={({
+          hidingWork,
+          aboutInbound: nextInbound,
+          aboutPinnedEarly: nextPinned,
+          aboutCardWiping: nextWiping,
+        }) => {
           setWorkExitingToAbout(hidingWork);
           setAboutInbound(nextInbound);
           setAboutPinnedEarly(nextPinned);
+          setAboutCardWiping(nextWiping);
         }}
         onPeelTrigger={() => soundEngine.playWorkToAboutPeel()}
       />
@@ -423,6 +435,7 @@ export const App: React.FC = () => {
           motionEnabled={motionEnabled}
           inbound={aboutInbound}
           pinnedEarly={aboutPinnedEarly}
+          cardWiping={aboutCardWiping}
           workAboutProgressRef={workAboutProgressRef}
           stageRectRef={aboutStageRectRef}
           firstCardRectRef={aboutCardRectRef}

@@ -10,6 +10,7 @@ export interface AboutTimelineProps {
   motionEnabled?: boolean;
   inbound?: boolean;
   pinnedEarly?: boolean;
+  cardWiping?: boolean;
   workAboutProgressRef?: React.MutableRefObject<number>;
   stageRectRef?: React.MutableRefObject<ScreenRect | null>;
   firstCardRectRef?: React.MutableRefObject<ScreenRect | null>;
@@ -26,6 +27,7 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   motionEnabled = true,
   inbound = false,
   pinnedEarly = false,
+  cardWiping = false,
   workAboutProgressRef,
   stageRectRef,
   firstCardRectRef,
@@ -363,7 +365,12 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
     window.scrollTo({ top: topAbs, behavior: motionEnabled ? 'smooth' : 'auto' });
   };
 
-  const sectionClass = ['op', inbound ? 'is-inbound' : '', pinnedEarly ? 'is-pinned-early' : '']
+  const sectionClass = [
+    'op',
+    inbound ? 'is-inbound' : '',
+    pinnedEarly ? 'is-pinned-early' : '',
+    cardWiping ? 'is-card-wiping' : '',
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -408,8 +415,8 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
                       cardRefs.current[i] = el;
                     }}
                     className={`op__card ${isRight ? 'op__card--flush-right' : 'op__card--flush-left'}${
-                      isActive ? ' is-current' : ''
-                    }`}
+                      i === 0 ? ' op__card--first' : ''
+                    }${isActive ? ' is-current' : ''}`}
                   >
                     <div className="op__card-year">
                       {ch.index} / {ch.year}
