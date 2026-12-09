@@ -548,7 +548,7 @@ a {
 .hero {
   position: relative;
   width: 100%;
-  height: 500vh;
+  height: 520vh;
   background: var(--bg);
 }
 
@@ -823,61 +823,27 @@ a {
 .make {
   position: relative;
   z-index: 20;
-  margin-top: -28vh;
-  --make-enter: 1;
+  background: var(--bg);
 }
 
-.make__bridge {
-  position: relative;
-  width: 100%;
-  height: 28vh;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(9, 12, 18, 0) 0%,
-    rgba(9, 12, 18, 0.54) 48%,
-    rgba(9, 12, 18, 0.94) 84%,
-    var(--bg) 100%
-  );
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.make__spark-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.make__horizon-beam {
-  position: relative;
-  z-index: 3;
-  width: min(86vw, 1240px);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(242, 242, 239, 0.14) 22%,
-    rgba(251, 94, 40, 0.68) 50%,
-    rgba(242, 242, 239, 0.14) 78%,
-    transparent 100%
-  );
-  box-shadow: 0 0 24px rgba(251, 94, 40, 0.35);
-  transform: scaleX(calc(0.14 + 0.86 * var(--make-enter, 1)));
-  opacity: calc(0.2 + 0.8 * var(--make-enter, 1));
-  will-change: transform, opacity;
+.hero + .make {
+  margin-top: -100vh;
 }
 
 .make__track {
   position: relative;
   min-height: 230vh;
   background: var(--bg);
+}
+
+.make.is-held,
+.make.is-held .make__track {
+  background: transparent;
+}
+
+.make.is-held .make__frame {
+  background: transparent;
+  pointer-events: none;
 }
 
 .make__pin {
@@ -892,14 +858,51 @@ a {
   gap: clamp(28px, 4vw, 68px);
   align-items: center;
   overflow: hidden;
+  will-change: transform;
 }
 
 .make__side {
   display: flex;
   flex-direction: column;
-  opacity: calc(0.18 + 0.82 * var(--make-enter, 1));
-  transform: translate3d(0, calc((1 - var(--make-enter, 1)) * 42px), 0);
-  will-change: transform, opacity;
+}
+
+.make [data-arrive] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.make.is-in [data-arrive] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.46s var(--ease-out) calc(var(--ai, 0) * 60ms),
+    transform 0.46s var(--ease-out) calc(var(--ai, 0) * 60ms);
+}
+
+.make [data-land] {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.32s ease, transform 0.32s var(--ease-out);
+}
+
+.make.is-landed [data-land] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.make:not(.is-flock-done) .make__chevron-canvas {
+  opacity: 0;
+  transition: none;
+}
+
+.vx-flock-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 25;
+  pointer-events: none;
+  display: block;
 }
 
 .make__list {
@@ -1007,11 +1010,6 @@ a {
 .make__frame-col {
   display: flex;
   align-items: center;
-  opacity: calc(0.12 + 0.88 * var(--make-enter, 1));
-  transform: translate3d(0, calc((1 - var(--make-enter, 1)) * 68px), 0)
-    scale(calc(0.94 + 0.06 * var(--make-enter, 1)));
-  transform-origin: center center;
-  will-change: transform, opacity;
 }
 
 .make__frame {
@@ -2019,6 +2017,17 @@ a {
     bottom: 72px;
   }
 
+  .hero + .make {
+    margin-top: 0;
+  }
+  .vx-flock-canvas {
+    display: none;
+  }
+  .make [data-arrive],
+  .make [data-land] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   .make__track {
     min-height: auto;
   }

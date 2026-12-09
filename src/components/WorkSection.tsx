@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, ServiceItem } from '../data/projects';
+import type { ScreenRect } from './HeroWorkFlock';
 
 interface WorkSectionProps {
   t: I18nStrings;
   services: ServiceItem[];
   projects: ProjectItem[];
   motionEnabled: boolean;
+  hasHeroAbove?: boolean;
+  flockDone?: boolean;
+  transitionProgressRef?: React.MutableRefObject<number>;
+  frameRectRef?: React.MutableRefObject<ScreenRect | null>;
   onOpenProject: (item: ProjectItem) => void;
   onTick?: () => void;
 }
@@ -16,16 +21,25 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   services,
   projects,
   motionEnabled,
+  hasHeroAbove = false,
+  flockDone = true,
+  transitionProgressRef,
+  frameRectRef,
   onOpenProject,
   onTick,
 }) => {
   const [openIdx, setOpenIdx] = useState(0);
+  const [phaseFlags, setPhaseFlags] = useState(() => ({
+    held: hasHeroAbove && motionEnabled,
+    inView: !hasHeroAbove || !motionEnabled,
+    landed: !hasHeroAbove || !motionEnabled,
+  }));
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -1, y: -1, inside: false });
-  const enterPRef = useRef(1);
   const prevRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
   const currRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
   const lastScrollBandRef = useRef(-1);
@@ -34,21 +48,61 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   const activeService = services[openIdx] ?? services[0];
   const previewProject = projectById(activeService.previewId);
 
-  // Scroll-linked bespoke entrance transition + desktop accordion progression across 6 disciplines
+  // Overlap counter-pin transition from HeroVault (is-held -> is-in -> is-landed) + desktop accordion progression
   useEffect(() => {
     const onScroll = () => {
+      const sec = sectionRef.current;
+      const pin = pinRef.current;
       const el = trackRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
+      if (!sec || !pin || !el) return;
+
       const vh = window.innerHeight || 900;
-      const rawEnter = !motionEnabled ? 1 : 1 - Math.min(1, Math.max(0, rect.top / (vh * 0.88)));
-      const easeEnter = rawEnter * rawEnter * (3 - 2 * rawEnter);
-      enterPRef.current = easeEnter;
-      if (sectionRef.current) {
-        sectionRef.current.style.setProperty('--make-enter', easeEnter.toFixed(4));
+      const secRect = sec.getBoundingClientRect();
+
+      if (hasHeroAbove && window.innerWidth > 760 && motionEnabled) {
+        const vxP = Math.min(1, Math.max(0, 1 - secRect.top / vh));
+        if (transitionProgressRef) transitionProgressRef.current = vxP;
+
+        const nextHeld = secRect.top > 1;
+        const nextIn = vxP >= 0.28;
+        const nextLanded = vxP >= 0.94;
+        setPhaseFlags((prev) =>
+          prev.held === nextHeld && prev.inView === nextIn && prev.landed === nextLanded
+            ? prev
+            : { held: nextHeld, inView: nextIn, landed: nextLanded }
+        );
+
+        if (secRect.top > 0) {
+          pin.style.transform = `translate3d(0, ${(-secRect.top).toFixed(2)}px, 0)`;
+          if (lastScrollBandRef.current !== 0) {
+            lastScrollBandRef.current = 0;
+            setOpenIdx(0);
+          }
+        } else {
+          pin.style.transform = '';
+        }
+      } else {
+        if (transitionProgressRef) transitionProgressRef.current = 1;
+        setPhaseFlags((prev) =>
+          !prev.held && prev.inView && prev.landed ? prev : { held: false, inView: true, landed: true }
+        );
+        pin.style.transform = '';
+      }
+
+      if (frameRef.current && frameRectRef) {
+        const fRect = frameRef.current.getBoundingClientRect();
+        if (fRect.width > 40 && fRect.height > 20) {
+          frameRectRef.current = {
+            left: fRect.left,
+            top: fRect.top,
+            width: fRect.width,
+            height: fRect.height,
+          };
+        }
       }
 
       if (window.innerWidth <= 760) return;
+      const rect = el.getBoundingClientRect();
       const span = Math.max(1, el.offsetHeight - vh);
       if (rect.top > 40 || rect.bottom < vh - 40) return;
       const p = Math.max(0, Math.min(0.999, -rect.top / span));
@@ -65,129 +119,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [services.length, motionEnabled]);
-
-  // Section 1 -> Section 2 luminous ember spark cascade bridging across .make__bridge
-  useEffect(() => {
-    const sparkCanvas = sparkCanvasRef.current;
-    if (!sparkCanvas) return;
-    const sctx = sparkCanvas.getContext('2d');
-    if (!sctx) return;
-
-    const count = 132;
-    const particles = Array.from({ length: count }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      vx: (Math.random() - 0.5) * 0.045,
-      vy: 0.34 + Math.random() * 0.65,
-      size: 1.4 + Math.random() * 2.5,
-      life: Math.random(),
-      phase: Math.random() * Math.PI * 2,
-      hot: Math.random(),
-    }));
-
-    let raf = 0;
-    let disposed = false;
-    let isVisible = true;
-    let lastT = performance.now();
-
-    const drawSparks = (now: number) => {
-      if (disposed || !isVisible) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
-      lastT = now;
-
-      const w = sparkCanvas.clientWidth || window.innerWidth || 1280;
-      const h = sparkCanvas.clientHeight || 220;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      if (sparkCanvas.width !== Math.floor(w * dpr) || sparkCanvas.height !== Math.floor(h * dpr)) {
-        sparkCanvas.width = Math.floor(w * dpr);
-        sparkCanvas.height = Math.floor(h * dpr);
-      }
-      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sctx.clearRect(0, 0, w, h);
-
-      const enterVal = enterPRef.current;
-      // Rich cascade during bridge entry & steady warm embers above the horizon beam
-      const handoffBoost = Math.sin(Math.min(1, Math.max(0, enterVal)) * Math.PI);
-      const bridgeAlpha = motionEnabled ? 0.52 + handoffBoost * 0.48 : 0.45;
-
-      sctx.save();
-      sctx.globalCompositeOperation = 'lighter';
-      const tSec = now * 0.001;
-
-      for (let i = 0; i < count; i++) {
-        const pt = particles[i];
-        if (motionEnabled) {
-          pt.x += (pt.vx + Math.sin(tSec * 2.2 + pt.phase) * 0.015) * dt;
-          pt.y += pt.vy * dt * (0.75 + handoffBoost * 1.15);
-          if (pt.y > 1.06) {
-            pt.y = -0.06;
-            pt.x = Math.random();
-          }
-          if (pt.x < -0.02) pt.x = 1.02;
-          if (pt.x > 1.02) pt.x = -0.02;
-        }
-
-        const edgeFade = Math.sin(Math.min(1, Math.max(0, pt.y)) * Math.PI);
-        const alpha = bridgeAlpha * edgeFade * (0.48 + 0.52 * pt.hot);
-        if (alpha <= 0.015) continue;
-
-        const px = pt.x * w;
-        const py = pt.y * h;
-        const tailLen = (8 + pt.vy * 16) * (0.7 + handoffBoost * 0.9);
-        const tx = px - pt.vx * 180;
-        const ty = py - tailLen;
-
-        const r = 251;
-        const g = Math.round(94 + pt.hot * 112);
-        const b = Math.round(40 + pt.hot * 110);
-
-        const grad = sctx.createLinearGradient(tx, ty, px, py);
-        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.92).toFixed(3)})`);
-        sctx.strokeStyle = grad;
-        sctx.lineWidth = pt.size * 0.95;
-        sctx.lineCap = 'round';
-        sctx.beginPath();
-        sctx.moveTo(tx, ty);
-        sctx.lineTo(px, py);
-        sctx.stroke();
-
-        sctx.fillStyle = `rgba(255, ${Math.min(255, g + 35)}, ${Math.min(255, b + 55)}, ${Math.min(1, alpha * 1.15).toFixed(3)})`;
-        sctx.beginPath();
-        sctx.arc(px, py, pt.size * 0.72, 0, Math.PI * 2);
-        sctx.fill();
-      }
-      sctx.restore();
-
-      if (motionEnabled && isVisible) {
-        raf = requestAnimationFrame(drawSparks);
-      }
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const nextVis = entries[0]?.isIntersecting ?? true;
-        if (nextVis !== isVisible) {
-          isVisible = nextVis;
-          cancelAnimationFrame(raf);
-          if (isVisible) {
-            lastT = performance.now();
-            raf = requestAnimationFrame(drawSparks);
-          }
-        }
-      },
-      { threshold: 0.01 }
-    );
-    observer.observe(sparkCanvas);
-    raf = requestAnimationFrame(drawSparks);
-
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [motionEnabled]);
+  }, [services.length, motionEnabled, hasHeroAbove, transitionProgressRef, frameRectRef]);
 
   // Real-time rasterized full-RGB 54x30 'v' chevron preview matrix over faint scanlines (frameless reference match)
   useEffect(() => {
@@ -375,16 +307,27 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     };
   }, [previewProject, motionEnabled]);
 
+  const isFlockVisible = flockDone !== false || !hasHeroAbove || !motionEnabled;
+  const makeClass = [
+    'make',
+    phaseFlags.held ? 'is-held' : '',
+    phaseFlags.inView ? 'is-in' : '',
+    phaseFlags.landed ? 'is-landed' : '',
+    isFlockVisible ? 'is-flock-done' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <section ref={sectionRef} className="make">
-      <div className="make__bridge" aria-hidden="true">
-        <canvas ref={sparkCanvasRef} className="make__spark-canvas" />
-        <div className="make__horizon-beam" />
-      </div>
-      <div id="work" ref={trackRef} className="make__track">
-        <div className="make__pin">
+    <section
+      id="work"
+      ref={sectionRef}
+      className={makeClass}
+    >
+      <div ref={trackRef} className="make__track">
+        <div ref={pinRef} className="make__pin">
           <div className="make__side">
-            <div className="wave-eyebrow">
+            <div className="wave-eyebrow" data-arrive="" style={{ '--ai': 0 } as React.CSSProperties}>
               <svg className="wave-svg" viewBox="0 0 68 22" fill="none" aria-hidden="true">
                 <path
                   d="M2 10 L10 18 L18 6 L26 14 L34 8 L42 13 L50 9 L58 11 L66 10"
@@ -403,7 +346,12 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                 const isOpen = idx === openIdx;
                 const inlinePreview = projectById(srv.previewId);
                 return (
-                  <div key={srv.num} className={`make__row${isOpen ? ' is-open' : ''}`}>
+                  <div
+                    key={srv.num}
+                    className={`make__row${isOpen ? ' is-open' : ''}`}
+                    data-arrive=""
+                    style={{ '--ai': idx + 1 } as React.CSSProperties}
+                  >
                     <button
                       type="button"
                       className="make__trigger"
@@ -466,7 +414,11 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
               })}
             </div>
 
-            <p className="make__tools">
+            <p
+              className="make__tools"
+              data-arrive=""
+              style={{ '--ai': services.length + 1 } as React.CSSProperties}
+            >
               <strong>{t.workToolsLabel}</strong> TypeScript, React 19, Next.js, Cloudflare Workers &amp; D1, Rust, DIV
               Lang, Python CUDA, Blender 5.1, Three.js, Godot 4.7, PostgreSQL, Docker.
             </p>
@@ -474,6 +426,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
           <div className="make__frame-col">
             <div
+              ref={frameRef}
               className="make__frame"
               role="button"
               tabIndex={0}
@@ -496,12 +449,12 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
               <img className="make__photo" src={previewProject.image} alt={previewProject.title} />
               <canvas ref={canvasRef} className="make__chevron-canvas" aria-hidden="true" />
 
-              <div className="hero__pill">
+              <div className="hero__pill" data-land="">
                 <span>{previewProject.title}</span>
                 <span className="hero__pill-sub">{previewProject.status}</span>
               </div>
 
-              <span className="hero__play" aria-hidden="true">
+              <span className="hero__play" aria-hidden="true" data-land="">
                 {activeService.isExternal ? (
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                     <line x1="7" y1="17" x2="17" y2="7" />

@@ -9,11 +9,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PROJECTS, type ProjectItem } from '../data/projects';
 import { createVaultAtlasTexture } from '../utils/vaultAtlas';
 import { createFeaturedScreenTexture } from '../utils/featuredScreenTexture';
+import type { ScreenRect } from './HeroWorkFlock';
 
 interface HeroVaultProps {
   reels: ProjectItem[];
   activeIndex: number;
   motionEnabled: boolean;
+  transitionProgressRef?: React.MutableRefObject<number>;
+  lastCardRectRef?: React.MutableRefObject<ScreenRect | null>;
   onSelectIndex: (idx: number) => void;
   onOpenProject: (item: ProjectItem) => void;
 }
@@ -132,6 +135,8 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   reels,
   activeIndex,
   motionEnabled,
+  transitionProgressRef,
+  lastCardRectRef,
   onSelectIndex,
   onOpenProject,
 }) => {
@@ -144,6 +149,11 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   const lastScrollTimeRef = useRef(0);
   const [showreelCut, setShowreelCut] = useState(0);
   const setShowreelCutRef = useRef<((cut: number) => void) | null>(null);
+
+  const transitionProgressPropRef = useRef(transitionProgressRef);
+  transitionProgressPropRef.current = transitionProgressRef;
+  const lastCardRectPropRef = useRef(lastCardRectRef);
+  lastCardRectPropRef.current = lastCardRectRef;
 
   const reelsRef = useRef(reels);
   reelsRef.current = reels;
@@ -175,26 +185,33 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       onSelectIndex(clamped);
       const sec = sectionRef.current;
       if (!sec) return;
-      const runway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const targetTop = sec.offsetTop + (clamped / Math.max(1, reels.length - 1)) * (runway * 0.88);
+      const heroRunway = Math.max(1, sec.offsetHeight - window.innerHeight);
+      const transitionSpan = window.innerWidth > 760 ? Math.min(window.innerHeight, heroRunway * 0.4) : 0;
+      const reelSpan = Math.max(1, heroRunway - transitionSpan);
+      const targetTop = sec.offsetTop + (clamped / Math.max(1, reels.length - 1)) * reelSpan;
       window.scrollTo({ top: targetTop, behavior: 'smooth' });
     },
     [reels.length, onSelectIndex]
   );
 
-  // Sync vertical scroll inside pinned 500vh Hero runway (0..88% stations, 88%..100% exit glide into #work)
+  // Sync vertical scroll inside pinned 520vh Hero runway (first slice reels, final 100vh chevron flock into #work)
   useEffect(() => {
     const syncScroll = () => {
       const sec = sectionRef.current;
       if (!sec) return;
       const rect = sec.getBoundingClientRect();
-      const runway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const rawP = -rect.top / runway;
-      const p = Math.min(1, Math.max(0, rawP / 0.88));
+      const heroRunway = Math.max(1, sec.offsetHeight - window.innerHeight);
+      const transitionSpan = window.innerWidth > 760 ? Math.min(window.innerHeight, heroRunway * 0.4) : 0;
+      const reelSpan = Math.max(1, heroRunway - transitionSpan);
+      const rawP = -rect.top / reelSpan;
+      const p = Math.min(1, Math.max(0, rawP));
       scrollProgressRef.current = p;
 
-      const exitRaw = (-rect.top - runway * 0.88) / (runway * 0.12 + window.innerHeight * 0.55);
-      exitProgressRef.current = Math.min(1, Math.max(0, exitRaw));
+      const vxRaw = transitionSpan > 0 ? (-rect.top - reelSpan) / transitionSpan : 0;
+      exitProgressRef.current = Math.min(1, Math.max(0, vxRaw));
+      if (transitionProgressPropRef.current) {
+        transitionProgressPropRef.current.current = exitProgressRef.current;
+      }
       lastScrollTimeRef.current = performance.now();
 
       const count = Math.max(1, reelsRef.current.length);
@@ -385,88 +402,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
 
-    // 3D GPU-bloomed Spark Streak System for Section 1 -> Section 2 ember cascade
-    const makeSparkStreakTex = () => {
-      const sc = document.createElement('canvas');
-      sc.width = 64;
-      sc.height = 192;
-      const sctx = sc.getContext('2d');
-      if (sctx) {
-        const g = sctx.createLinearGradient(32, 16, 32, 176);
-        g.addColorStop(0, 'rgba(251, 94, 40, 0)');
-        g.addColorStop(0.42, 'rgba(251, 120, 48, 0.38)');
-        g.addColorStop(0.76, 'rgba(255, 190, 96, 0.88)');
-        g.addColorStop(0.92, 'rgba(255, 245, 224, 1)');
-        g.addColorStop(1, 'rgba(255, 160, 80, 0)');
-        sctx.fillStyle = g;
-        sctx.beginPath();
-        sctx.ellipse(32, 108, 9, 82, 0, 0, Math.PI * 2);
-        sctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(sc);
-      tex.needsUpdate = true;
-      return tex;
-    };
-    const sparkTex = makeSparkStreakTex();
-    const sparkCount = 260;
-    const sparkLinePos = new Float32Array(sparkCount * 6);
-    const sparkLineCol = new Float32Array(sparkCount * 6);
-    const sparkHeadPos = new Float32Array(sparkCount * 3);
-    const sparkHeadCol = new Float32Array(sparkCount * 3);
-    const sparkState = Array.from({ length: sparkCount }, (_, idx) => {
-      const side = idx % 2 === 0 ? 1 : -1;
-      return {
-        x: side * (0.28 + Math.random() * 4.4) + (Math.random() - 0.5) * 1.8,
-        y: (Math.random() - 0.35) * 3.8,
-        zRel: -Math.random() * 14.5,
-        vx: (Math.random() - 0.5) * 0.85,
-        vy: -(0.85 + Math.random() * 2.4),
-        vz: 2.2 + Math.random() * 5.2,
-        phase: Math.random() * Math.PI * 2,
-        hot: Math.random(),
-      };
-    });
-    const sparkLineGeo = new THREE.BufferGeometry();
-    const sparkLinePosAttr = new THREE.BufferAttribute(sparkLinePos, 3);
-    sparkLinePosAttr.setUsage(THREE.DynamicDrawUsage);
-    const sparkLineColAttr = new THREE.BufferAttribute(sparkLineCol, 3);
-    sparkLineColAttr.setUsage(THREE.DynamicDrawUsage);
-    sparkLineGeo.setAttribute('position', sparkLinePosAttr);
-    sparkLineGeo.setAttribute('color', sparkLineColAttr);
-    const sparkLineMat = new THREE.LineBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const sparkLines = new THREE.LineSegments(sparkLineGeo, sparkLineMat);
-    sparkLines.frustumCulled = false;
-    sparkLines.visible = false;
-    scene.add(sparkLines);
-
-    const sparkHeadGeo = new THREE.BufferGeometry();
-    const sparkHeadPosAttr = new THREE.BufferAttribute(sparkHeadPos, 3);
-    sparkHeadPosAttr.setUsage(THREE.DynamicDrawUsage);
-    const sparkHeadColAttr = new THREE.BufferAttribute(sparkHeadCol, 3);
-    sparkHeadColAttr.setUsage(THREE.DynamicDrawUsage);
-    sparkHeadGeo.setAttribute('position', sparkHeadPosAttr);
-    sparkHeadGeo.setAttribute('color', sparkHeadColAttr);
-    const sparkHeadMat = new THREE.PointsMaterial({
-      map: sparkTex,
-      size: 0.42,
-      sizeAttenuation: true,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const sparkHeads = new THREE.Points(sparkHeadGeo, sparkHeadMat);
-    sparkHeads.frustumCulled = false;
-    sparkHeads.visible = false;
-    scene.add(sparkHeads);
-
     // Glowing HDR `#fb5e28` corner dot snapped to hovered rack card
     const hoverDotTex = makeHoverDotTexture();
     const hoverDotMat = new THREE.SpriteMaterial({
@@ -516,11 +451,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       moteTex,
       moteGeo,
       moteMat,
-      sparkTex,
-      sparkLineGeo,
-      sparkLineMat,
-      sparkHeadGeo,
-      sparkHeadMat,
       hoverDotTex,
       hoverDotMat,
       atlas,
@@ -629,6 +559,9 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       });
     });
 
+    let faceBox: THREE.Box3 | null = null;
+    const faceCornerVec = new THREE.Vector3();
+
     loader.load('./models/featured_screen.glb', (gltf) => {
       if (disposed) return;
       stations.forEach((st) => {
@@ -637,6 +570,10 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           const mesh = node as THREE.Mesh;
           if (!mesh.isMesh) return;
           if (mesh.name.includes('Face')) {
+            if (!faceBox) {
+              mesh.geometry.computeBoundingBox();
+              if (mesh.geometry.boundingBox) faceBox = mesh.geometry.boundingBox.clone();
+            }
             mesh.material = st.faceMat;
             mesh.userData.stationIdx = st.idx;
             st.faceMesh = mesh;
@@ -1008,31 +945,31 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       smoothTrack += (rawTrack + dockOffset - smoothTrack) * (1 - Math.exp(-8.2 * dt));
       const trackVel = (smoothTrack - prevTrack) / dt;
 
-      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-7.5 * dt));
-      const exitEase = smoothExit * smoothExit * (3 - 2 * smoothExit);
+      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-9.5 * dt));
 
-      // World-space Z of camera travelling seamlessly forward/backward down corridor (+ exit portal advance)
-      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP - exitEase * 5.6;
-      vaultGroup.scale.x = 1 + exitEase * 0.12;
-      if (renderer) renderer.toneMappingExposure = 1.06 - exitEase * 0.56;
+      // World-space Z stops cleanly at the last station while Section 1 -> 2 chevron flock dissolves in-place
+      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP;
+      const dimRaw = Math.min(1, Math.max(0, (smoothExit - 0.14) / 0.4));
+      const dimEase = dimRaw * dimRaw * (3 - 2 * dimRaw);
+      if (renderer) renderer.toneMappingExposure = 1.06 - dimEase * 0.96;
 
       if (dotsRef.current) {
-        const dotsFade = Math.max(0, 1 - smoothExit * 1.6);
+        const dotsFade = Math.max(0, 1 - Math.max(0, (smoothExit - 0.02) / 0.12));
         dotsRef.current.style.opacity = dotsFade.toFixed(3);
         dotsRef.current.style.transform = `translate3d(-50%, ${((1 - dotsFade) * 14).toFixed(1)}px, 0)`;
         dotsRef.current.style.pointerEvents = dotsFade > 0.2 ? 'auto' : 'none';
       }
 
-      // Subtle parallax + dynamic telephoto FOV breath + downward chevron tilt on Section 2 portal exit
+      // Subtle parallax + dynamic telephoto FOV breath
       const mx = motionEnabled ? mouseRef.current.x : 0;
       const my = motionEnabled ? mouseRef.current.y : 0;
       const camAlpha = 1 - Math.exp(-5.8 * dt);
       camera.position.x += (mx * 0.18 - camera.position.x) * camAlpha;
       camera.position.y += (CAM_Y - my * 0.08 - camera.position.y) * camAlpha;
       camera.position.z = zCam;
-      camera.lookAt(camera.position.x * 0.14, CAM_Y - exitEase * 0.36, zCam - 16);
+      camera.lookAt(camera.position.x * 0.14, CAM_Y, zCam - 16);
 
-      const targetFov = 52 + exitEase * 5.0 + Math.min(2.2, Math.abs(trackVel) * 0.85);
+      const targetFov = 52 + Math.min(2.2, Math.abs(trackVel) * 0.85);
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
         camera.updateProjectionMatrix();
@@ -1072,18 +1009,61 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
         const lift = dist < CAM_REST_OFFSET ? Math.pow(Math.max(0, (CAM_REST_OFFSET - dist) / 2.2), 1.25) * 1.05 : 0;
         st.root.position.y = lift;
 
-        // Smooth fog emergence 12.5 -> 8.2, dissolving gently into sparks on Section 2 exit
+        // Smooth fog emergence 12.5 -> 8.2, dissolving in-place into v-chevron raster on Section 2 transition
         const emerge = Math.min(1, Math.max(0, (12.5 - dist) / (12.5 - 8.2)));
-        const exitStationFade = smoothExit > 0.04 ? Math.max(0, 1 - smoothExit * 1.45) : 1;
-        st.faceMat.opacity = emerge * exitStationFade;
+        const isLast = i === stations.length - 1;
+        const vxFade = isLast && smoothExit > 0.04 ? Math.max(0, 1 - (smoothExit - 0.04) / 0.16) : 1;
+        st.faceMat.opacity = emerge * vxFade;
 
         // Subtle forward nudge when pointer hovers this station's 3D screen
-        const targetHoverZ = hoverStationIdx === i ? 0.035 : 0;
+        const targetHoverZ = hoverStationIdx === i && smoothExit < 0.04 ? 0.035 : 0;
         st.hoverZ += (targetHoverZ - st.hoverZ) * hoverZAlpha;
         st.screenHolder.position.z = st.hoverZ;
 
         // Station PointLight illuminates its own corridor neighborhood smoothly in 3D space
-        st.light.intensity = Math.max(0, 1 - Math.abs(dist - CAM_REST_OFFSET) / 7.5) * 28;
+        st.light.intensity = Math.max(0, 1 - Math.abs(dist - CAM_REST_OFFSET) / 7.5) * 28 * (1 - dimEase);
+      }
+
+      // Project last station face bounding rect into viewport CSS pixels for seamless flock departure
+      const lastSt = stations[stations.length - 1];
+      if (lastCardRectPropRef.current && lastSt?.faceMesh && faceBox && smoothTrack > reelCount - 1.6) {
+        camera.updateMatrixWorld();
+        lastSt.faceMesh.updateMatrixWorld(true);
+        const minX = faceBox.min.x;
+        const maxX = faceBox.max.x;
+        const minY = faceBox.min.y;
+        const maxY = faceBox.max.y;
+        const minZ = faceBox.min.z;
+        const maxZ = faceBox.max.z;
+        let ndcMinX = Infinity;
+        let ndcMaxX = -Infinity;
+        let ndcMinY = Infinity;
+        let ndcMaxY = -Infinity;
+        const xs = [minX, maxX];
+        const ys = [minY, maxY];
+        const zs = [minZ, maxZ];
+        for (const cx of xs) {
+          for (const cy of ys) {
+            for (const cz of zs) {
+              faceCornerVec.set(cx, cy, cz).applyMatrix4(lastSt.faceMesh.matrixWorld).project(camera);
+              if (faceCornerVec.x < ndcMinX) ndcMinX = faceCornerVec.x;
+              if (faceCornerVec.x > ndcMaxX) ndcMaxX = faceCornerVec.x;
+              if (faceCornerVec.y < ndcMinY) ndcMinY = faceCornerVec.y;
+              if (faceCornerVec.y > ndcMaxY) ndcMaxY = faceCornerVec.y;
+            }
+          }
+        }
+        const vw = canvas.clientWidth || window.innerWidth || 1440;
+        const vh = canvas.clientHeight || window.innerHeight || 900;
+        const left = (ndcMinX * 0.5 + 0.5) * vw;
+        const right = (ndcMaxX * 0.5 + 0.5) * vw;
+        const top = (-ndcMaxY * 0.5 + 0.5) * vh;
+        const bottom = (-ndcMinY * 0.5 + 0.5) * vh;
+        const rectW = right - left;
+        const rectH = bottom - top;
+        if (rectW >= 120 && rectH >= 70) {
+          lastCardRectPropRef.current.current = { left, top, width: rectW, height: rectH };
+        }
       }
 
       if (pointerIn && frame % 3 === 0) pick();
@@ -1128,75 +1108,6 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
           posAttr.setZ(i, mz);
         }
         posAttr.needsUpdate = true;
-      }
-
-      // Section 1 -> Section 2 ember spark streak transition
-      const tailApproach =
-        smoothExit > 0.005 ? 0 : Math.max(0, (scrollProgressRef.current - 0.72) / 0.28) * 0.65;
-      const sparkIntensity = Math.min(1, smoothExit * 1.55 + tailApproach);
-      if (sparkIntensity > 0.01) {
-        sparkLines.visible = true;
-        sparkHeads.visible = true;
-        sparkLineMat.opacity = Math.min(0.95, sparkIntensity * 0.95);
-        sparkHeadMat.opacity = Math.min(0.98, sparkIntensity * 1.04);
-        const speedMul = 0.65 + exitEase * 2.15;
-        const streakScale = 0.055 + 0.095 * sparkIntensity;
-        const hdrGain = 1.45 + exitEase * 1.85;
-        const tSec = now * 0.001;
-        for (let i = 0; i < sparkCount; i++) {
-          const sp = sparkState[i];
-          if (motionEnabled) {
-            const curl = Math.sin(tSec * 2.6 + sp.phase) * 0.35;
-            sp.x += (sp.vx + curl) * dt * speedMul;
-            sp.y += sp.vy * dt * (0.75 + exitEase * 1.65);
-            sp.zRel += sp.vz * dt * speedMul;
-            if (sp.y < -3.2 || sp.zRel > 1.4) {
-              sp.y = 1.9 + Math.random() * 1.8;
-              sp.zRel = -12.5 - Math.random() * 3.5;
-              const side = i % 2 === 0 ? 1 : -1;
-              sp.x = side * (0.35 + Math.random() * 4.1) + (Math.random() - 0.5) * 1.4;
-            }
-          }
-          const hx = sp.x;
-          const hy = sp.y;
-          const hz = zCam + sp.zRel;
-          const tx = hx - sp.vx * streakScale;
-          const ty = hy - sp.vy * streakScale * (0.9 + exitEase * 0.7);
-          const tz = hz - sp.vz * streakScale;
-
-          const lIdx = i * 6;
-          sparkLinePos[lIdx] = tx;
-          sparkLinePos[lIdx + 1] = ty;
-          sparkLinePos[lIdx + 2] = tz;
-          sparkLinePos[lIdx + 3] = hx;
-          sparkLinePos[lIdx + 4] = hy;
-          sparkLinePos[lIdx + 5] = hz;
-
-          const rHead = (1.0 * (1 - sp.hot * 0.04) + 0.05) * hdrGain;
-          const gHead = (0.42 + sp.hot * 0.44) * hdrGain;
-          const bHead = (0.14 + sp.hot * 0.58) * hdrGain;
-          sparkLineCol[lIdx] = rHead * 0.36;
-          sparkLineCol[lIdx + 1] = gHead * 0.22;
-          sparkLineCol[lIdx + 2] = bHead * 0.14;
-          sparkLineCol[lIdx + 3] = rHead;
-          sparkLineCol[lIdx + 4] = gHead;
-          sparkLineCol[lIdx + 5] = bHead;
-
-          const hIdx = i * 3;
-          sparkHeadPos[hIdx] = hx;
-          sparkHeadPos[hIdx + 1] = hy;
-          sparkHeadPos[hIdx + 2] = hz;
-          sparkHeadCol[hIdx] = rHead * 1.15;
-          sparkHeadCol[hIdx + 1] = gHead * 1.1;
-          sparkHeadCol[hIdx + 2] = bHead * 1.15;
-        }
-        sparkLinePosAttr.needsUpdate = true;
-        sparkLineColAttr.needsUpdate = true;
-        sparkHeadPosAttr.needsUpdate = true;
-        sparkHeadColAttr.needsUpdate = true;
-      } else {
-        sparkLines.visible = false;
-        sparkHeads.visible = false;
       }
 
       composer.render();

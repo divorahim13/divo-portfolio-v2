@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TRANSLATIONS, type Lang } from './data/i18n';
 import {
   DARK_GATE_IMAGES,
@@ -17,6 +17,7 @@ import { FlockTransition } from './components/FlockTransition';
 import { Header } from './components/Header';
 import { FixedDocks } from './components/FixedDocks';
 import { HeroVault } from './components/HeroVault';
+import { HeroWorkFlock, type ScreenRect } from './components/HeroWorkFlock';
 import { FullArchive } from './components/FullArchive';
 import { WorkSection } from './components/WorkSection';
 import { AboutTimeline } from './components/AboutTimeline';
@@ -41,6 +42,11 @@ export const App: React.FC = () => {
   const [contactScope, setContactScope] = useState('');
   const [pastHero, setPastHero] = useState(false);
   const [atContact, setAtContact] = useState(false);
+  const [workFlockDone, setWorkFlockDone] = useState(false);
+
+  const heroWorkProgressRef = useRef(0);
+  const heroCardRectRef = useRef<ScreenRect | null>(null);
+  const workFrameRectRef = useRef<ScreenRect | null>(null);
 
   const t = TRANSLATIONS[lang];
 
@@ -65,6 +71,16 @@ export const App: React.FC = () => {
     () => localizedProjects.find((p) => p.id === selectedProjectId) ?? null,
     [localizedProjects, selectedProjectId]
   );
+
+  const lastHeroImage = useMemo(
+    () => localizedFeatured[localizedFeatured.length - 1]?.image ?? './renders/showreel_hero.png',
+    [localizedFeatured]
+  );
+
+  const firstWorkImage = useMemo(() => {
+    const id = localizedServices[0]?.previewId;
+    return (localizedProjects.find((p) => p.id === id) ?? localizedProjects[0])?.image ?? './renders/deutschpintar_live.png';
+  }, [localizedServices, localizedProjects]);
 
   const gateRenders = useMemo(() => {
     const out: string[] = [];
@@ -95,10 +111,9 @@ export const App: React.FC = () => {
   // Track scroll position to clean up fixed header & floating contact CTA on inner sections
   useEffect(() => {
     const updateScrollState = () => {
-      const topEl = document.getElementById('top');
-      if (topEl && viewMode === 'featured') {
-        const topRect = topEl.getBoundingClientRect();
-        setPastHero(topRect.bottom <= window.innerHeight * 0.65);
+      const workEl = document.getElementById('work');
+      if (workEl && viewMode === 'featured') {
+        setPastHero(workEl.getBoundingClientRect().top <= 40);
       } else {
         setPastHero(window.scrollY > window.innerHeight * 0.52);
       }
@@ -176,6 +191,17 @@ export const App: React.FC = () => {
 
       <FlockTransition active={flockActive} onDone={() => setFlockActive(false)} />
 
+      <HeroWorkFlock
+        active={viewMode === 'featured' && !gateOpen}
+        motionEnabled={motionEnabled}
+        sourceImage={lastHeroImage}
+        targetImage={firstWorkImage}
+        progressRef={heroWorkProgressRef}
+        srcRectRef={heroCardRectRef}
+        dstRectRef={workFrameRectRef}
+        onFlockDoneChange={setWorkFlockDone}
+      />
+
       <Header
         t={t}
         viewMode={viewMode}
@@ -191,6 +217,8 @@ export const App: React.FC = () => {
             reels={localizedFeatured}
             activeIndex={activeReel}
             motionEnabled={motionEnabled}
+            transitionProgressRef={heroWorkProgressRef}
+            lastCardRectRef={heroCardRectRef}
             onSelectIndex={(idx) => {
               setActiveReel(idx);
               soundEngine.playTick(620 + idx * 45);
@@ -211,6 +239,10 @@ export const App: React.FC = () => {
           services={localizedServices}
           projects={localizedProjects}
           motionEnabled={motionEnabled}
+          hasHeroAbove={viewMode === 'featured'}
+          flockDone={workFlockDone}
+          transitionProgressRef={heroWorkProgressRef}
+          frameRectRef={workFrameRectRef}
           onOpenProject={handleOpenProject}
           onTick={() => soundEngine.playTick(580)}
         />
