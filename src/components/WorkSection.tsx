@@ -36,36 +36,47 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
   }));
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const pinRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: -1, y: -1, inside: false });
   const prevRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
   const currRgbRef = useRef<{ r: Float32Array; g: Float32Array; b: Float32Array } | null>(null);
+  const morphStartRef = useRef(0);
+  const wakeCanvasRef = useRef<(() => void) | null>(null);
   const lastScrollBandRef = useRef(-1);
 
   const projectById = (id: string) => projects.find((p) => p.id === id) ?? projects[0];
   const activeService = services[openIdx] ?? services[0];
   const previewProject = projectById(activeService.previewId);
 
-  // Overlap counter-pin transition from HeroVault (is-held -> is-in -> is-landed) + desktop accordion progression
+  const computeScrollBand = (): number => {
+    const el = trackRef.current;
+    if (!el || window.innerWidth <= 760) return -1;
+    const vh = window.innerHeight || 900;
+    const trackRect = el.getBoundingClientRect();
+    if (trackRect.top > 0 || trackRect.bottom < vh * 0.45) return -1;
+    const span = Math.max(1, el.offsetHeight - vh);
+    const p = Math.min(0.9999, Math.max(0, -trackRect.top / span));
+    return Math.min(services.length - 1, Math.floor(p * services.length));
+  };
+
+  // Overlap transition from HeroVault (fixed pin at is-held -> sticky) + jitter-free desktop accordion progression
   useEffect(() => {
     const onScroll = () => {
       const sec = sectionRef.current;
-      const pin = pinRef.current;
       const el = trackRef.current;
-      if (!sec || !pin || !el) return;
+      if (!sec || !el) return;
 
       const vh = window.innerHeight || 900;
       const secRect = sec.getBoundingClientRect();
 
       if (hasHeroAbove && window.innerWidth > 760 && motionEnabled) {
-        const vxP = Math.min(1, Math.max(0, 1 - secRect.top / vh));
+        const vxP = Math.min(1, Math.max(0, 1 - secRect.top / (vh * 1.2)));
         if (transitionProgressRef) transitionProgressRef.current = vxP;
 
         const nextHeld = secRect.top > 1;
-        const nextIn = vxP >= 0.28;
-        const nextLanded = vxP >= 0.94;
+        const nextIn = vxP >= 0.24;
+        const nextLanded = vxP >= 0.93;
         setPhaseFlags((prev) =>
           prev.held === nextHeld && prev.inView === nextIn && prev.landed === nextLanded
             ? prev
@@ -73,20 +84,16 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         );
 
         if (secRect.top > 0) {
-          pin.style.transform = `translate3d(0, ${(-secRect.top).toFixed(2)}px, 0)`;
           if (lastScrollBandRef.current !== 0) {
             lastScrollBandRef.current = 0;
             setOpenIdx(0);
           }
-        } else {
-          pin.style.transform = '';
         }
       } else {
         if (transitionProgressRef) transitionProgressRef.current = 1;
         setPhaseFlags((prev) =>
           !prev.held && prev.inView && prev.landed ? prev : { held: false, inView: true, landed: true }
         );
-        pin.style.transform = '';
       }
 
       if (frameRef.current && frameRectRef) {
@@ -101,13 +108,9 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         }
       }
 
-      if (window.innerWidth <= 760) return;
-      const rect = el.getBoundingClientRect();
-      const span = Math.max(1, el.offsetHeight - vh);
-      if (rect.top > 40 || rect.bottom < vh - 40) return;
-      const p = Math.max(0, Math.min(0.999, -rect.top / span));
-      const band = Math.min(services.length - 1, Math.floor(p * services.length));
-      if (band !== lastScrollBandRef.current) {
+      if (window.innerWidth <= 760 || secRect.top > 0) return;
+      const band = computeScrollBand();
+      if (band >= 0 && band !== lastScrollBandRef.current) {
         lastScrollBandRef.current = band;
         setOpenIdx(band);
       }
@@ -121,13 +124,9 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
     };
   }, [services.length, motionEnabled, hasHeroAbove, transitionProgressRef, frameRectRef]);
 
-  // Real-time rasterized full-RGB 54x30 'v' chevron preview matrix over faint scanlines (frameless reference match)
+  // Image sampler: decodes cover-fit 54x30 RGB into refs & wakes persistent canvas loop without tearing down canvas
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !previewProject) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
+    if (!previewProject) return;
     const cols = 54;
     const rows = 30;
     const len = cols * rows;
@@ -135,23 +134,18 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       prevRgbRef.current = currRgbRef.current;
     }
 
-    let morphStart = performance.now();
-    let raf = 0;
-    let disposed = false;
-    let isVisible = true;
-
+    let cancelled = false;
     const img = new Image();
     img.src = previewProject.image;
 
-    const cacheImageRgb = () => {
-      if (disposed || !img.complete || img.naturalWidth <= 0) return;
+    const sampleRgb = () => {
+      if (cancelled || !img.complete || img.naturalWidth <= 0) return;
       const off = document.createElement('canvas');
       off.width = cols;
       off.height = rows;
       const octx = off.getContext('2d');
       if (!octx) return;
 
-      // Cover-fit crop into cols x rows without stretching
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
       const scale = Math.max(cols / iw, rows / ih);
@@ -176,19 +170,36 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         bArr[i] = Math.min(255, Math.max(0, avg + (b - avg) * 1.42));
       }
       currRgbRef.current = { r: rArr, g: gArr, b: bArr };
-      morphStart = performance.now();
+      morphStartRef.current = performance.now();
+      wakeCanvasRef.current?.();
     };
 
     if (img.complete && img.naturalWidth > 0) {
-      cacheImageRgb();
+      sampleRgb();
     } else {
-      img.onload = () => {
-        cacheImageRgb();
-        if (!disposed) drawFrame(performance.now());
-      };
+      img.onload = sampleRgb;
     }
 
+    return () => {
+      cancelled = true;
+    };
+  }, [previewProject?.image]);
+
+  // Persistent GPU-friendly full-RGB 54x30 chevron renderer (batches dark slate floor, zero teardown flicker, sleeps idle)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const cols = 54;
+    const rows = 30;
+    let raf = 0;
+    let disposed = false;
+    let isVisible = true;
+
     const drawFrame = (now: number) => {
+      raf = 0;
       if (disposed || !isVisible) return;
       const w = canvas.clientWidth || 640;
       const h = canvas.clientHeight || 360;
@@ -216,13 +227,16 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
 
       const curr = currRgbRef.current;
       const prev = prevRgbRef.current;
-      const morphT = motionEnabled ? Math.min(1, (now - morphStart) / 360) : 1;
+      const elapsed = now - morphStartRef.current;
+      const morphT = motionEnabled ? Math.min(1, Math.max(0, elapsed / 360)) : 1;
       const m = morphT * morphT * (3 - 2 * morphT);
       const waveT = motionEnabled ? now * 0.0022 : 0;
 
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       const baseLw = Math.max(1.25, Math.min(cw, ch) * 0.13);
+      const baseSz = Math.min(cw, ch) * 0.35;
+      const dimChevrons: number[] = [];
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -261,13 +275,16 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
             hoverBoost = Math.max(0, 1 - d / 110);
           }
 
-          if (luma < 0.045 && hoverBoost < 0.08) continue;
+          if (luma < 0.055 && hoverBoost < 0.08) {
+            dimChevrons.push(px, py);
+            continue;
+          }
 
-          const boosted = Math.pow(Math.min(1, luma * 1.18), 0.72);
-          const alpha = Math.min(0.98, 0.08 + boosted * 0.9 + hoverBoost * 0.22);
-          const rr = Math.round(Math.min(255, cr * (1.05 + hoverBoost * 0.28) + hoverBoost * 42));
-          const gg = Math.round(Math.min(255, cg * (1.05 + hoverBoost * 0.12) + hoverBoost * 16));
-          const bb = Math.round(Math.min(255, cb * (1.05 + hoverBoost * 0.06)));
+          const boosted = Math.pow(Math.min(1, luma * 1.38), 0.62);
+          const alpha = Math.min(0.98, 0.12 + boosted * 0.88 + hoverBoost * 0.22);
+          const rr = Math.round(Math.min(255, cr * (1.12 + hoverBoost * 0.28) + hoverBoost * 42));
+          const gg = Math.round(Math.min(255, cg * (1.12 + hoverBoost * 0.12) + hoverBoost * 16));
+          const bb = Math.round(Math.min(255, cb * (1.12 + hoverBoost * 0.06)));
 
           ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${alpha.toFixed(3)})`;
           ctx.lineWidth = baseLw + hoverBoost * 0.45;
@@ -280,32 +297,59 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
         }
       }
 
-      if (motionEnabled && isVisible) {
+      // Single batched draw call for all dark-area dim slate-blue chevrons
+      if (dimChevrons.length > 0) {
+        ctx.strokeStyle = 'rgba(92, 112, 146, 0.16)';
+        ctx.lineWidth = baseLw;
+        ctx.beginPath();
+        for (let k = 0; k < dimChevrons.length; k += 2) {
+          const px = dimChevrons[k];
+          const py = dimChevrons[k + 1];
+          ctx.moveTo(px - baseSz * 0.92, py - baseSz * 0.56);
+          ctx.lineTo(px, py + baseSz * 0.62);
+          ctx.lineTo(px + baseSz * 0.92, py - baseSz * 0.56);
+        }
+        ctx.stroke();
+      }
+
+      if (motionEnabled && isVisible && (elapsed < 420 || pointerRef.current.inside || !curr)) {
         raf = requestAnimationFrame(drawFrame);
       }
     };
+
+    const wake = () => {
+      if (disposed || !isVisible || raf !== 0) return;
+      raf = requestAnimationFrame(drawFrame);
+    };
+    wakeCanvasRef.current = wake;
 
     const observer = new IntersectionObserver(
       (entries) => {
         const nextVis = entries[0]?.isIntersecting ?? true;
         if (nextVis !== isVisible) {
           isVisible = nextVis;
-          cancelAnimationFrame(raf);
-          if (isVisible) raf = requestAnimationFrame(drawFrame);
+          if (!isVisible && raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          } else if (isVisible) {
+            wake();
+          }
         }
       },
       { threshold: 0.01 }
     );
     observer.observe(canvas);
-
-    raf = requestAnimationFrame(drawFrame);
+    window.addEventListener('resize', wake, { passive: true });
+    wake();
 
     return () => {
       disposed = true;
+      wakeCanvasRef.current = null;
       observer.disconnect();
-      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', wake);
+      if (raf) cancelAnimationFrame(raf);
     };
-  }, [previewProject, motionEnabled]);
+  }, [motionEnabled]);
 
   const isFlockVisible = flockDone !== false || !hasHeroAbove || !motionEnabled;
   const makeClass = [
@@ -325,7 +369,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       className={makeClass}
     >
       <div ref={trackRef} className="make__track">
-        <div ref={pinRef} className="make__pin">
+        <div className="make__pin">
           <div className="make__side">
             <div className="wave-eyebrow" data-arrive="" style={{ '--ai': 0 } as React.CSSProperties}>
               <svg className="wave-svg" viewBox="0 0 68 22" fill="none" aria-hidden="true">
@@ -358,6 +402,8 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                       aria-expanded={isOpen}
                       onClick={() => {
                         setOpenIdx(idx);
+                        const bandNow = computeScrollBand();
+                        if (bandNow >= 0) lastScrollBandRef.current = bandNow;
                         onTick?.();
                       }}
                     >
@@ -441,9 +487,11 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
               onPointerMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: true };
+                wakeCanvasRef.current?.();
               }}
               onPointerLeave={() => {
                 pointerRef.current.inside = false;
+                wakeCanvasRef.current?.();
               }}
             >
               <img className="make__photo" src={previewProject.image} alt={previewProject.title} />

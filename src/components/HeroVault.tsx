@@ -185,29 +185,48 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       onSelectIndex(clamped);
       const sec = sectionRef.current;
       if (!sec) return;
-      const heroRunway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const transitionSpan = window.innerWidth > 760 ? Math.min(window.innerHeight, heroRunway * 0.4) : 0;
-      const reelSpan = Math.max(1, heroRunway - transitionSpan);
+      const vh = window.innerHeight || 900;
+      const heroH = sec.offsetHeight;
+      let reelSpan: number;
+      if (window.innerWidth > 760) {
+        const transitionSpan = vh * 1.2;
+        const dwellSpan = vh * 0.3;
+        const transitionStartY = Math.max(1, heroH - transitionSpan * 2);
+        reelSpan = Math.max(1, transitionStartY - dwellSpan);
+      } else {
+        reelSpan = Math.max(1, heroH - vh);
+      }
       const targetTop = sec.offsetTop + (clamped / Math.max(1, reels.length - 1)) * reelSpan;
       window.scrollTo({ top: targetTop, behavior: 'smooth' });
     },
     [reels.length, onSelectIndex]
   );
 
-  // Sync vertical scroll inside pinned 520vh Hero runway (first slice reels, final 100vh chevron flock into #work)
+  // Sync vertical scroll inside 550vh Hero runway (reels + 30vh calm dwell + 120vh chevron flock into #work)
   useEffect(() => {
     const syncScroll = () => {
       const sec = sectionRef.current;
       if (!sec) return;
       const rect = sec.getBoundingClientRect();
-      const heroRunway = Math.max(1, sec.offsetHeight - window.innerHeight);
-      const transitionSpan = window.innerWidth > 760 ? Math.min(window.innerHeight, heroRunway * 0.4) : 0;
-      const reelSpan = Math.max(1, heroRunway - transitionSpan);
-      const rawP = -rect.top / reelSpan;
-      const p = Math.min(1, Math.max(0, rawP));
-      scrollProgressRef.current = p;
+      const vh = window.innerHeight || 900;
+      const heroH = sec.offsetHeight;
+      let p = 0;
+      let vxRaw = 0;
 
-      const vxRaw = transitionSpan > 0 ? (-rect.top - reelSpan) / transitionSpan : 0;
+      if (window.innerWidth > 760) {
+        const transitionSpan = vh * 1.2;
+        const dwellSpan = vh * 0.3;
+        const transitionStartY = Math.max(1, heroH - transitionSpan * 2);
+        const reelSpan = Math.max(1, transitionStartY - dwellSpan);
+        p = Math.min(1, Math.max(0, -rect.top / reelSpan));
+        vxRaw = (-rect.top - transitionStartY) / transitionSpan;
+      } else {
+        const reelSpan = Math.max(1, heroH - vh);
+        p = Math.min(1, Math.max(0, -rect.top / reelSpan));
+        vxRaw = 0;
+      }
+
+      scrollProgressRef.current = p;
       exitProgressRef.current = Math.min(1, Math.max(0, vxRaw));
       if (transitionProgressPropRef.current) {
         transitionProgressPropRef.current.current = exitProgressRef.current;
@@ -945,7 +964,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       smoothTrack += (rawTrack + dockOffset - smoothTrack) * (1 - Math.exp(-8.2 * dt));
       const trackVel = (smoothTrack - prevTrack) / dt;
 
-      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-9.5 * dt));
+      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-8.5 * dt));
 
       // World-space Z stops cleanly at the last station while Section 1 -> 2 chevron flock dissolves in-place
       const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP;

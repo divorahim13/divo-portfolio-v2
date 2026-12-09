@@ -202,12 +202,14 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
       if (!motionEnabled || !active) {
         smoothVx = targetVx;
       } else {
-        smoothVx += (targetVx - smoothVx) * (1 - Math.exp(-12 * dt));
-        if (Math.abs(targetVx - smoothVx) < 0.0008) smoothVx = targetVx;
+        smoothVx += (targetVx - smoothVx) * (1 - Math.exp(-8.5 * dt));
+        if (Math.abs(targetVx - smoothVx) < 0.0005) smoothVx = targetVx;
       }
 
-      const isDone = !motionEnabled || !active || smoothVx >= 0.992 || targetVx >= 0.995;
-      notifyDone(isDone);
+      const flockReady = !motionEnabled || !active || smoothVx >= 0.955 || targetVx >= 0.98;
+      notifyDone(flockReady);
+
+      const flockFinished = !motionEnabled || !active || smoothVx >= 0.998;
 
       const vw = window.innerWidth || 1440;
       const vh = window.innerHeight || 900;
@@ -222,7 +224,10 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
 
-      if (active && motionEnabled && smoothVx > 0.002 && !isDone) {
+      if (active && motionEnabled && smoothVx > 0.002 && !flockFinished) {
+        const handoffFade = smoothVx > 0.96 ? Math.max(0, 1 - (smoothVx - 0.96) / 0.038) : 1;
+        ctx.globalAlpha = handoffFade;
+
         const rawSrc = srcRectRef.current;
         const srcRect =
           rawSrc && rawSrc.width >= 120 && rawSrc.height >= 70 ? rawSrc : fallbackSrcRect(vw, vh);
@@ -284,6 +289,10 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
+        const coolTrails: number[] = [];
+        const warmTrails: number[] = [];
+        const buckets = new Map<string, number[]>();
+
         const evalPath = (
           p: ParticleMeta,
           u: number,
@@ -328,12 +337,17 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
           const u = clamp01((smoothVx - p.depart) / (p.arrive - p.depart));
           const [px, py] = evalPath(p, u, sx, sy, dx, dy);
 
-          // Target Work RGB (exact match to WorkSection.tsx)
-          const tr = dstRgb ? dstRgb.r[i] : 220;
-          const tg = dstRgb ? dstRgb.g[i] : 225;
-          const tb = dstRgb ? dstRgb.b[i] : 235;
-          const tLuma = (0.299 * tr + 0.587 * tg + 0.114 * tb) / 255;
-          const tAlpha = tLuma < 0.045 ? 0 : Math.min(0.98, 0.08 + Math.pow(Math.min(1, tLuma * 1.18), 0.72) * 0.9);
+          // Target Work RGB matching WorkSection.tsx lifted gamma + dim slate floor
+          const rawTr = dstRgb ? dstRgb.r[i] : 220;
+          const rawTg = dstRgb ? dstRgb.g[i] : 225;
+          const rawTb = dstRgb ? dstRgb.b[i] : 235;
+          const tLuma = (0.299 * rawTr + 0.587 * rawTg + 0.114 * rawTb) / 255;
+          const tIsDim = tLuma < 0.055;
+          const tBoosted = tIsDim ? 0 : Math.pow(Math.min(1, tLuma * 1.38), 0.62);
+          const tr = tIsDim ? 92 : Math.min(255, rawTr * 1.12);
+          const tg = tIsDim ? 112 : Math.min(255, rawTg * 1.12);
+          const tb = tIsDim ? 146 : Math.min(255, rawTb * 1.12);
+          const tAlpha = tIsDim ? 0.16 : Math.min(0.98, 0.12 + tBoosted * 0.88);
 
           // Source Hero raster RGB
           const sr = srcRgb ? srcRgb.r[i] : 185;
@@ -357,7 +371,6 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
             const mag = Math.hypot(vx, vy);
             if (mag > 0.05) {
               const heading = Math.atan2(vy, vx) - Math.PI * 0.5;
-              // Wrap shortest angle to [-PI, PI]
               let delta = heading % (Math.PI * 2);
               if (delta > Math.PI) delta -= Math.PI * 2;
               if (delta < -Math.PI) delta += Math.PI * 2;
@@ -367,16 +380,8 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
                 const trailLen = (10 + p.h2 * 14) * sinU;
                 const ux = vx / mag;
                 const uy = vy / mag;
-                const trailAlpha = 0.18 * sinU;
-                ctx.strokeStyle =
-                  p.isOuter && u > 0.55
-                    ? `rgba(251, 94, 40, ${(trailAlpha * 1.1).toFixed(3)})`
-                    : `rgba(222, 232, 248, ${trailAlpha.toFixed(3)})`;
-                ctx.lineWidth = 0.75;
-                ctx.beginPath();
-                ctx.moveTo(px - ux * trailLen, py - uy * trailLen);
-                ctx.lineTo(px, py);
-                ctx.stroke();
+                const targetArr = p.isOuter && u > 0.55 ? warmTrails : coolTrails;
+                targetArr.push(px - ux * trailLen, py - uy * trailLen, px, py);
               }
             }
           }
@@ -428,32 +433,78 @@ export const HeroWorkFlock: React.FC<HeroWorkFlockProps> = ({
 
           const euSize = u * u * (3 - 2 * u);
           const sz = (srcBaseSz + (dstBaseSz - srcBaseSz) * euSize) * (1 + sinU * 0.14);
-          const lw = srcBaseLw + (dstBaseLw - srcBaseLw) * euSize;
 
-          ctx.strokeStyle = `rgba(${Math.round(cr)}, ${Math.round(cg)}, ${Math.round(cb)}, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = lw;
+          const cos = Math.abs(angle) > 0.01 ? Math.cos(angle) : 1;
+          const sin = Math.abs(angle) > 0.01 ? Math.sin(angle) : 0;
+          const lx = sz * 0.92;
+          const ty = -sz * 0.56;
+          const by = sz * 0.62;
 
-          if (Math.abs(angle) > 0.01) {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(angle);
-            ctx.beginPath();
-            ctx.moveTo(-sz * 0.92, -sz * 0.56);
-            ctx.lineTo(0, sz * 0.62);
-            ctx.lineTo(sz * 0.92, -sz * 0.56);
-            ctx.stroke();
-            ctx.restore();
+          const x1 = px - lx * cos - ty * sin;
+          const y1 = py - lx * sin + ty * cos;
+          const x2 = px - by * sin;
+          const y2 = py + by * cos;
+          const x3 = px + lx * cos - ty * sin;
+          const y3 = py + lx * sin + ty * cos;
+
+          let key: string;
+          if (u >= 0.99 && tIsDim) {
+            key = '92,112,146,0.16';
           } else {
-            ctx.beginPath();
-            ctx.moveTo(px - sz * 0.92, py - sz * 0.56);
-            ctx.lineTo(px, py + sz * 0.62);
-            ctx.lineTo(px + sz * 0.92, py - sz * 0.56);
-            ctx.stroke();
+            const qR = Math.min(255, Math.round(cr / 16) * 16);
+            const qG = Math.min(255, Math.round(cg / 16) * 16);
+            const qB = Math.min(255, Math.round(cb / 16) * 16);
+            const qA = Math.min(0.98, Math.max(0.08, Math.round(alpha / 0.08) * 0.08));
+            key = `${qR},${qG},${qB},${qA.toFixed(2)}`;
           }
+
+          let list = buckets.get(key);
+          if (!list) {
+            list = [];
+            buckets.set(key, list);
+          }
+          list.push(x1, y1, x2, y2, x3, y3);
         }
+
+        // Batch ALL motion trails into just 2 stroke calls
+        if (coolTrails.length > 0) {
+          ctx.lineWidth = 0.75;
+          ctx.strokeStyle = 'rgba(222, 232, 248, 0.14)';
+          ctx.beginPath();
+          for (let k = 0; k < coolTrails.length; k += 4) {
+            ctx.moveTo(coolTrails[k], coolTrails[k + 1]);
+            ctx.lineTo(coolTrails[k + 2], coolTrails[k + 3]);
+          }
+          ctx.stroke();
+        }
+        if (warmTrails.length > 0) {
+          ctx.lineWidth = 0.75;
+          ctx.strokeStyle = 'rgba(251, 94, 40, 0.16)';
+          ctx.beginPath();
+          for (let k = 0; k < warmTrails.length; k += 4) {
+            ctx.moveTo(warmTrails[k], warmTrails[k + 1]);
+            ctx.lineTo(warmTrails[k + 2], warmTrails[k + 3]);
+          }
+          ctx.stroke();
+        }
+
+        // Batch all 1,620 chevrons by quantized style bucket
+        ctx.lineWidth = srcBaseLw + (dstBaseLw - srcBaseLw) * clamp01((smoothVx - 0.25) / 0.65);
+        buckets.forEach((pts, style) => {
+          ctx.strokeStyle = `rgba(${style})`;
+          ctx.beginPath();
+          for (let k = 0; k < pts.length; k += 6) {
+            ctx.moveTo(pts[k], pts[k + 1]);
+            ctx.lineTo(pts[k + 2], pts[k + 3]);
+            ctx.lineTo(pts[k + 4], pts[k + 5]);
+          }
+          ctx.stroke();
+        });
+
+        ctx.globalAlpha = 1;
       }
 
-      if (active && motionEnabled && (Math.abs(targetVx - smoothVx) > 0.0005 || (smoothVx > 0.002 && !isDone))) {
+      if (active && motionEnabled && (Math.abs(targetVx - smoothVx) > 0.0005 || (smoothVx > 0.002 && !flockFinished))) {
         raf = requestAnimationFrame(draw);
       }
     };
