@@ -48,7 +48,9 @@ export const App: React.FC = () => {
   const [atContact, setAtContact] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('top');
   const [workFlockDone, setWorkFlockDone] = useState(false);
+  const [heroEntrySeq, setHeroEntrySeq] = useState(0);
 
+  const userMutedRef = useRef(false);
   const heroWorkProgressRef = useRef(0);
   const heroCardRectRef = useRef<ScreenRect | null>(null);
   const workFrameRectRef = useRef<ScreenRect | null>(null);
@@ -162,18 +164,30 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(id);
   }, []);
 
-  const handleEnterGate = () => {
+  const handleGateTransitionStart = () => {
+    if (!userMutedRef.current && !soundOn) {
+      setSoundOn(true);
+      soundEngine.setEnabled(true);
+    }
+    soundEngine.playGatePortalTransition();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    setViewMode('featured');
     setActiveReel(0);
-    heroWorkProgressRef.current = viewMode === 'full' ? 1 : 0;
-    setWorkFlockDone(viewMode === 'full');
-    setGateOpen(false);
+    heroWorkProgressRef.current = 0;
+    setWorkFlockDone(false);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setHeroEntrySeq((s) => s + 1);
     if (motionEnabled) setFlockActive(true);
-    soundEngine.playTuneIn();
+  };
+
+  const handleEnterGate = () => {
+    setGateOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleToggleSound = () => {
     const next = !soundOn;
+    userMutedRef.current = !next;
     setSoundOn(next);
     soundEngine.setEnabled(next);
     if (next) soundEngine.playTick(720);
@@ -182,7 +196,7 @@ export const App: React.FC = () => {
   const handleSetViewMode = (mode: 'featured' | 'full') => {
     setSelectedProjectId(null);
     setContactOpen(false);
-    soundEngine.playTick(540);
+    soundEngine.playModeSwitch(mode);
     if (mode === viewMode) {
       window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -253,6 +267,8 @@ export const App: React.FC = () => {
           renders={gateRenders}
           motionEnabled={motionEnabled}
           onTuneReady={() => setGateTuned(true)}
+          onWedgeHover={(idx) => soundEngine.playGateSweepTick(idx)}
+          onTransitionStart={handleGateTransitionStart}
           onEnter={handleEnterGate}
         />
       )}
@@ -286,13 +302,15 @@ export const App: React.FC = () => {
             reels={localizedFeatured}
             activeIndex={activeReel}
             motionEnabled={motionEnabled}
+            entrySeq={heroEntrySeq}
             transitionProgressRef={heroWorkProgressRef}
             lastCardRectRef={heroCardRectRef}
             onSelectIndex={(idx) => {
               setActiveReel(idx);
-              soundEngine.playTick(620 + idx * 45);
+              soundEngine.playStationDolly(idx);
             }}
             onOpenProject={handleOpenProject}
+            onRackHoverTick={(isTop) => soundEngine.playRackSlide(isTop)}
           />
         ) : (
           <FullArchive
@@ -313,7 +331,7 @@ export const App: React.FC = () => {
           transitionProgressRef={heroWorkProgressRef}
           frameRectRef={workFrameRectRef}
           onOpenProject={handleOpenProject}
-          onTick={() => soundEngine.playTick(580)}
+          onTick={(idx) => soundEngine.playWorkMorph(idx ?? 0)}
         />
 
         <AboutTimeline
@@ -322,6 +340,7 @@ export const App: React.FC = () => {
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
           onOpenProject={handleOpenProject}
+          onChapterChange={(idx) => soundEngine.playAboutNode(idx)}
         />
 
         <ContactFinale
@@ -365,7 +384,10 @@ export const App: React.FC = () => {
         t={t}
         items={localizedProjects}
         project={selectedProject}
-        onClose={() => setSelectedProjectId(null)}
+        onClose={() => {
+          soundEngine.playClose();
+          setSelectedProjectId(null);
+        }}
         onSelectProject={(item) => setSelectedProjectId(item.id)}
         onInquireProject={(item) => {
           setSelectedProjectId(null);
@@ -378,7 +400,10 @@ export const App: React.FC = () => {
         t={t}
         open={contactOpen}
         defaultScope={contactScope}
-        onClose={() => setContactOpen(false)}
+        onClose={() => {
+          soundEngine.playClose();
+          setContactOpen(false);
+        }}
       />
     </>
   );

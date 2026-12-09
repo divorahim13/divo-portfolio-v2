@@ -8,6 +8,7 @@ export interface AboutTimelineProps {
   showcaseProjects: ProjectItem[];
   motionEnabled?: boolean;
   onOpenProject: (item: ProjectItem) => void;
+  onChapterChange?: (idx: number) => void;
 }
 
 const CARD_PITCH = 285;
@@ -18,12 +19,15 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
   showcaseProjects,
   motionEnabled = true,
   onOpenProject,
+  onChapterChange,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const onChapterChangeRef = useRef(onChapterChange);
+  onChapterChangeRef.current = onChapterChange;
 
   const targetPRef = useRef(0);
   const smoothPRef = useRef(0);
@@ -99,6 +103,11 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
       if (nearestInt !== activeIdxRef.current) {
         activeIdxRef.current = nearestInt;
         setActiveIdx(nearestInt);
+        const tr = trackRef.current?.getBoundingClientRect();
+        const vh = window.innerHeight || 900;
+        if (tr && tr.top < vh * 0.75 && tr.bottom > vh * 0.2) {
+          onChapterChangeRef.current?.(nearestInt);
+        }
       }
 
       const stageH = stage?.clientHeight || 580;

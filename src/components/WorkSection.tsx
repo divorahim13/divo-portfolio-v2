@@ -13,7 +13,7 @@ interface WorkSectionProps {
   transitionProgressRef?: React.MutableRefObject<number>;
   frameRectRef?: React.MutableRefObject<ScreenRect | null>;
   onOpenProject: (item: ProjectItem) => void;
-  onTick?: () => void;
+  onTick?: (idx?: number) => void;
 }
 
 export const WorkSection: React.FC<WorkSectionProps> = ({
@@ -113,6 +113,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
       if (band >= 0 && band !== lastScrollBandRef.current) {
         lastScrollBandRef.current = band;
         setOpenIdx(band);
+        onTick?.(band);
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -404,7 +405,7 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
                         setOpenIdx(idx);
                         const bandNow = computeScrollBand();
                         if (bandNow >= 0) lastScrollBandRef.current = bandNow;
-                        onTick?.();
+                        onTick?.(idx);
                       }}
                     >
                       <span className="make__num">{srv.num}</span>

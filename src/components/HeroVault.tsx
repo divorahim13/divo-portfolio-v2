@@ -15,10 +15,12 @@ interface HeroVaultProps {
   reels: ProjectItem[];
   activeIndex: number;
   motionEnabled: boolean;
+  entrySeq?: number;
   transitionProgressRef?: React.MutableRefObject<number>;
   lastCardRectRef?: React.MutableRefObject<ScreenRect | null>;
   onSelectIndex: (idx: number) => void;
   onOpenProject: (item: ProjectItem) => void;
+  onRackHoverTick?: (isTop: boolean) => void;
 }
 
 const STATION_STEP = 7.04; // 16 * 0.44
@@ -135,10 +137,12 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   reels,
   activeIndex,
   motionEnabled,
+  entrySeq = 0,
   transitionProgressRef,
   lastCardRectRef,
   onSelectIndex,
   onOpenProject,
+  onRackHoverTick,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -146,6 +150,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   const mouseRef = useRef({ x: 0, y: 0 });
   const scrollProgressRef = useRef(0);
   const exitProgressRef = useRef(0);
+  const diveProgressRef = useRef(0);
   const lastScrollTimeRef = useRef(0);
   const [showreelCut, setShowreelCut] = useState(0);
   const setShowreelCutRef = useRef<((cut: number) => void) | null>(null);
@@ -163,6 +168,15 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
   onSelectIndexRef.current = onSelectIndex;
   const onOpenProjectRef = useRef(onOpenProject);
   onOpenProjectRef.current = onOpenProject;
+  const onRackHoverTickRef = useRef(onRackHoverTick);
+  onRackHoverTickRef.current = onRackHoverTick;
+
+  useEffect(() => {
+    if (entrySeq <= 0) return;
+    scrollProgressRef.current = 0;
+    exitProgressRef.current = 0;
+    diveProgressRef.current = motionEnabled ? 1 : 0;
+  }, [entrySeq, motionEnabled]);
 
   const activeReel = reels[activeIndex] ?? reels[0];
 
@@ -838,7 +852,11 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       if (idx === hoverRackIdx) return;
       if (hoverRackIdx >= 0) animating.add(hoverRackIdx);
       hoverRackIdx = idx;
-      if (idx >= 0) animating.add(idx);
+      if (idx >= 0) {
+        animating.add(idx);
+        const s = cardSlots[idx];
+        onRackHoverTickRef.current?.(s ? s.kind.startsWith('top') : false);
+      }
     };
 
     const updateCursorAttr = () => {
@@ -952,25 +970,38 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       frame++;
       const reelCount = Math.max(1, reelsRef.current.length);
 
+      // Portal dive-in progression into frontmost Station 0 after IntroGate warp
+      if (diveProgressRef.current > 0) {
+        diveProgressRef.current = Math.max(0, diveProgressRef.current - dt / 1.15);
+      }
+      const diveP = diveProgressRef.current;
+      const diveEase = diveP * diveP * diveP;
+
       // Silky linear scroll-to-corridor dolly + gentle idle docking + 3D Portal Exit Glide into Section 2
-      const rawTrack = scrollProgressRef.current * Math.max(0, reelCount - 1);
+      const rawTrack = diveP > 0 ? 0 : scrollProgressRef.current * Math.max(0, reelCount - 1);
       const timeSinceScroll = now - lastScrollTimeRef.current;
       const nearestStop = Math.round(rawTrack);
       const nearDiff = nearestStop - rawTrack;
-      const wantsDock = exitProgressRef.current <= 0.02 && timeSinceScroll > 180 && Math.abs(nearDiff) < 0.32;
+      const wantsDock = diveP <= 0 && exitProgressRef.current <= 0.02 && timeSinceScroll > 180 && Math.abs(nearDiff) < 0.32;
       dockOffset += ((wantsDock ? nearDiff : 0) - dockOffset) * (1 - Math.exp(-6.5 * dt));
 
       const prevTrack = smoothTrack;
-      smoothTrack += (rawTrack + dockOffset - smoothTrack) * (1 - Math.exp(-8.2 * dt));
+      if (diveP > 0) {
+        smoothTrack = 0;
+        dockOffset = 0;
+        smoothExit = 0;
+      } else {
+        smoothTrack += (rawTrack + dockOffset - smoothTrack) * (1 - Math.exp(-8.2 * dt));
+        smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-8.5 * dt));
+      }
       const trackVel = (smoothTrack - prevTrack) / dt;
 
-      smoothExit += (exitProgressRef.current - smoothExit) * (1 - Math.exp(-8.5 * dt));
-
-      // World-space Z stops cleanly at the last station while Section 1 -> 2 chevron flock dissolves in-place
-      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP;
+      // World-space Z stops cleanly at the last station while Section 1 -> 2 chevron flock dissolves in-place,
+      // or dives straight down corridor entrance into Station 0 during IntroGate portal entry
+      const zCam = CAM_REST_OFFSET - smoothTrack * STATION_STEP + diveEase * 6.8;
       const dimRaw = Math.min(1, Math.max(0, (smoothExit - 0.14) / 0.4));
       const dimEase = dimRaw * dimRaw * (3 - 2 * dimRaw);
-      if (renderer) renderer.toneMappingExposure = 1.06 - dimEase * 0.96;
+      if (renderer) renderer.toneMappingExposure = (1.06 - dimEase * 0.96) * (1 - diveEase * 0.78);
 
       if (dotsRef.current) {
         const dotsFade = Math.max(0, 1 - Math.max(0, (smoothExit - 0.02) / 0.12));
@@ -988,7 +1019,7 @@ export const HeroVault: React.FC<HeroVaultProps> = ({
       camera.position.z = zCam;
       camera.lookAt(camera.position.x * 0.14, CAM_Y, zCam - 16);
 
-      const targetFov = 52 + Math.min(2.2, Math.abs(trackVel) * 0.85);
+      const targetFov = 52 + diveEase * 18 + Math.min(2.2, Math.abs(trackVel) * 0.85);
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
         camera.updateProjectionMatrix();

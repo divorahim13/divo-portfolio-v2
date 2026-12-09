@@ -26,6 +26,8 @@ interface IntroGateProps {
   renders?: string[];
   motionEnabled: boolean;
   onTuneReady?: () => void;
+  onTransitionStart?: () => void;
+  onWedgeHover?: (idx: number) => void;
   onEnter: () => void;
 }
 
@@ -63,6 +65,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   hintLabel,
   motionEnabled,
   onTuneReady,
+  onTransitionStart,
+  onWedgeHover,
   onEnter,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -73,9 +77,14 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const radiusThresholdRef = useRef<number>(180);
   const tunedRef = useRef(!motionEnabled);
   const leavingRef = useRef(false);
+  const leaveStartRef = useRef(-1);
   const enterTimerRef = useRef<number | null>(null);
   const onTuneReadyRef = useRef(onTuneReady);
   onTuneReadyRef.current = onTuneReady;
+  const onTransitionStartRef = useRef(onTransitionStart);
+  onTransitionStartRef.current = onTransitionStart;
+  const onWedgeHoverRef = useRef(onWedgeHover);
+  onWedgeHoverRef.current = onWedgeHover;
   const onEnterRef = useRef(onEnter);
   onEnterRef.current = onEnter;
 
@@ -84,8 +93,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const triggerEnter = () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    leaveStartRef.current = performance.now();
     setLeaving(true);
-    enterTimerRef.current = window.setTimeout(() => onEnterRef.current(), 420);
+    onTransitionStartRef.current?.();
+    enterTimerRef.current = window.setTimeout(() => onEnterRef.current(), 520);
   };
 
   useEffect(() => {
@@ -767,6 +778,26 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       ctx.fillStyle = '#fb5e28';
       ctx.fill();
 
+      // Iris portal warp-out flare during 520ms exit transition
+      if (leaveStartRef.current >= 0 && motionEnabled) {
+        const leaveP = Math.min(1, Math.max(0, (now - leaveStartRef.current) / 520));
+        const leaveEase = 1 - Math.pow(1 - leaveP, 3);
+        const portalR = rTickInner + (maxR - rTickInner) * leaveEase;
+        const flareAlpha = 1 - leaveP * 0.72;
+
+        ctx.strokeStyle = `rgba(251, 94, 40, ${(flareAlpha * 0.9).toFixed(3)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, portalR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(242, 242, 239, ${(flareAlpha * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(40, portalR * 0.78), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       raf = requestAnimationFrame(drawFrame);
     };
 
@@ -800,6 +831,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     if (idx !== hoveredWedgeRef.current) {
       hoveredWedgeRef.current = idx;
       hoverStartRef.current = performance.now();
+      onWedgeHoverRef.current?.(idx);
     }
   };
 
