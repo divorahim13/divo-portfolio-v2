@@ -1217,6 +1217,352 @@ a {
   min-height: 540vh;
 }
 
+/* ===== AboutExact — pixel-faithful replica of skhiladze.com #about ===== */
+.ax {
+  position: relative;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.make + .ax {
+  margin-top: -110vh;
+  z-index: 21;
+}
+
+.ax__track {
+  position: relative;
+  min-height: calc(100vh + 340px * 5 + 200vh);
+}
+
+.ax__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.ax__head {
+  position: absolute;
+  z-index: 6;
+  top: clamp(64px, 9vh, 92px);
+  left: clamp(20px, 4vw, 56px);
+}
+
+.ax__eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(242, 242, 239, 0.5);
+}
+
+.ax__role {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ax__world {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.ax__spine-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.ax-line-faint {
+  fill: none;
+  stroke: rgba(242, 242, 239, 0.1);
+  stroke-width: 1;
+}
+
+.ax-line-drawn {
+  fill: none;
+  stroke: rgba(242, 242, 239, 0.85);
+  stroke-width: 1.4;
+}
+
+.ax-branch {
+  fill: none;
+  stroke: rgba(242, 242, 239, 0.55);
+  stroke-width: 1.2;
+  transition: stroke-dashoffset 0.7s ease;
+}
+
+.ax-tick line {
+  stroke: rgba(242, 242, 239, 0.35);
+  stroke-width: 1;
+}
+
+.ax-tick text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: rgba(242, 242, 239, 0.6);
+}
+
+.ax-tick {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.ax-tick.is-on {
+  opacity: 1;
+}
+
+.ax__node {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 14px rgba(251, 94, 40, 0.8), 0 0 34px rgba(251, 94, 40, 0.35);
+  z-index: 5;
+}
+
+.ax__card {
+  position: absolute;
+  z-index: 3;
+  width: min(430px, 42%);
+  background: rgba(17, 21, 30, 0.96);
+  border: 1px solid rgba(242, 242, 239, 0.09);
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.55s ease, transform 0.55s ease, border-color 0.3s ease;
+  pointer-events: auto;
+}
+
+.ax__card.is-on {
+  opacity: 1;
+  transform: translateY(-42%);
+}
+
+.ax__card.is-current {
+  border-color: rgba(242, 242, 239, 0.16);
+}
+
+.ax__card-year {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ax__card-title {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ax__card-org {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.ax__card-body {
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.ax__bars {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ax__bar-row {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ax__bar-track {
+  position: relative;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(242, 242, 239, 0.16);
+}
+
+.ax__bar-fill {
+  position: relative;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(242, 242, 239, 0.85);
+}
+
+.ax__bar-fill::after {
+  content: '';
+  position: absolute;
+  right: -3.5px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(251, 94, 40, 0.65);
+}
+
+.ax__flow {
+  position: relative;
+  margin-top: 20px;
+  display: flex;
+}
+
+.ax__flow::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 3px;
+  height: 1px;
+  background: rgba(242, 242, 239, 0.28);
+}
+
+.ax__flow-step {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ax__flow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px rgba(13, 16, 22, 1);
+}
+
+.ax__flow-step.is-last .ax__flow-dot {
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(251, 94, 40, 0.7);
+}
+
+.ax__flow-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ax__flow-tags {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ax__chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.ax__status-pill {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+  color: #34d399;
+}
+
+.ax__split {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ax__split-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(9, 12, 18, 0.65);
+  border: 1px solid var(--line);
+}
+
+.ax__split-box small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.ax__split-box strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ax__showcase {
+  margin-top: 14px;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.ax__showcase img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ax__showcase-idx {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.8);
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .ax__card {
+    width: min(340px, 78%);
+  }
+}
+
 /* About outro: positioning statement + fact strip + closing aphorism (reference: skhiladze.com #about) */
 .about-outro {
   position: relative;

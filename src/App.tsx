@@ -20,7 +20,7 @@ import type { ScreenRect } from './components/HeroWorkFlock';
 import { FullArchive } from './components/FullArchive';
 import { FullModeTransition, type ModeTransitionSpec } from './components/FullModeTransition';
 import { WorkSection } from './components/WorkSection';
-import { AboutTimeline } from './components/AboutTimeline';
+import { AboutExact } from './components/AboutExact';
 import { ContactFinale } from './components/ContactFinale';
 import { ProjectLightbox } from './components/ProjectLightbox';
 import { ContactModal } from './components/ContactModal';
@@ -64,9 +64,10 @@ export const App: React.FC = () => {
   const [heroEntrySeq, setHeroEntrySeq] = useState(0);
   const [modeTransition, setModeTransition] = useState<ModeTransitionSpec | null>(null);
   const [workExitingToAbout, setWorkExitingToAbout] = useState(false);
-  const [aboutInbound, setAboutInbound] = useState(false);
-  const [aboutPinnedEarly, setAboutPinnedEarly] = useState(false);
-  const [aboutCardWiping, setAboutCardWiping] = useState(false);
+  // Transition flags kept for AboutTimeline (parked); AboutExact ignores them.
+  const [, setAboutInbound] = useState(false);
+  const [, setAboutPinnedEarly] = useState(false);
+  const [, setAboutCardWiping] = useState(false);
 
   const userMutedRef = useRef(false);
   const scrollEnergyRef = useRef({ y: 0, t: 0, idle: 0 });
@@ -498,17 +499,12 @@ export const App: React.FC = () => {
           onTick={(idx) => soundEngine.playWorkMorph(idx ?? 0)}
         />
 
-        <AboutTimeline
+        <AboutExact
           t={t}
           chapters={localizedChapters}
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
-          inbound={aboutInbound}
-          pinnedEarly={aboutPinnedEarly}
-          cardWiping={aboutCardWiping}
           workAboutProgressRef={workAboutProgressRef}
-          stageRectRef={aboutStageRectRef}
-          firstCardRectRef={aboutCardRectRef}
           onOpenProject={handleOpenProject}
           onChapterChange={(idx) => soundEngine.playAboutNode(idx)}
         />
