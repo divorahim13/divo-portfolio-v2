@@ -46,7 +46,9 @@ export const App: React.FC = () => {
   const [activeReel, setActiveReel] = useState(0);
   // Default DE: target audience is German HR / clients; EN/ID remain one click away.
   const [lang, setLang] = useState<Lang>('de');
-  const [soundOn, setSoundOn] = useState(false);
+  // Sound defaults ON like the skhiladze.com reference (its bundle reads `r.on` as enabled by
+  // default and resumes the context on the first pointerdown/keydown/click).
+  const [soundOn, setSoundOn] = useState(true);
   const [motionEnabled, setMotionEnabled] = useState(() =>
     typeof window === 'undefined' ? true : !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -247,9 +249,11 @@ export const App: React.FC = () => {
     if (next) soundEngine.playTick(720);
   };
 
-  // Chrome autoplay policy: audio only unlocks inside a user gesture. Enable sound on the
-  // first pointerdown/keydown anywhere so gate hover-ticks and the bed are audible right away.
+  // Mirror skhiladze.com's intro audio: prepare the context at load (starts suspended unless
+  // autoplay is permitted) and resume on the first pointerdown/keydown anywhere, so gate
+  // hover-ticks and the bed are audible from the very first interaction.
   useEffect(() => {
+    if (!userMutedRef.current) soundEngine.setEnabled(true);
     const unlock = () => {
       if (userMutedRef.current) return;
       setSoundOn(true);
