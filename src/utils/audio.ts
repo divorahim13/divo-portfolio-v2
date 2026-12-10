@@ -27,7 +27,15 @@ class SoundEngine {
   private revGain: GainNode | null = null;
   private bedSources: AudioScheduledSourceNode[] = [];
   private bedGains: GainNode[] = [];
-  private beaconTimer: number | null = null;
+  private chordTimer: number | null = null;
+  private motifTimer: number | null = null;
+  private nextChordAt = 0;
+  private chordIdx = 0;
+  private motifIdx = 2;
+  private padLpRef: BiquadFilterNode | null = null;
+  private padBusRef: GainNode | null = null;
+  private subRef: OscillatorNode | null = null;
+  private padNodes: { src: AudioScheduledSourceNode; end: number }[] = [];
   private noiseBuf: AudioBuffer | null = null;
   private brownBuf: AudioBuffer | null = null;
   private enabled = false;
@@ -300,7 +308,7 @@ class SoundEngine {
 
       const bedGain = ctx.createGain();
       bedGain.gain.setValueAtTime(0.001, now);
-      bedGain.gain.setTargetAtTime(0.055, now, 0.6);
+      bedGain.gain.setTargetAtTime(0.03, now, 0.6);
       const brown = ctx.createBufferSource();
       brown.buffer = this.getBrownBuffer(ctx);
       brown.loop = true;
@@ -317,7 +325,7 @@ class SoundEngine {
 
       const airGain = ctx.createGain();
       airGain.gain.setValueAtTime(0.001, now);
-      airGain.gain.setTargetAtTime(0.016, now, 0.8);
+      airGain.gain.setTargetAtTime(0.011, now, 0.8);
       const air = ctx.createBufferSource();
       air.buffer = this.getNoiseBuffer(ctx);
       air.loop = true;
@@ -341,87 +349,151 @@ class SoundEngine {
       sources.push(air, airLfo);
       gains.push(airGain);
 
-      const droneGain = ctx.createGain();
-      droneGain.gain.setValueAtTime(0.001, now);
-      droneGain.gain.setTargetAtTime(0.045, now, 0.9);
-      const saw = ctx.createOscillator();
-      saw.type = 'sawtooth';
-      saw.frequency.value = 55;
+      // Sub-bass root: follows the chord progression root, kept warm via lowpass.
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.setTargetAtTime(0.038, now, 1.1);
+      const sub = ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.value = midiHz(45 - 12); // A1 root of the Am chord
       const sawLp = ctx.createBiquadFilter();
       sawLp.type = 'lowpass';
       sawLp.frequency.value = 220;
       sawLp.Q.value = 0.8;
       this.sawLpRef = sawLp;
-      const droneLfo = ctx.createOscillator();
-      droneLfo.type = 'sine';
-      droneLfo.frequency.value = 0.03;
-      const droneLfoGain = ctx.createGain();
-      droneLfoGain.gain.value = 90;
-      droneLfo.connect(droneLfoGain);
-      droneLfoGain.connect(sawLp.frequency);
-      saw.connect(sawLp);
-      sawLp.connect(droneGain);
-      droneGain.connect(this.master);
-      saw.start(now);
-      droneLfo.start(now);
-      sources.push(saw, droneLfo);
-      gains.push(droneGain);
+      this.subRef = sub;
+      sub.connect(sawLp);
+      sawLp.connect(subGain);
+      subGain.connect(this.master);
+      sub.start(now);
+      sources.push(sub);
+      gains.push(subGain);
 
-      const shimmerGain = ctx.createGain();
-      shimmerGain.gain.setValueAtTime(0.001, now);
-      shimmerGain.gain.setTargetAtTime(0.01, now, 1.2);
-      const tri = ctx.createOscillator();
-      tri.type = 'triangle';
-      tri.frequency.value = midiHz(76); // E5 shimmer over the dark bed
-      const trem = ctx.createOscillator();
-      trem.type = 'sine';
-      trem.frequency.value = 0.11;
-      const tremGain = ctx.createGain();
-      tremGain.gain.value = 0.005;
-      trem.connect(tremGain);
-      tremGain.connect(shimmerGain.gain);
-      tri.connect(shimmerGain);
-      shimmerGain.connect(this.master);
+      // Pad bus: chord voices (spawned per progression step) land here, then
+      // through one shared lowpass that motion energy can open up.
+      const padBus = ctx.createGain();
+      padBus.gain.setValueAtTime(0.001, now);
+      padBus.gain.setTargetAtTime(0.5, now, 1.4);
+      const padLp = ctx.createBiquadFilter();
+      padLp.type = 'lowpass';
+      padLp.frequency.value = 780;
+      padLp.Q.value = 0.6;
+      this.padLpRef = padLp;
+      this.padBusRef = padBus;
+      padBus.connect(padLp);
+      padLp.connect(this.master);
       if (this.reverb) {
         const send = ctx.createGain();
-        send.gain.value = 0.4;
-        shimmerGain.connect(send);
+        send.gain.value = 0.25;
+        padBus.connect(send);
         send.connect(this.reverb);
       }
-      tri.start(now);
-      trem.start(now);
-      sources.push(tri, trem);
-      gains.push(shimmerGain);
+      gains.push(padBus);
 
       this.bedSources = sources;
       this.bedGains = gains;
-      this.scheduleBeacon();
+      this.startChordScheduler(ctx);
+      this.scheduleMotif();
     } catch {
       // ignore
     }
   }
 
-  /** Sparse distant pentatonic beacons — radio-station pings in the vault space. */
-  private scheduleBeacon(): void {
-    if (this.beaconTimer !== null) {
-      window.clearTimeout(this.beaconTimer);
-    }
-    const delay = 6000 + Math.random() * 9000;
-    this.beaconTimer = window.setTimeout(() => {
-      this.beaconTimer = null;
-      if (!this.enabled || !this.ctx) return;
-      const ctx = this.ctx;
-      const voice = this.makeVoice(ctx, Math.random() * 1.6 - 0.8, 0.55);
-      if (voice) {
-        try {
-          const now = ctx.currentTime + 0.02;
-          const hz = midiHz(PENTA[Math.floor(Math.random() * PENTA.length)] + 12);
-          this.metalStrike(voice, ctx, now, hz, 0.028, 1.4);
-        } catch {
-          // ignore
+  /** Warm progression: Am(add9) → Fmaj7 → Cmaj7 → G(add9), 9 s per chord. */
+  private static readonly CHORDS: number[][] = [
+    [45, 52, 57, 64],
+    [41, 48, 57, 64],
+    [48, 55, 64, 71],
+    [43, 50, 57, 62],
+  ];
+  private static readonly CHORD_DUR = 9;
+
+  /** Lookahead scheduler: spawns the next chord before the previous one fades. */
+  private startChordScheduler(ctx: AudioContext): void {
+    this.nextChordAt = ctx.currentTime + 0.15;
+    this.chordIdx = 0;
+    const tick = (): void => {
+      const c = this.ctx;
+      if (!c || !this.enabled) return;
+      while (this.nextChordAt < c.currentTime + 4) {
+        this.spawnChord(this.nextChordAt, SoundEngine.CHORDS[this.chordIdx % SoundEngine.CHORDS.length]);
+        this.nextChordAt += SoundEngine.CHORD_DUR;
+        this.chordIdx += 1;
+      }
+      const now = c.currentTime;
+      this.padNodes = this.padNodes.filter((p) => p.end > now);
+    };
+    tick();
+    this.chordTimer = window.setInterval(tick, 2500);
+  }
+
+  /** One chord: four detuned triangle voices with a slow attack/release envelope. */
+  private spawnChord(t: number, notes: number[]): void {
+    const ctx = this.ctx;
+    const bus = this.padBusRef;
+    if (!ctx || !bus) return;
+    try {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(1, t + 2.8);
+      g.gain.setValueAtTime(1, t + SoundEngine.CHORD_DUR - 1.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + SoundEngine.CHORD_DUR + 3.4);
+      g.connect(bus);
+
+      const stopAt = t + SoundEngine.CHORD_DUR + 3.6;
+      for (const n of notes) {
+        const hz = midiHz(n);
+        for (const detune of [-5, 6]) {
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.value = hz;
+          osc.detune.value = detune;
+          const og = ctx.createGain();
+          og.gain.value = 0.014;
+          osc.connect(og);
+          og.connect(g);
+          osc.start(t);
+          osc.stop(stopAt);
+          this.padNodes.push({ src: osc, end: stopAt });
         }
       }
-      this.scheduleBeacon();
+
+      // Sub root glides to this chord's root (one octave down).
+      if (this.subRef) {
+        this.subRef.frequency.setTargetAtTime(midiHz(notes[0] - 12), t, 0.9);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Sparse pentatonic motifs (3–4 stepwise notes) instead of random beacons. */
+  private scheduleMotif(): void {
+    if (this.motifTimer !== null) {
+      window.clearTimeout(this.motifTimer);
+    }
+    const delay = 6500 + Math.random() * 6000;
+    this.motifTimer = window.setTimeout(() => {
+      this.motifTimer = null;
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      try {
+        const voice = this.makeVoice(ctx, Math.random() * 1.2 - 0.6, 0.6);
+        if (voice) {
+          const now = ctx.currentTime + 0.05;
+          const step = [ -1, 1, 1, 2, -1 ][Math.floor(Math.random() * 5)];
+          this.motifIdx = Math.min(PENTA.length - 1, Math.max(0, this.motifIdx + step));
+          const base = PENTA[this.motifIdx];
+          const offsets = [0, 0.38, 0.74, 1.15].slice(0, 3 + (Math.random() < 0.4 ? 1 : 0));
+          offsets.forEach((off, i) => {
+            const n = base + (i === 2 ? 2 : i === 3 ? -2 : 0);
+            this.blip(voice, ctx, now + off, 'triangle', midiHz(n + 12), midiHz(n + 12), 0.04, 1.1, 0.02);
+          });
+        }
+      } catch {
+        // ignore
+      }
+      this.scheduleMotif();
     }, delay);
   }
 
@@ -430,10 +502,25 @@ class SoundEngine {
     const gains = this.bedGains;
     this.bedSources = [];
     this.bedGains = [];
-    if (this.beaconTimer !== null) {
-      window.clearTimeout(this.beaconTimer);
-      this.beaconTimer = null;
+    if (this.chordTimer !== null) {
+      window.clearInterval(this.chordTimer);
+      this.chordTimer = null;
     }
+    if (this.motifTimer !== null) {
+      window.clearTimeout(this.motifTimer);
+      this.motifTimer = null;
+    }
+    for (const p of this.padNodes) {
+      try {
+        p.src.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this.padNodes = [];
+    this.subRef = null;
+    this.padBusRef = null;
+    this.padLpRef = null;
     if (sources.length === 0) return;
 
     const now = this.ctx?.currentTime ?? 0;
@@ -666,6 +753,7 @@ class SoundEngine {
     try {
       if (this.airBpRef) this.airBpRef.frequency.setTargetAtTime(600 + e * 1500, now, 0.25);
       if (this.sawLpRef) this.sawLpRef.frequency.setTargetAtTime(220 + e * 900, now, 0.3);
+      if (this.padLpRef) this.padLpRef.frequency.setTargetAtTime(780 + e * 1900, now, 0.3);
     } catch {
       // ignore
     }
