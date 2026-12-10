@@ -44,7 +44,8 @@ export const App: React.FC = () => {
   const [flockActive, setFlockActive] = useState(false);
   const [viewMode, setViewMode] = useState<'featured' | 'full'>('featured');
   const [activeReel, setActiveReel] = useState(0);
-  const [lang, setLang] = useState<Lang>('en');
+  // Default DE: target audience is German HR / clients; EN/ID remain one click away.
+  const [lang, setLang] = useState<Lang>('de');
   const [soundOn, setSoundOn] = useState(false);
   const [motionEnabled, setMotionEnabled] = useState(() =>
     typeof window === 'undefined' ? true : !window.matchMedia('(prefers-reduced-motion: reduce)').matches

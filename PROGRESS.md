@@ -1,13 +1,13 @@
-# PROGRESS — Sesi 4: Ganti backsound ke komposisi musik (in_progress)
+# PROGRESS — Sesi 4: Ganti backsound ke komposisi musik — SELESAI (commit ee3387c)
 
-- [ ] audio.ts: field chord/motif/padLp + CHORDS/CHORD_DUR statis
-- [ ] startAmbientBed: brown/air diturunkan; sub sine + padBus + padLp; hapus shimmer lama
-- [ ] spawnChord + startChordScheduler (lookahead 2.5s, chord 9s crossfade)
-- [ ] scheduleMotif pengganti scheduleBeacon (frasa pentatonik 3–4 nada)
-- [ ] stopAmbientBed: bersihkan chordTimer/motifTimer/padNodes
-- [ ] setMotionEnergy: modulasi padLpRef juga
-- [ ] typecheck + build exit 0; headless console 0 error; commit lokal
-- [ ] Vault: Master Log sesi 4 + Home + checkpoint git_head
+- [x] audio.ts: field chord/motif/padLp/padBus/sub + CHORDS/CHORD_DUR statis
+- [x] startAmbientBed: brown 0.03/air 0.011; sub sine + padBus 0.5 + padLp 780 Hz; shimmer lama dihapus
+- [x] spawnChord + startChordScheduler (lookahead 2.5s, chord 9s, crossfade attack 2.8s/release 3.4s)
+- [x] scheduleMotif pengganti scheduleBeacon (frasa pentatonik 3–4 nada stepwise)
+- [x] stopAmbientBed: bersihkan chordTimer/motifTimer/padNodes/subRef/padBusRef/padLpRef
+- [x] setMotionEnergy: modulasi padLpRef 780→2680 Hz juga
+- [x] typecheck+build exit 0 (bundle index-CEbmh55s.js gzip 128,16 kB); headless console 0 error; commit ee3387c
+- [x] Vault: Master Log sesi 4 + Home scorecard + checkpoint git_head ee3387c
 
 # PROGRESS — Upgrade HRD-Jerman (Batch 1–4) — SELESAI
 
