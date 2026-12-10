@@ -505,6 +505,8 @@ export const App: React.FC = () => {
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
           workAboutProgressRef={workAboutProgressRef}
+          stageRectRef={aboutStageRectRef}
+          firstCardRectRef={aboutCardRectRef}
           onOpenProject={handleOpenProject}
           onChapterChange={(idx) => soundEngine.playAboutNode(idx)}
         />

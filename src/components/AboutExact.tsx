@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, TimelineChapter } from '../data/projects';
+import type { ScreenRect } from './HeroWorkFlock';
 
 /**
  * Pixel-faithful replica of skhiladze.com's #about section:
@@ -15,6 +16,8 @@ export interface AboutExactProps {
   showcaseProjects: ProjectItem[];
   motionEnabled?: boolean;
   workAboutProgressRef?: React.MutableRefObject<number>;
+  stageRectRef?: React.MutableRefObject<ScreenRect | null>;
+  firstCardRectRef?: React.MutableRefObject<ScreenRect | null>;
   onOpenProject: (item: ProjectItem) => void;
   onChapterChange?: (idx: number) => void;
 }
@@ -30,6 +33,8 @@ export const AboutExact: React.FC<AboutExactProps> = ({
   showcaseProjects,
   motionEnabled = true,
   workAboutProgressRef,
+  stageRectRef,
+  firstCardRectRef,
   onOpenProject,
   onChapterChange,
 }) => {
@@ -124,7 +129,8 @@ export const AboutExact: React.FC<AboutExactProps> = ({
       }
       const p = smoothPRef.current;
 
-      // Camera: world point that sits at the node's screen position
+      // Camera: world point that sits at the node's screen position.
+      // screenY = worldY + (nodeY - camY), so the drawn tip must equal camY exactly.
       const nodeY = vh * NODE_SCREEN_Y;
       const maxCam = Math.max(1, worldH - nodeY - BOTTOM_PAD * 0.4);
       const camY = p * maxCam;
@@ -136,15 +142,17 @@ export const AboutExact: React.FC<AboutExactProps> = ({
         node.style.top = `${nodeY.toFixed(2)}px`;
       }
 
-      // Drawn length of the spine = how far the camera has travelled
-      const drawn = Math.max(0, camY + nodeY - TOP_PAD * 0.4);
+      // Drawn spine length == camY: the tip lands exactly on the node.
       const lineEl = world?.querySelector<SVGPathElement>('.ax-line-drawn');
       if (lineEl) {
-        lineEl.style.strokeDashoffset = String(Math.max(0, worldH - drawn));
+        lineEl.style.strokeDashoffset = String(Math.max(0, worldH - camY));
       }
 
-      // Activate cards + branches as the camera passes their anchor
-      const nearest = Math.min(n - 1, Math.max(0, Math.round((camY + nodeY - TOP_PAD) / PITCH)));
+      // Nearest anchor already reached by the camera tip
+      let nearest = 0;
+      for (let i = 0; i < n; i++) {
+        if (TOP_PAD + i * PITCH <= camY) nearest = i;
+      }
       if (nearest !== activeIdxRef.current && vh > 200) {
         activeIdxRef.current = nearest;
         setActiveIdx(nearest);
@@ -154,16 +162,31 @@ export const AboutExact: React.FC<AboutExactProps> = ({
         }
       }
 
+      // Fill morph targets for WorkAboutFlock (same contract AboutTimeline used to fulfil)
+      if (stageRectRef && stage) {
+        const sr = stage.getBoundingClientRect();
+        if (sr.width > 80 && sr.height > 80) {
+          stageRectRef.current = { left: sr.left, top: sr.top, width: sr.width, height: sr.height };
+        }
+      }
+      if (firstCardRectRef && cardRefs.current[0]) {
+        const cr = cardRefs.current[0].getBoundingClientRect();
+        if (cr.width > 80 && cr.height > 40) {
+          firstCardRectRef.current = { left: cr.left, top: cr.top, width: cr.width, height: cr.height };
+        }
+      }
+
+      // Reveal branches + ticks slightly ahead of the tip, cards when the branch lands
       for (let i = 0; i < n; i++) {
         const card = cardRefs.current[i];
         if (!card) continue;
         const anchorY = TOP_PAD + i * PITCH;
-        const on = camY + nodeY >= anchorY - vh * 0.15;
-        card.classList.toggle('is-on', on);
+        const reached = camY >= anchorY - PITCH * 0.35;
+        card.classList.toggle('is-on', reached);
         const branch = world?.querySelector<SVGPathElement>(`.ax-branch-${i}`);
         if (branch) {
           const bt = world?.querySelector<SVGGElement>(`.ax-tick-${i}`);
-          if (camY + nodeY >= anchorY - 8) {
+          if (reached) {
             branch.style.strokeDashoffset = '0';
             if (bt) bt.classList.add('is-on');
           } else {
