@@ -27,9 +27,10 @@ import { ContactModal } from './components/ContactModal';
 import { LegalModal } from './components/LegalModal';
 
 // Code-split the Three.js-heavy stations so initial JS stays lean (Core Web Vitals for DE users)
+import { HeroWorkFlock } from './components/HeroWorkFlock';
+import { WorkAboutFlock } from './components/WorkAboutFlock';
+
 const HeroVault = React.lazy(() => import('./components/HeroVault').then((m) => ({ default: m.HeroVault })));
-const HeroWorkFlock = React.lazy(() => import('./components/HeroWorkFlock').then((m) => ({ default: m.HeroWorkFlock })));
-const WorkAboutFlock = React.lazy(() => import('./components/WorkAboutFlock').then((m) => ({ default: m.WorkAboutFlock })));
 
 export const App: React.FC = () => {
   const initialHash =
@@ -64,10 +65,17 @@ export const App: React.FC = () => {
   const [heroEntrySeq, setHeroEntrySeq] = useState(0);
   const [modeTransition, setModeTransition] = useState<ModeTransitionSpec | null>(null);
   const [workExitingToAbout, setWorkExitingToAbout] = useState(false);
-  // Transition flags kept for AboutTimeline (parked); AboutExact ignores them.
-  const [, setAboutInbound] = useState(false);
-  const [, setAboutPinnedEarly] = useState(false);
-  const [, setAboutCardWiping] = useState(false);
+  const [aboutInbound, setAboutInbound] = useState(false);
+  const [aboutPinnedEarly, setAboutPinnedEarly] = useState(false);
+  const [aboutCardWiping, setAboutCardWiping] = useState(false);
+  const gateOpenRef = useRef(true);
+  const lastGateSweepAtRef = useRef(-2000);
+  const playGateSweepOnce = () => {
+    const now = performance.now();
+    if (now - lastGateSweepAtRef.current < 1800) return;
+    lastGateSweepAtRef.current = now;
+    soundEngine.playGateIntroSweep();
+  };
 
   const userMutedRef = useRef(false);
   const scrollEnergyRef = useRef({ y: 0, t: 0, idle: 0 });
@@ -254,7 +262,15 @@ export const App: React.FC = () => {
   // autoplay is permitted) and resume on the first pointerdown/keydown anywhere, so gate
   // hover-ticks and the bed are audible from the very first interaction.
   useEffect(() => {
+    gateOpenRef.current = gateOpen;
+  }, [gateOpen]);
+
+  useEffect(() => {
     if (!userMutedRef.current) soundEngine.setEnabled(true);
+    const unsubAudio = soundEngine.onAudioRunning(() => {
+      if (userMutedRef.current || !gateOpenRef.current) return;
+      playGateSweepOnce();
+    });
     const unlock = () => {
       if (userMutedRef.current) return;
       setSoundOn(true);
@@ -266,6 +282,7 @@ export const App: React.FC = () => {
     window.addEventListener('click', unlock, { once: true });
     window.addEventListener('touchstart', unlock, { once: true, passive: true });
     return () => {
+      unsubAudio();
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       window.removeEventListener('click', unlock);
@@ -388,7 +405,12 @@ export const App: React.FC = () => {
           hintLabel={t.gateHint}
           renders={gateRenders}
           motionEnabled={motionEnabled}
-          onTuneReady={() => setGateTuned(true)}
+          onIntroStart={playGateSweepOnce}
+          onSectorUnlock={(idx) => soundEngine.playGateSectorUnlock(idx)}
+          onTuneReady={() => {
+            setGateTuned(true);
+            soundEngine.playGateTuneReady();
+          }}
           onWedgeHover={(idx) => soundEngine.playGateSweepTick(idx)}
           onTransitionStart={handleGateTransitionStart}
           onEnter={handleEnterGate}
@@ -504,6 +526,9 @@ export const App: React.FC = () => {
           chapters={localizedChapters}
           showcaseProjects={localizedFeatured.slice(0, 6)}
           motionEnabled={motionEnabled}
+          inbound={aboutInbound}
+          pinnedEarly={aboutPinnedEarly}
+          cardWiping={aboutCardWiping}
           workAboutProgressRef={workAboutProgressRef}
           stageRectRef={aboutStageRectRef}
           firstCardRectRef={aboutCardRectRef}

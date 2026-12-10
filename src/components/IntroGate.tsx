@@ -25,6 +25,8 @@ interface IntroGateProps {
   hintLabel: string;
   renders?: string[];
   motionEnabled: boolean;
+  onIntroStart?: () => void;
+  onSectorUnlock?: (idx: number) => void;
   onTuneReady?: () => void;
   onTransitionStart?: () => void;
   onWedgeHover?: (idx: number) => void;
@@ -64,6 +66,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   tuneInLabel,
   hintLabel,
   motionEnabled,
+  onIntroStart,
+  onSectorUnlock,
   onTuneReady,
   onTransitionStart,
   onWedgeHover,
@@ -79,6 +83,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const leavingRef = useRef(false);
   const leaveStartRef = useRef(-1);
   const enterTimerRef = useRef<number | null>(null);
+  const onIntroStartRef = useRef(onIntroStart);
+  onIntroStartRef.current = onIntroStart;
+  const onSectorUnlockRef = useRef(onSectorUnlock);
+  onSectorUnlockRef.current = onSectorUnlock;
   const onTuneReadyRef = useRef(onTuneReady);
   onTuneReadyRef.current = onTuneReady;
   const onTransitionStartRef = useRef(onTransitionStart);
@@ -152,6 +160,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     let cachedW = 0;
     let cachedH = 0;
     let cachedDpr = 1;
+    let introSoundFired = false;
     let tunedFired = false;
     let raf = 0;
     let disposed = false;
@@ -357,6 +366,11 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       const sweepP = sweepDone ? 1 : easeInOutCubic(elapsed / sweepDuration);
       const sweepAngle = -Math.PI / 2 + sweepP * Math.PI * 2;
 
+      if (!introSoundFired && elapsed >= 20) {
+        introSoundFired = true;
+        onIntroStartRef.current?.();
+      }
+
       if (!tunedFired && elapsed >= 2100) {
         tunedFired = true;
         tunedRef.current = true;
@@ -365,7 +379,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
 
       for (let i = 0; i < SPOKES; i++) {
         if (sweepDone || sweepP * SPOKES >= i + 0.15) {
-          if (unlockTimes[i] < 0) unlockTimes[i] = now;
+          if (unlockTimes[i] < 0) {
+            unlockTimes[i] = now;
+            if (!sweepDone) {
+              onSectorUnlockRef.current?.(i);
+            }
+          }
         }
       }
 

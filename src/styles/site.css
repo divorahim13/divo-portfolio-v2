@@ -1229,6 +1229,28 @@ a {
   z-index: 21;
 }
 
+.ax.is-inbound,
+.ax.is-pinned-early {
+  background: transparent;
+  border-top-color: transparent;
+}
+
+.ax.is-inbound {
+  pointer-events: none;
+}
+
+.ax.is-inbound .ax__stage {
+  opacity: 0;
+}
+
+.ax.is-pinned-early .ax__stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+}
+
 .ax__track {
   position: relative;
   height: calc(250vh + 100svh);
@@ -1239,6 +1261,7 @@ a {
   top: 0;
   height: 100vh;
   overflow: hidden;
+  opacity: var(--op-reveal, 1);
 }
 
 .ax__line {
@@ -1291,6 +1314,8 @@ a {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, transparent 110px, #000 185px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, transparent 110px, #000 185px, #000 100%);
 }
 
 .ax__node {
@@ -1594,8 +1619,16 @@ a {
 }
 
 /* Particle handoff: card 01 reveals left-to-right in sync with the flock scanbar */
+.ax.is-card-wiping .ax__card--first,
 .ax__stage.is-wiping .ax__card--first {
   clip-path: inset(0 calc((1 - var(--card0-wipe, 1)) * 100%) 0 0 round 14px);
+}
+
+.ax.is-card-wiping .ax__node,
+.ax.is-card-wiping .ax__line,
+.ax.is-card-wiping .ax__head,
+.ax.is-card-wiping .ax__card.is-on:not(.ax__card--first) {
+  opacity: var(--op-other-cards, 1);
 }
 
 .ax__word {
@@ -1678,8 +1711,16 @@ a {
 }
 
 @media (max-width: 760px) {
+  .make + .ax {
+    margin-top: 0;
+  }
+
+  .ax.is-pinned-early .ax__stage {
+    position: sticky;
+  }
+
   .ax__card {
-    width: min(320px, 74%);
+    width: min(320px, calc(100vw - 64px));
     padding: 16px;
   }
 

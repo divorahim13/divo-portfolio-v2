@@ -103,7 +103,7 @@ function buildFlockCells(): FlockCell[] {
 const FLOCK_CELLS = buildFlockCells();
 
 const setAboutCssVars = (reveal: string | null, cardWipe: string | null, otherCards: string | null) => {
-  const el = document.getElementById('about-exact') ?? document.getElementById('about');
+  const el = document.getElementById('about');
   if (!el) return;
   if (reveal === null) el.style.removeProperty('--op-reveal');
   else el.style.setProperty('--op-reveal', reveal);

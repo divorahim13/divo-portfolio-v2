@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
-import { PROFILE, type ProjectItem, type TimelineChapter } from '../data/projects';
+import type { ProjectItem, TimelineChapter } from '../data/projects';
 import type { ScreenRect } from './HeroWorkFlock';
 
 /**
  * Faithful port of skhiladze.com's #about section (their `nc()` controller):
  * a canvas-drawn spine in world coordinates whose tip is followed by the camera,
- * year ticks, cards anchored to the spine (alternating sides), and a final block.
- * Geometry (WORLD_H, curve amplitudes, anchors) is taken 1:1 from the reference bundle.
+ * year ticks, and cards anchored to the spine (alternating sides on desktop),
+ * handoff-synchronized with WorkAboutFlock via `inbound`, `pinnedEarly`, `cardWiping`.
  */
 
 export interface AboutExactProps {
@@ -15,6 +15,9 @@ export interface AboutExactProps {
   chapters: TimelineChapter[];
   showcaseProjects: ProjectItem[];
   motionEnabled?: boolean;
+  inbound?: boolean;
+  pinnedEarly?: boolean;
+  cardWiping?: boolean;
   workAboutProgressRef?: React.MutableRefObject<number>;
   stageRectRef?: React.MutableRefObject<ScreenRect | null>;
   firstCardRectRef?: React.MutableRefObject<ScreenRect | null>;
@@ -24,30 +27,30 @@ export interface AboutExactProps {
 
 /* ---------- Reference world geometry (ported from skhiladze app.js) ---------- */
 
-const WORLD_H = 1726; // reference $t
-const Q = 86; // col branch curve amplitude (wide layout q=80 → scaled)
-const HH = 52; // app branch curve amplitude (H=50)
+const WORLD_H = 1720;
+const Q = 86; // col branch curve amplitude
+const HH = 52; // app branch curve amplitude
 
 type Seg = [number, number] | ['L', number, number] | ['C', number, number, number, number, number, number];
 
-/** Spine strokes, sequential along Y. Chapter i draws stroke i during its slot. */
+/** Entry stem ends at ch0 (y=100); each subsequent stroke connects chapter i-1 to chapter i. */
 const STROKES: { d: Seg[]; gapDots?: boolean }[] = [
-  { d: [[0, 0], ['L', 0, 200]] }, // ch0 straight
-  { d: [[0, 200], ['C', 0, 240, Q, 240, Q, 280], ['L', Q, 560], ['C', Q, 600, 0, 600, 0, 640]] }, // ch1 curve right
-  { d: [[0, 640], ['L', 0, 860]] }, // ch2 straight
-  { d: [[0, 860], ['L', 0, 1110]], gapDots: true }, // ch3 (dotted head 860→930 like reference "gap")
-  { d: [[0, 1110], ['C', 0, 1135, HH, 1135, HH, 1160], ['L', HH, 1330]] }, // ch4 curve right
-  { d: [[HH, 1330], ['C', HH, 1355, 0, 1355, 0, 1380], ['L', 0, WORLD_H]] }, // ch5 curve back + tail
+  { d: [[0, -90], ['L', 0, 100]] }, // entry stem ending at ch0
+  { d: [[0, 100], ['L', 0, 200], ['C', 0, 240, Q, 240, Q, 280], ['L', Q, 420]] }, // ch0 -> ch1
+  { d: [[Q, 420], ['L', Q, 560], ['C', Q, 600, 0, 600, 0, 640], ['L', 0, 750]] }, // ch1 -> ch2
+  { d: [[0, 750], ['L', 0, 1020]], gapDots: true }, // ch2 -> ch3 (dotted bridge)
+  { d: [[0, 1020], ['L', 0, 1110], ['C', 0, 1135, HH, 1135, HH, 1160], ['L', HH, 1245]] }, // ch3 -> ch4
+  { d: [[HH, 1245], ['L', HH, 1330], ['C', HH, 1355, 0, 1355, 0, 1380], ['L', 0, 1600]] }, // ch4 -> ch5
 ];
 
-/** Card anchors (plane b midpoints) and side per chapter — reference `planes`. */
+/** Card anchors in world coords aligned with the spine's x at each chapter y. */
 const ANCHORS = [
-  { y: 100, dir: 1 }, // pps → right
-  { y: 420, dir: -1 }, // col → left
-  { y: 750, dir: 1 }, // bau → right
-  { y: 1020, dir: -1 }, // dev → left
-  { y: 1245, dir: 1 }, // app → right
-  { y: 1520, dir: -1 }, // now → left
+  { x: 0, y: 100, dir: 1 }, // ch0 -> right
+  { x: Q, y: 420, dir: -1 }, // ch1 -> left
+  { x: 0, y: 750, dir: 1 }, // ch2 -> right
+  { x: 0, y: 1020, dir: -1 }, // ch3 -> left
+  { x: HH, y: 1245, dir: 1 }, // ch4 -> right
+  { x: 0, y: 1600, dir: -1 }, // ch5 -> left
 ];
 
 type Pt = [number, number];
@@ -84,6 +87,7 @@ function sampleStroke(d: Seg[]): Pt[] {
 
 interface StrokeGeo {
   pts: Pt[];
+  cumLens: number[]; // local cumulative length from stroke start per point
   len: number; // cumulative length at stroke end
   start: number; // cumulative length at stroke start
 }
@@ -92,41 +96,55 @@ function buildStrokes(): StrokeGeo[] {
   let acc = 0;
   return STROKES.map((s) => {
     const pts = sampleStroke(s.d);
+    const cumLens: number[] = [0];
     let L = 0;
-    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    const g = { pts, len: acc + L, start: acc };
+    for (let i = 1; i < pts.length; i++) {
+      L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      cumLens.push(L);
+    }
+    const g = { pts, cumLens, len: acc + L, start: acc };
     acc += L;
     return g;
   });
 }
 
-/** Point on the polyline at arc-length `len`. */
+/** Point on the polyline at global arc-length `len`. */
 function pointAt(strokes: StrokeGeo[], len: number): Pt {
   for (let i = strokes.length - 1; i >= 0; i--) {
     const g = strokes[i];
     if (len >= g.start || i === 0) {
-      let acc = g.start;
+      const localTarget = Math.max(0, len - g.start);
       for (let k = 1; k < g.pts.length; k++) {
-        const seg = Math.hypot(g.pts[k][0] - g.pts[k - 1][0], g.pts[k][1] - g.pts[k - 1][1]);
-        if (acc + seg >= len || k === g.pts.length - 1) {
-          const u = seg > 0 ? Math.min(1, (len - acc) / seg) : 0;
-          return [g.pts[k - 1][0] + (g.pts[k][0] - g.pts[k - 1][0]) * u, g.pts[k][1] + (g.pts[k][1] - g.pts[k - 1][1]) * u];
+        const prev = g.cumLens[k - 1];
+        const next = g.cumLens[k];
+        if (next >= localTarget || k === g.pts.length - 1) {
+          const seg = next - prev;
+          const u = seg > 0 ? Math.min(1, (localTarget - prev) / seg) : 0;
+          return [
+            g.pts[k - 1][0] + (g.pts[k][0] - g.pts[k - 1][0]) * u,
+            g.pts[k - 1][1] + (g.pts[k][1] - g.pts[k - 1][1]) * u,
+          ];
         }
-        acc += seg;
       }
     }
   }
-  return strokes[strokes.length - 1].pts.slice(-1)[0];
+  return strokes[strokes.length - 1].pts[strokes[strokes.length - 1].pts.length - 1];
 }
 
-/** Scroll progress p → story time s∈[0,n]: travel during a slot, rest at the anchor. */
-function storyTime(p: number, n: number): number {
-  const x = Math.max(0, Math.min(n - 1e-6, p * n));
-  const i = Math.floor(x);
-  const u = x - i;
-  const travel = 0.62; // fraction of the slot spent drawing
-  const e = Math.min(1, u / travel);
-  return i + e * e * (3 - 2 * e); // smoothstep, then rests at stroke end
+/**
+ * Scroll progress p in [0, 1] -> active stroke progress s in [0, count - 1],
+ * starting on chapter 0 already reached at p = 0 and resting on final chapter near p = 1.
+ */
+function storyTransitionProgress(p: number, count: number): number {
+  if (count <= 1) return 0;
+  const activeSpan = 0.92;
+  const clamped = Math.max(0, Math.min(1, p / activeSpan));
+  const u = Math.min(count - 1 - 1e-6, clamped * (count - 1));
+  const i = Math.floor(u);
+  const f = u - i;
+  const dwell = 0.18;
+  const normalized = Math.max(0, Math.min(1, (f - dwell) / (1 - dwell)));
+  return i + normalized * normalized * (3 - 2 * normalized);
 }
 
 /* --------------------------------- component --------------------------------- */
@@ -136,63 +154,31 @@ export const AboutExact: React.FC<AboutExactProps> = ({
   chapters,
   showcaseProjects,
   motionEnabled = true,
+  inbound = false,
+  pinnedEarly = false,
+  cardWiping = false,
   workAboutProgressRef,
   stageRectRef,
   firstCardRectRef,
   onOpenProject,
   onChapterChange,
 }) => {
-  const n = chapters.length;
+  const n = Math.min(chapters.length, STROKES.length);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nodeRef = useRef<HTMLSpanElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const [dims, setDims] = useState({ w: 0, h: 0 });
   const [activeIdx, setActiveIdx] = useState(0);
-  const [finalOn, setFinalOn] = useState(false);
 
   const strokesRef = useRef<StrokeGeo[]>(buildStrokes());
-  const smoothRef = useRef<{ cam: number; last: number }>({ cam: 0, last: 0 });
+  const smoothRef = useRef<{ cam: number; last: number }>({ cam: ANCHORS[0].y, last: 0 });
   const activeIdxRef = useRef(0);
   const onChapterChangeRef = useRef(onChapterChange);
   onChapterChangeRef.current = onChapterChange;
 
-  /* Debug/deep-link scroll position for headless screenshots: ?shot=0.4 */
   useEffect(() => {
-    const m = new URLSearchParams(window.location.search).get('shot');
-    if (m === null) return;
-    const go = () => {
-      const tr = trackRef.current;
-      if (!tr) return;
-      const top = tr.getBoundingClientRect().top + window.scrollY;
-      const range = Math.max(1, tr.offsetHeight - window.innerHeight);
-      window.scrollTo({ top: top + parseFloat(m) * range, behavior: 'instant' as ScrollBehavior });
-      console.log('SHOT', m, 'scrollY=', window.scrollY, 'trackTop=', tr.getBoundingClientRect().top, 'range=', range);
-    };
-    const t = window.setTimeout(go, 900);
-    const done = (document as any).fonts?.ready;
-    if (done && typeof done.then === 'function') done.then(() => window.setTimeout(go, 60));
-    return () => window.clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    const onResize = () => {
-      const el = stageRef.current;
-      if (el) setDims({ w: el.clientWidth, h: el.clientHeight });
-    };
-    onResize();
-    window.addEventListener('resize', onResize);
-    const ro = new ResizeObserver(onResize);
-    if (stageRef.current) ro.observe(stageRef.current);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      ro.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    let id = 0;
+    let rafId = 0;
 
     const frame = (now: number) => {
       const tr = trackRef.current;
@@ -200,77 +186,85 @@ export const AboutExact: React.FC<AboutExactProps> = ({
       const canvas = canvasRef.current;
       if (!tr || !stage || !canvas) return;
       const rect = tr.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // Only animate while the section crosses the viewport
-      if (rect.bottom < -vh * 0.5 || rect.top > vh * 1.5) return;
+      const vh = window.innerHeight || 1;
+
+      const wa = Math.min(1, Math.max(0, 1 - rect.top / (vh * 1.1)));
+      if (workAboutProgressRef) workAboutProgressRef.current = wa;
+
+      if (rect.bottom < -vh * 0.6 || rect.top > vh * 1.6) return;
 
       const w = stage.clientWidth;
       const h = stage.clientHeight;
-      if (w !== dims.w || h !== dims.h) setDims({ w, h });
       if (w < 2 || h < 2) return;
 
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
 
       const p = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height - vh)));
-      // WorkAboutFlock expects the old semantics: 0 while about approaches from below the
-      // fold, 1 once the section pins — so the arrow flock completes its morph at pinning
-      // and hides for the rest of the story (reference shows no arrows inside #about).
-      const wa = Math.min(1, Math.max(0, 1 - rect.top / (vh * 1.1)));
-      if (workAboutProgressRef) workAboutProgressRef.current = wa;
-      // Particle handoff: while the flock scanbar wipes card 01 (wa 0.55..0.985) the DOM
-      // card reveals in sync via clip-path; afterwards the plain card takes over.
-      const st = stageRef.current;
-      if (st) st.classList.toggle('is-wiping', wa > 0.55 && wa < 0.985);
+      stage.classList.toggle('is-wiping', wa > 0.55 && wa < 0.985);
 
       const strokes = strokesRef.current;
-      const s = storyTime(p, n);
-      const tipLen = (() => {
-        const i = Math.min(n - 1, Math.floor(s));
-        const g = strokes[i];
-        const local = Math.min(1, s - i);
-        return g.start + (g.len - g.start) * local;
-      })();
+      const s = storyTransitionProgress(p, n);
+      const segIdx = Math.min(Math.max(1, n - 1), Math.floor(s) + 1);
+      const tipLen =
+        n <= 1
+          ? strokes[0].len
+          : (() => {
+              const g = strokes[segIdx];
+              const frac = Math.max(0, Math.min(1, s - (segIdx - 1)));
+              return g.start + (g.len - g.start) * frac;
+            })();
       const tip = pointAt(strokes, tipLen);
 
-      // Camera: scale + follow the tip with exponential smoothing (reference `ut`)
-      const sc = Math.max(0.42, Math.min(0.72, h / 1250));
-      const spineX = w * 0.5;
+      const isNarrow = w < 720;
+      const sc = isNarrow ? Math.max(0.45, Math.min(0.62, h / 1180)) : Math.max(0.42, Math.min(0.72, h / 1250));
+      const spineX = isNarrow ? 26 : w * 0.5;
+
       const sm = smoothRef.current;
       if (!sm.last) sm.last = now;
-      const dt = Math.min(0.06, (now - sm.last) / 1000);
+      const dt = Math.min(0.06, Math.max(0.001, (now - sm.last) / 1000));
       sm.last = now;
       const camTarget = tip[1];
-      if (!motionEnabled) sm.cam = camTarget;
-      else sm.cam += (camTarget - sm.cam) * (1 - Math.exp(-dt / 0.22));
+      if (!motionEnabled || p <= 0.001) sm.cam = camTarget;
+      else sm.cam += (camTarget - sm.cam) * (1 - Math.exp(-dt / 0.18));
       const cam = sm.cam;
 
-      const toScreen = (pt: Pt): Pt => [spineX + pt[0] * sc, h * 0.58 + (pt[1] - cam) * sc];
+      const toScreen = (pt: Pt): Pt => [
+        spineX + (isNarrow ? pt[0] * 0.35 : pt[0]) * sc,
+        h * 0.58 + (pt[1] - cam) * sc,
+      ];
 
-      /* ---- canvas: faint full line + drawn portion + ticks + node ---- */
+      /* ---- canvas: faint full line + drawn portion + ticks ---- */
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         ctx.lineCap = 'round';
 
-        // faint full spine
+        // faint full spine up to active chapters
         ctx.strokeStyle = 'rgba(242,242,239,0.09)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        strokes.forEach((g, si) => {
-          g.pts.forEach((pt, k) => {
-            const [x, y] = toScreen(pt);
-            if (k === 0 && (si === 0 || true)) ctx.moveTo(x, y);
+        for (let si = 0; si < n; si++) {
+          const g = strokes[si];
+          for (let k = 0; k < g.pts.length; k++) {
+            const [x, y] = toScreen(g.pts[k]);
+            if (si === 0 && k === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
-          });
-        });
+          }
+        }
+        const tailStart = toScreen([0, ANCHORS[n - 1].y]);
+        const tailEnd = toScreen([0, WORLD_H]);
+        ctx.moveTo(tailStart[0], tailStart[1]);
+        ctx.lineTo(tailEnd[0], tailEnd[1]);
         ctx.stroke();
 
-        // drawn portion up to the tip
+        // drawn spine up to tipLen in O(N) using precomputed cumLens
         for (let i = 0; i < n; i++) {
           const g = strokes[i];
           const endLen = Math.min(g.len, tipLen);
@@ -281,88 +275,86 @@ export const AboutExact: React.FC<AboutExactProps> = ({
           ctx.beginPath();
           let started = false;
           for (let k = 0; k < g.pts.length; k++) {
-            // cumulative length up to point k
-            let cl = 0;
-            for (let q2 = 1; q2 <= k; q2++) cl += Math.hypot(g.pts[q2][0] - g.pts[q2 - 1][0], g.pts[q2][1] - g.pts[q2 - 1][1]);
-            if (g.start + cl > endLen) break;
+            if (g.start + g.cumLens[k] > endLen) break;
             const [x, y] = toScreen(g.pts[k]);
             if (!started) {
               ctx.moveTo(x, y);
               started = true;
-            } else ctx.lineTo(x, y);
+            } else {
+              ctx.lineTo(x, y);
+            }
           }
-          // exact tip point
           const [tx, ty] = toScreen(pointAt(strokes, endLen));
           if (started) ctx.lineTo(tx, ty);
-          else {
-            ctx.moveTo(tx, ty);
-          }
+          else ctx.moveTo(tx, ty);
           ctx.stroke();
           ctx.setLineDash([]);
         }
 
-        // year ticks + connector dashes at reached anchors
+        // year ticks at reached anchors aligned with spine X
         ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
         for (let i = 0; i < n; i++) {
+          if (tipLen < strokes[i].len - 2) continue;
           const a = ANCHORS[i];
-          if (cam + (h * 0.58 - a.y * 0) / sc >= 0 && tipLen >= strokeLenOf(i)) {
-            const [, sy] = toScreen([0, a.y]);
-            if (sy < -20 || sy > h + 20) continue;
-            const ch = chapters[i];
-            const dir = a.dir;
-            ctx.strokeStyle = 'rgba(242,242,239,0.5)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(spineX - 6 * dir, sy);
-            ctx.lineTo(spineX + 18 * dir, sy);
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(242,242,239,0.75)';
+          const [sx, sy] = toScreen([a.x, a.y]);
+          if (sy < -24 || sy > h + 24) continue;
+          const dir = isNarrow ? 1 : a.dir;
+          ctx.strokeStyle = 'rgba(242,242,239,0.5)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx - (isNarrow ? 4 : 6 * dir), sy);
+          ctx.lineTo(sx + (isNarrow ? 14 : 18 * dir), sy);
+          ctx.stroke();
+          if (!isNarrow) {
+            ctx.fillStyle = 'rgba(242,242,239,0.78)';
             ctx.textAlign = dir > 0 ? 'left' : 'right';
-            ctx.fillText(ch.year, spineX + 26 * dir, sy + 4);
+            ctx.fillText(chapters[i].year, sx + 26 * dir, sy + 4);
           }
         }
       }
 
-      function strokeLenOf(i: number) {
-        const g = strokes[i];
-        return g.len;
-      }
-
-      /* ---- node rides the exact tip ---- */
+      /* ---- glowing node rides exact tip ---- */
       if (nodeRef.current) {
         const [nx, ny] = toScreen(tip);
         nodeRef.current.style.left = `${nx.toFixed(1)}px`;
         nodeRef.current.style.top = `${ny.toFixed(1)}px`;
       }
 
-      /* ---- cards: world-anchored, alternating sides ---- */
+      /* ---- nearest reached chapter ---- */
       let nearest = 0;
-      for (let i = 0; i < n; i++) if (tipLen >= strokes[i].len - 2) nearest = i;
+      for (let i = 0; i < n; i++) {
+        if (tipLen >= strokes[i].len - 2) nearest = i;
+      }
       if (nearest !== activeIdxRef.current) {
         activeIdxRef.current = nearest;
         setActiveIdx(nearest);
-        const tr2 = trackRef.current?.getBoundingClientRect();
-        if (tr2 && tr2.top < window.innerHeight * 0.75 && tr2.bottom > window.innerHeight * 0.2) {
+        if (rect.top < vh * 0.75 && rect.bottom > vh * 0.2) {
           onChapterChangeRef.current?.(nearest);
         }
       }
 
+      /* ---- cards: world-anchored ---- */
       for (let i = 0; i < n; i++) {
         const card = cardRefs.current[i];
         if (!card) continue;
         const a = ANCHORS[i];
-        const cw = card.offsetWidth || 380;
-        const [cx, cy] = toScreen([a.dir > 0 ? 26 : -26, a.y]);
-        const x = a.dir > 0 ? cx : cx - cw;
+        const cw = card.offsetWidth || (isNarrow ? Math.min(320, w - 58) : 380);
+        const dir = isNarrow ? 1 : a.dir;
+        const offsetWorldX = isNarrow ? 34 : dir * 26;
+        const [cx, cy] = toScreen([a.x + offsetWorldX, a.y]);
+        const rawX = dir > 0 ? cx : cx - cw;
+        const x = isNarrow ? Math.min(Math.max(46, rawX), Math.max(46, w - cw - 14)) : rawX;
         const y = cy - card.offsetHeight * 0.5;
         card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+
         const reached = tipLen >= strokes[i].len - 2;
-        const onScreen = cy > -h * 0.4 && cy < h * 1.4;
+        const onScreen = cy > -h * 0.45 && cy < h * 1.45;
         card.classList.toggle('is-on', reached && onScreen);
         card.classList.toggle('is-current', i === nearest);
-        if (i === 0 && onScreen && reached) {
+
+        if (i === 0 && firstCardRectRef) {
           const r = card.getBoundingClientRect();
-          if (firstCardRectRef && r.width > 80 && r.height > 40) {
+          if (r.width > 80 && r.height > 40) {
             firstCardRectRef.current = { left: r.left, top: r.top, width: r.width, height: r.height };
           }
         }
@@ -374,63 +366,50 @@ export const AboutExact: React.FC<AboutExactProps> = ({
           stageRectRef.current = { left: sr.left, top: sr.top, width: sr.width, height: sr.height };
         }
       }
-
-      const wantFinal = p > 0.88;
-      if (wantFinal !== finalOnRef.current) {
-        finalOnRef.current = wantFinal;
-        setFinalOn(wantFinal);
-      }
     };
 
-    const tick = () => {
-      frame(performance.now());
-      id = window.setTimeout(tick, 16);
+    const tick = (now: number) => {
+      frame(now);
+      rafId = window.requestAnimationFrame(tick);
     };
-    id = window.setTimeout(tick, 16);
-    return () => window.clearTimeout(id);
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, chapters.length, motionEnabled]);
-
-  const finalOnRef = useRef(false);
 
   /* ------------------------------- card content ------------------------------- */
 
   const renderBody = (ch: TimelineChapter, idx: number) => {
-    const i18n = ch.i18n?.de ?? ch.i18n?.id;
     switch (ch.kind) {
       case 'bars':
         return (
-          <>
-            <div className="ax__bars">
-              {(ch.metrics ?? []).map((m, k) => (
-                <div className="ax__bar-row" key={k}>
-                  <span>{m.label}</span>
-                  <span className="ax__bar-track">
-                    <span className="ax__bar-fill" style={{ width: `${m.pct}%` }} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
+          <div className="ax__bars">
+            {(ch.metrics ?? []).map((m, k) => (
+              <div className="ax__bar-row" key={k}>
+                <span>{m.label}</span>
+                <span className="ax__bar-track">
+                  <span className="ax__bar-fill" style={{ width: `${m.pct}%` }} />
+                </span>
+              </div>
+            ))}
+          </div>
         );
       case 'pipeline':
         return (
-          <>
-            <div className="ax__flow">
-              {(ch.pipelineSteps ?? []).map((step, k, arr) => (
-                <span className={`ax__flow-step${k === arr.length - 1 ? ' is-last' : ''}`} key={k}>
-                  <span className="ax__flow-dot" />
-                  <span className="ax__flow-label">{step}</span>
-                </span>
-              ))}
-            </div>
-          </>
+          <div className="ax__flow">
+            {(ch.pipelineSteps ?? []).map((step, k, arr) => (
+              <span className={`ax__flow-step${k === arr.length - 1 ? ' is-last' : ''}`} key={k}>
+                <span className="ax__flow-dot" />
+                <span className="ax__flow-label">{step}</span>
+              </span>
+            ))}
+          </div>
         );
       case 'status':
         return (
           <span className="ax__status-pill">
             <span className="ax__status-dot" />
-            {i18n?.statusBadge ?? ch.statusBadge ?? ''}
+            {ch.statusBadge ?? ''}
           </span>
         );
       case 'split':
@@ -469,10 +448,19 @@ export const AboutExact: React.FC<AboutExactProps> = ({
     }
   };
 
+  const sectionClass = [
+    'ax',
+    inbound ? 'is-inbound' : '',
+    pinnedEarly ? 'is-pinned-early' : '',
+    cardWiping ? 'is-card-wiping' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <section className="ax" id="about-exact" aria-labelledby="ax-h">
+    <section className={sectionClass} id="about" aria-labelledby="ax-h">
       <div className="ax__track" ref={trackRef}>
-        <div className={`ax__stage${finalOn ? ' is-final' : ''}`} ref={stageRef}>
+        <div className="ax__stage" ref={stageRef}>
           <canvas className="ax__line" ref={canvasRef} aria-hidden="true" />
 
           <div className="ax__head">
@@ -484,48 +472,25 @@ export const AboutExact: React.FC<AboutExactProps> = ({
           </div>
 
           <div className="ax__planes" aria-hidden={false}>
-            {chapters.map((ch, i) => {
-              const i18n = ch.i18n?.de ?? ch.i18n?.id;
-              return (
-                <article
-                  className={`ax__card${i === 0 ? ' ax__card--first' : ''}${ANCHORS[i].dir < 0 ? ' lf' : ''}`}
-                  key={ch.index}
-                  ref={(el) => { cardRefs.current[i] = el; }}
-                >
-                  <header className="ax__card-head">
-                    <span className="ax__card-idx">{`${String(i + 1).padStart(2, '0')}/${String(n).padStart(2, '0')}`}</span>
-                    <span className="ax__card-year">{i18n?.year ?? ch.year}</span>
-                  </header>
-                  <h3 className="ax__card-title">{i18n?.role ?? ch.role}</h3>
-                  <p className="ax__card-org">{i18n?.org ?? ch.org}</p>
-                  <p className="ax__card-body">{i18n?.summary ?? ch.summary}</p>
-                  {renderBody(ch, i)}
-                </article>
-              );
-            })}
+            {chapters.slice(0, n).map((ch, i) => (
+              <article
+                className={`ax__card${i === 0 ? ' ax__card--first' : ''}${ANCHORS[i].dir < 0 ? ' lf' : ''}`}
+                key={ch.index}
+                ref={(el) => { cardRefs.current[i] = el; }}
+              >
+                <header className="ax__card-head">
+                  <span className="ax__card-idx">{`${String(i + 1).padStart(2, '0')}/${String(n).padStart(2, '0')}`}</span>
+                  <span className="ax__card-year">{ch.year}</span>
+                </header>
+                <h3 className="ax__card-title">{ch.role}</h3>
+                <p className="ax__card-org">{ch.org}</p>
+                <p className="ax__card-body">{ch.summary}</p>
+                {renderBody(ch, i)}
+              </article>
+            ))}
           </div>
 
           <span className="ax__node" ref={nodeRef} aria-hidden="true" />
-
-          <div className={`ax__final${finalOn ? ' is-on' : ''}`}>
-            <p className="ax__word">
-              {PROFILE.firstName} {PROFILE.lastName}
-              <span className="ax__stop" />
-            </p>
-            <p className="ax__copy">{t.aboutLead}</p>
-            <dl className="ax__facts">
-              <div><dt>{t.aboutFactBaseLabel}</dt><dd>{t.aboutFactBaseValue}</dd></div>
-              <div><dt>{t.aboutFactLangsLabel}</dt><dd>{t.aboutFactLangsValue}</dd></div>
-              <div><dt>{t.aboutFactModeLabel}</dt><dd>{t.aboutFactModeValue}</dd></div>
-            </dl>
-            <p className="ax__cta">
-              <a className="ax__btn" href={`mailto:${PROFILE.email}?subject=Project%20for%20Divo`}>
-                <span className="ax__btn-dot" />
-                <span>{t.contactEmail}</span>
-              </a>
-            </p>
-            <p className="ax__last">{t.aboutClosing}</p>
-          </div>
         </div>
       </div>
     </section>

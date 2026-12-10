@@ -45,6 +45,47 @@ class SoundEngine {
   private lastGateTickMs = 0;
   private lastRackTickMs = 0;
   private lastDetentMs = 0;
+  private onRunningCallbacks: Array<() => void> = [];
+  private gateBootPlayed = false;
+
+  public onAudioRunning(cb: () => void): () => void {
+    this.onRunningCallbacks.push(cb);
+    if (this.ctx && this.ctx.state === 'running') {
+      cb();
+    }
+    return () => {
+      this.onRunningCallbacks = this.onRunningCallbacks.filter((fn) => fn !== cb);
+    };
+  }
+
+  private handleContextRunning(): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (this.master) {
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(this.enabled ? 0.42 : 0.0, now, 0.06);
+    }
+    if (this.enabled) {
+      // Clear any stale nodes scheduled while suspended (currentTime === 0) and start clean
+      if (this.nextChordAt <= now + 0.01) {
+        this.nextChordAt = now + 0.06;
+        this.spawnChord(this.nextChordAt, SoundEngine.CHORDS[this.chordIdx % SoundEngine.CHORDS.length]);
+        this.nextChordAt += SoundEngine.CHORD_DUR;
+        this.chordIdx += 1;
+      }
+      if (this.bedSources.length === 0) {
+        this.startAmbientBed(ctx);
+      }
+    }
+    for (const cb of this.onRunningCallbacks) {
+      try {
+        cb();
+      } catch {
+        // ignore
+      }
+    }
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -75,9 +116,19 @@ class SoundEngine {
         this.revGain.gain.value = 0.34;
         this.reverb.connect(this.revGain);
         this.revGain.connect(this.master);
+
+        this.ctx.onstatechange = () => {
+          if (this.ctx?.state === 'running') {
+            this.handleContextRunning();
+          }
+        };
       }
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume();
+        void this.ctx.resume().then(() => {
+          if (this.ctx?.state === 'running') {
+            this.handleContextRunning();
+          }
+        });
       }
       return this.ctx;
     } catch {
@@ -538,6 +589,58 @@ class SoundEngine {
           // ignore
         }
       }
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Dial load sweep intro rush (plays automatically if ctx running, or upon wake). */
+  public playGateIntroSweep(): void {
+    if (!this.enabled || this.gateBootPlayed) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master || ctx.state !== 'running') return;
+    this.gateBootPlayed = true;
+    try {
+      const voice = this.makeVoice(ctx, 0, 0.42);
+      if (!voice) return;
+      const now = ctx.currentTime;
+      this.whoosh(voice, ctx, now, 320, 1400, 1.4, 0.075, 1.45);
+      this.blip(voice, ctx, now + 0.08, 'sine', midiHz(57), midiHz(69), 0.045, 0.7, 0.5);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Sector unlock ping clocked around the 2.5s spiderweb sweep animation. */
+  public playGateSectorUnlock(sectorIdx: number): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master || ctx.state !== 'running') return;
+    try {
+      const pan = Math.sin((sectorIdx / 12) * Math.PI * 2) * 0.55;
+      const voice = this.makeVoice(ctx, pan, 0.36);
+      if (!voice) return;
+      const now = ctx.currentTime;
+      const note = PENTA[sectorIdx % PENTA.length] + 12;
+      this.noiseBurst(voice, ctx, now, 2800 + sectorIdx * 120, 1.6, 0.028, 0.012);
+      this.metalStrike(voice, ctx, now, midiHz(note), 0.024, 0.14);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Warm harmonic sonar lock chime when 'CLICK TO TUNE IN' illuminates. */
+  public playGateTuneReady(): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master || ctx.state !== 'running') return;
+    try {
+      const voice = this.makeVoice(ctx, 0, 0.48);
+      if (!voice) return;
+      const now = ctx.currentTime;
+      this.thump(voice, ctx, now, 110, 52, 0.11, 0.18);
+      this.metalStrike(voice, ctx, now + 0.02, midiHz(69), 0.036, 0.45);
+      this.blip(voice, ctx, now + 0.06, 'sine', midiHz(76), midiHz(76), 0.042, 0.55, 0.02);
     } catch {
       // ignore
     }
