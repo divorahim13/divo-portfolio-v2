@@ -10,6 +10,7 @@ interface ContactFinaleProps {
   onCopyEmail?: () => void;
   onReplayIntro: () => void;
   onToggleMotion: () => void;
+  onOpenLegal?: () => void;
 }
 
 const formatJakartaClock = (): string => {
@@ -25,6 +26,19 @@ const formatJakartaClock = (): string => {
   }
 };
 
+const formatBerlinClock = (): string => {
+  try {
+    return `${new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Berlin',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())} MEZ`;
+  } catch {
+    return 'MEZ';
+  }
+};
+
 export const ContactFinale: React.FC<ContactFinaleProps> = ({
   t,
   motionEnabled,
@@ -33,6 +47,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   onCopyEmail,
   onReplayIntro,
   onToggleMotion,
+  onOpenLegal,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -41,11 +56,16 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   const [copied, setCopied] = useState(false);
   const [inView, setInView] = useState(false);
   const [localTime, setLocalTime] = useState<string>(() => formatJakartaClock());
+  const [berlinTime, setBerlinTime] = useState<string>(() => formatBerlinClock());
 
-  // Live Jakarta clock updater
+  // Live dual clock updater (WIB + Berlin MEZ/CEST)
   useEffect(() => {
-    setLocalTime(formatJakartaClock());
-    const id = window.setInterval(() => setLocalTime(formatJakartaClock()), 30000);
+    const tick = () => {
+      setLocalTime(formatJakartaClock());
+      setBerlinTime(formatBerlinClock());
+    };
+    tick();
+    const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -361,6 +381,7 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
           <div className="finale__meta-item">
             <span>{t.metaTimeLabel}</span>
             <strong>{localTime}</strong>
+            <strong style={{ opacity: 0.62, fontWeight: 500 }}>{berlinTime}</strong>
           </div>
           <div className="finale__meta-item">
             <span>{t.metaLangLabel}</span>
@@ -371,6 +392,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
             <strong>{t.metaWorksValue}</strong>
           </div>
         </div>
+
+        <p className="finale__bio" style={{ '--fi': 2, fontSize: 12, opacity: 0.7 } as React.CSSProperties}>
+          {t.clockOverlap} · {t.responsePromise}
+        </p>
 
         <div className="finale__actions" style={{ '--fi': 3 } as React.CSSProperties}>
           <button type="button" className="btn-orange" onClick={onOpenContact} data-cursor="Open">
@@ -404,6 +429,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
             DIV Lang &#8599;
           </a>
 
+          <a href="./cv/Lebenslauf_Divo_Tarjono_DE.pdf" download className="finale__link">
+            &#8681; {t.cvDownload}
+          </a>
+
           {channels.map((ch) => (
             <button
               key={ch.key}
@@ -428,6 +457,11 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
             <span style={{ color: 'var(--accent)' }}>&#9679;</span>
             <span>{motionEnabled ? t.motionOn : t.motionOff}</span>
           </button>
+          {onOpenLegal && (
+            <button type="button" className="finale__util-btn" onClick={onOpenLegal}>
+              <span>&#167; {t.footerLegal}</span>
+            </button>
+          )}
         </div>
         <div className="finale__demo-note">{t.footerDemoNote}</div>
       </div>

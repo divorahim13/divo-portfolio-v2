@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "pdfium",
+  "source": "saved",
+  "inputPath": "C:\\Users\\MAS DIVO\\.gemini\\antigravity\\scratch\\divo-portfolio-v2\\public\\cv\\Lebenslauf_Divo_Tarjono_DE.pdf",
+  "sourceSha256": "da5ec52abd05e49b8782646688f8e9590bff08fda6a48a634a5f8c3df5262920",
+  "dpi": 100,
+  "pageCount": 2,
+  "images": [
+    {
+      "index": 1,
+      "page": 1,
+      "path": "C:\\Users\\MAS DIVO\\.gemini\\antigravity\\scratch\\divo-portfolio-v2\\.dsh-cvcheck\\pages\\page-0001.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.2666666666667,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 199936
+    },
+    {
+      "index": 2,
+      "page": 2,
+      "path": "C:\\Users\\MAS DIVO\\.gemini\\antigravity\\scratch\\divo-portfolio-v2\\.dsh-cvcheck\\pages\\page-0002.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.2666666666667,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 12771
+    }
+  ],
+  "missingFonts": []
+}

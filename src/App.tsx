@@ -26,6 +26,7 @@ import { AboutTimeline } from './components/AboutTimeline';
 import { ContactFinale } from './components/ContactFinale';
 import { ProjectLightbox } from './components/ProjectLightbox';
 import { ContactModal } from './components/ContactModal';
+import { LegalModal } from './components/LegalModal';
 
 export const App: React.FC = () => {
   const initialHash =
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
   const [contactScope, setContactScope] = useState('');
   const [contactChannel, setContactChannel] = useState('Email');
   const [pastHero, setPastHero] = useState(false);
@@ -470,6 +472,10 @@ export const App: React.FC = () => {
           onCopyEmail={() => soundEngine.playTick(760)}
           onReplayIntro={handleReplayIntro}
           onToggleMotion={() => setMotionEnabled((m) => !m)}
+          onOpenLegal={() => {
+            soundEngine.playTick(620);
+            setLegalOpen(true);
+          }}
         />
       </main>
 
@@ -526,6 +532,8 @@ export const App: React.FC = () => {
           setContactOpen(false);
         }}
       />
+
+      <LegalModal open={legalOpen} lang={lang} onClose={() => setLegalOpen(false)} />
     </>
   );
 };

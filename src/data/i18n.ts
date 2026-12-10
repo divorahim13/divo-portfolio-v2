@@ -75,6 +75,10 @@ export interface I18nStrings {
   cursorInspect: string;
   cursorOpen: string;
   cursorTuneIn: string;
+  cvDownload: string;
+  clockOverlap: string;
+  responsePromise: string;
+  footerLegal: string;
 }
 
 export const TRANSLATIONS: Record<Lang, I18nStrings> = {
@@ -156,6 +160,10 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     cursorInspect: 'Details',
     cursorOpen: 'Open',
     cursorTuneIn: 'Tune In',
+    cvDownload: 'CV as PDF',
+    clockOverlap: 'Overlap hours: 14:00–23:00 WIB ≈ 07:00–16:00 CET',
+    responsePromise: 'Usually replies within 24 hours',
+    footerLegal: 'Imprint & Privacy',
   },
   id: {
     gateTuneIn: 'KLIK UNTUK MASUK',
@@ -235,6 +243,10 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     cursorInspect: 'Bedah',
     cursorOpen: 'Buka',
     cursorTuneIn: 'Masuk',
+    cvDownload: 'CV dalam PDF',
+    clockOverlap: 'Jam overlap: 14:00–23:00 WIB ≈ 07:00–16:00 CET',
+    responsePromise: 'Biasanya membalas dalam 24 jam',
+    footerLegal: 'Impressum & Privasi',
   },
   de: {
     gateTuneIn: 'KLICKEN ZUM STARTEN',
@@ -247,13 +259,13 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     modeFull: 'Alle',
     soundOn: 'Ton an',
     soundOff: 'Ton aus',
-    writeCta: 'Mail · Schreiben',
+    writeCta: 'Schreiben · E-Mail',
     writeRoll: 'Projekt anfragen',
     workEyebrow: 'Was ich entwickle',
     workToolsLabel: 'Werkzeuge:',
     aboutEyebrow: 'Werdegang',
     aboutNow: 'Jetzt',
-    fullIntroSub: 'Auf ein Projekt zeigen für Vorschau, klicken für Fallstudie',
+    fullIntroSub: 'Zeigen Sie auf ein Projekt für die Vorschau · Ein Klick öffnet die Fallstudie',
     fullRightTitle: 'PRODUKTIV & KUNDEN',
     fullLeftTitle: 'LÖSUNGEN & BLUEPRINTS',
     fullFootNote:
@@ -314,5 +326,9 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     cursorInspect: 'Details',
     cursorOpen: 'Öffnen',
     cursorTuneIn: 'Starten',
+    cvDownload: 'Lebenslauf als PDF',
+    clockOverlap: 'Overlap-Zeit: 14:00–23:00 WIB ≈ 07:00–16:00 MEZ',
+    responsePromise: 'Antwort in der Regel innerhalb von 24 Stunden',
+    footerLegal: 'Impressum & Datenschutz',
   },
 };
