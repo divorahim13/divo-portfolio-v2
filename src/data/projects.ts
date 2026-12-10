@@ -154,9 +154,9 @@ export const PROJECTS: ProjectItem[] = [
     architecture:
       'Every project is executed end-to-end by one engineer—spanning system design, database normalization, native codegen, web/desktop UIs, and procedural 3D pipelines.',
     highlights: [
+      'BelegFlow AI (Live): DSGVO-ready Rechnungs-OCR, XRechnung 3.0 XML & DATEV export',
       'DIV v1.1.0 compiler & HTTP reactor benchmarked at 314,357 req/s @ 128 connections',
       'DeutschPintar production platform serving 16,240+ German flashcards & 36 CBT exam packs',
-      'Local GPU BiRefNet (0.797s), DeutschPlayer GPU Whisper, and Godot + Blender 3D co-op',
     ],
     stack: ['TypeScript', 'React 19', 'Rust', 'Cloudflare D1', 'Python CUDA', 'Blender 5.1', 'Godot 4.7'],
     githubUrl: 'https://github.com/divorahim13',
@@ -182,6 +182,70 @@ export const PROJECTS: ProjectItem[] = [
           'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, POS- & F&B-Systemarchitektur und 3D-Spiele.',
         architecture:
           'Alle Projekte vollständig eigenständig umgesetzt: Architektur, Datenbanknormalisierung, native Codegen, UI/UX und Blender-3D-Pipelines.',
+      },
+    },
+  },
+  {
+    id: 'belegflow-ai',
+    title: 'BelegFlow AI',
+    category: 'DACH FinTech · XRechnung & OCR',
+    status: 'Live',
+    year: '2026',
+    image: './renders/belegflow_live.png',
+    gallery: ['./renders/belegflow_live.png', './renders/belegflow_portal.png'],
+    darkSafe: true,
+    client: 'DACH B2B Flagship · Live Demo',
+    role: 'Full-Stack, FinTech & AI Engineer',
+    duration: 'Live on Vercel · DE / EN',
+    kpis: [
+      { value: 'EN 16931', label: 'XRechnung 3.0 UBL XML' },
+      { value: 'DATEV', label: 'SKR03 & SKR04 EXTF Export' },
+      { value: '0 B PII', label: 'DSGVO Browser-WASM + Masking' },
+    ],
+    telemetryTag: 'BELEGFLOW AI · XRECHNUNG 3.0 · DATEV SKR03/04 · DSGVO',
+    summary:
+      'DSGVO-compliant DACH invoice intelligence platform combining client-side WASM OCR, Zod schema validation, ISO Mod-97 IBAN verification, XRechnung 3.0 XML generation, DATEV Buchungsstapel CSV export, and a B2B Kundenportal.',
+    architecture:
+      'Next.js 15 App Router with strict TypeScript integer-cent financial domain logic, Browser Tesseract.js WASM + PDF.js rasterizer, PII redaction shield before optional local Ollama /api/ocr calls, and Playwright desktop/mobile E2E.',
+    highlights: [
+      'Zero-signup interactive split-pane inspector with click-synced document highlights & confidence badges',
+      'Deterministic EN 16931 validator, Mod-97 IBAN checksum repair, and UBL XRechnung 3.0 XML generator',
+      'Dual SKR03/SKR04 accounting translation, batch DATEV EXTF CSV export, and GoBD audit trail',
+    ],
+    stack: ['Next.js 15', 'TypeScript Strict', 'Zod', 'Tesseract WASM', 'XRechnung 3.0', 'DATEV CSV', 'Playwright'],
+    liveUrl: 'https://belegflow-ai.vercel.app',
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'FinTech DACH · XRechnung & OCR',
+        client: 'Flagship Pasar Jerman · Demo Live',
+        role: 'Engineer Full-Stack, FinTech & AI',
+        duration: 'Live di Vercel · DE / EN',
+        summary:
+          'Platform AI Rechnungs-OCR patuh DSGVO untuk pasar Jerman: ekstraksi WASM lokal, cek IBAN Mod-97, generator XML XRechnung 3.0 EN 16931, ekspor DATEV SKR03/04 CSV, dan Kundenportal B2B.',
+        architecture:
+          'Next.js 15 App Router dengan domain finansial berbasis integer-cents TypeScript ketat, Tesseract.js WASM + PDF.js lokal, masker PII sebelum /api/ocr Ollama opsional, dan teruji Playwright.',
+        highlights: [
+          'Split-pane inspektor interaktif tanpa login dengan highlight dua arah & skor confidence AI',
+          'Validator EN 16931, perbaikan checksum IBAN Mod-97, dan generator XRechnung 3.0 XML',
+          'Translasi akun SKR03/SKR04 otomatis, batch export DATEV CSV, dan GoBD audit log',
+        ],
+      },
+      de: {
+        category: 'DACH-FinTech · XRechnung & OCR',
+        client: 'DACH B2B-Flaggschiff · Live-Demo',
+        role: 'Full-Stack-, FinTech- & AI-Engineer',
+        duration: 'Live auf Vercel · DE / EN',
+        summary:
+          'DSGVO-konforme B2B-Plattform für deutsche Eingangsrechnungen: Browser-WASM-OCR, Zod-Schema-Validierung, ISO-13616-IBAN-Prüfung, XRechnung-3.0-XML-Export, DATEV-Buchungsstapel (SKR03/04) und B2B-Kundenportal.',
+        architecture:
+          'Next.js 15 App Router mit strikter TypeScript-Integer-Cent-Finanzlogik, Tesseract.js WASM + PDF.js, automatischer PII-Maskierung für optionale /api/ocr-Ollama-Pipelines sowie Playwright-E2E-Tests.',
+        highlights: [
+          'Zero-Signup-Split-Pane-Inspektor mit bidirektionaler Beleg-Hervorhebung & KI-Konfidenz',
+          'Deterministische EN-16931-Regelprüfung, Mod-97-IBAN-Korrektur & UBL-XRechnung-3.0-Export',
+          'Automatische SKR03/SKR04-Kontenzuordnung, Batch-DATEV-CSV & GoBD-Audit-Protokoll',
+        ],
       },
     },
   },
@@ -1399,8 +1463,8 @@ export const SERVICES: ServiceItem[] = [
     title: 'Full-stack web & SaaS platforms',
     summary:
       'Production React, Next.js & TypeScript web apps backed by Cloudflare Workers, Hono, D1 or PostgreSQL—engineered with hardened auth, payment webhooks, and high web vitals.',
-    relatedIds: ['deutschpintar', 'nusaforge', 'bp-saas-starter', 'bp-telemetry-cloud'],
-    previewId: 'deutschpintar',
+    relatedIds: ['belegflow-ai', 'deutschpintar', 'nusaforge', 'bp-saas-starter'],
+    previewId: 'belegflow-ai',
     i18n: {
       id: {
         title: 'Platform web full-stack & SaaS',
@@ -1458,19 +1522,19 @@ export const SERVICES: ServiceItem[] = [
     num: '04',
     title: 'AI agents, GPU & workflow automation',
     summary:
-      'Local CUDA 13 ONNX/BiRefNet & faster-whisper GPU pipelines on RTX 5070 Ti, Ollama/RAG chatbots with n8n, and automated OCR receipt workflows.',
-    relatedIds: ['bg-remover-local', 'deutschplayer', 'bp-ai-crm', 'bp-ocr-nota'],
-    previewId: 'bg-remover-local',
+      'DSGVO-ready XRechnung / DATEV invoice OCR workflows, local CUDA 13 ONNX/BiRefNet & faster-whisper GPU pipelines on RTX 5070 Ti, and Ollama/RAG chatbots with n8n.',
+    relatedIds: ['belegflow-ai', 'bg-remover-local', 'deutschplayer', 'bp-ai-crm'],
+    previewId: 'belegflow-ai',
     i18n: {
       id: {
         title: 'Agen AI, GPU lokal & otomasi kerja',
         summary:
-          'Pipeline CUDA 13 lokal (BiRefNet & faster-whisper GPU RTX 5070 Ti), chatbot RAG + n8n WhatsApp, serta ekstraksi nota OCR otomatis.',
+          'Workflow OCR faktur XRechnung/DATEV (BelegFlow AI), pipeline CUDA 13 lokal (BiRefNet & faster-whisper RTX 5070 Ti), serta chatbot RAG + n8n.',
       },
       de: {
         title: 'KI-Agenten, lokale GPU & Automatisierung',
         summary:
-          'Lokale CUDA-13-Pipelines (BiRefNet & faster-whisper auf RTX 5070 Ti), RAG-Supportbots mit n8n und automatisierte Beleg-OCR.',
+          'DSGVO-konforme Rechnungs-OCR (BelegFlow AI / DATEV), lokale CUDA-13-Pipelines (BiRefNet & faster-whisper auf RTX 5070 Ti) und RAG-Workflows.',
       },
     },
   },

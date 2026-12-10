@@ -303,7 +303,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     workToolsLabel: 'Werkzeuge:',
     aboutEyebrow: 'Werdegang',
     aboutLead:
-      'Vom Idee bis zum Release aus einer Hand: Architektur, Implementierung, 3D-Assets und Betrieb — damit ein Projekt nicht nur startet, sondern trägt.',
+      'Von der Idee bis zum Release aus einer Hand: Architektur, Implementierung, 3D-Assets und Betrieb — damit ein Projekt nicht nur startet, sondern trägt.',
     aboutFactBaseLabel: 'Standort',
     aboutFactBaseValue: 'Indonesien · remote weltweit',
     aboutFactLangsLabel: 'Sprachen',
