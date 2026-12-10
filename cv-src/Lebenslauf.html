@@ -4,80 +4,413 @@
 <meta charset="utf-8" />
 <title>Lebenslauf — Divo Khairul Rahim Tarjono</title>
 <style>
-  @page { size: A4; margin: 12mm 14mm; }
+  @page { size: A4; margin: 8.5mm 11mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #1a1d23; margin: 0; font-size: 9.5pt; line-height: 1.42; }
-  header { border-bottom: 2.5px solid #c96a1b; padding-bottom: 8px; margin-bottom: 11px; }
-  h1 { font-size: 18.5pt; margin: 0 0 2px; letter-spacing: .01em; }
-  .role { font-size: 10.5pt; color: #c96a1b; font-weight: 600; margin-bottom: 4px; }
-  .contact { font-size: 8.8pt; color: #444; }
-  h2 { font-size: 9.8pt; text-transform: uppercase; letter-spacing: .1em; color: #c96a1b; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 12px 0 6px; }
-  .entry { margin-bottom: 8px; page-break-inside: avoid; }
-  .entry .top { display: flex; justify-content: space-between; gap: 12px; }
-  .entry .org { font-weight: 600; }
-  .entry .year { color: #555; white-space: nowrap; font-size: 8.8pt; }
-  .entry .sub { font-size: 8.8pt; color: #555; margin-top: 1px; }
-  .entry p { margin: 2px 0 0; color: #2b2f38; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-  .chips span { display: inline-block; border: 1px solid #c4c9d4; border-radius: 3px; padding: 1px 6px; margin: 0 4px 4px 0; font-size: 8.4pt; background: #f8f9fb; }
-  footer { margin-top: 12px; font-size: 8pt; color: #777; border-top: 1px solid #ddd; padding-top: 5px; display: flex; justify-content: space-between; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #1f2937;
+    margin: 0;
+    font-size: 7.95pt;
+    line-height: 1.31;
+    background: #fff;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    border-bottom: 1.5px solid #2b4c6f;
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+  }
+  .header-text h1 {
+    margin: 0 0 2px;
+    font-size: 19pt;
+    font-weight: 700;
+    color: #162436;
+    letter-spacing: -0.015em;
+  }
+  .header-text .role {
+    font-size: 9.8pt;
+    font-weight: 600;
+    color: #2b4c6f;
+    margin-bottom: 2px;
+  }
+  .header-text .goal {
+    font-size: 8.1pt;
+    color: #4b5563;
+  }
+  .photo {
+    width: 72px;
+    height: 90px;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 5px;
+    border: 1px solid #cbd5e1;
+    flex-shrink: 0;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: 33% 1fr;
+    gap: 14px;
+  }
+  .sidebar {
+    border-right: 1px solid #e2e8f0;
+    padding-right: 11px;
+  }
+  h2 {
+    font-size: 8.3pt;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #1e3a5f;
+    font-weight: 700;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 2px;
+    margin: 7px 0 4px;
+  }
+  .sidebar h2:first-child,
+  .main h2:first-child {
+    margin-top: 0;
+  }
+  .contact-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 7.9pt;
+    color: #334155;
+  }
+  .contact-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 3.5px;
+    word-break: break-word;
+  }
+  .ico {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    margin-top: 1.5px;
+    color: #2b4c6f;
+  }
+  .kv {
+    font-size: 7.9pt;
+    color: #334155;
+    margin: 0 0 2px;
+  }
+  .lang-row {
+    margin-bottom: 5px;
+  }
+  .lang-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 8.1pt;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .pill {
+    display: inline-block;
+    background: #1e3a5f;
+    color: #ffffff;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 7.2pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .lang-sub {
+    font-size: 7.4pt;
+    color: #475569;
+    margin-top: 1px;
+  }
+  .skill-group {
+    margin-bottom: 4.5px;
+  }
+  .skill-cat {
+    font-size: 7.6pt;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 2px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .chips span {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 7.2pt;
+    color: #1e293b;
+  }
+  .cert-item {
+    margin-bottom: 4px;
+    font-size: 7.8pt;
+  }
+  .cert-title {
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .cert-sub {
+    color: #475569;
+    font-size: 7.4pt;
+  }
+  .soft-list {
+    margin: 0;
+    padding-left: 13px;
+    font-size: 7.7pt;
+    color: #334155;
+  }
+  .soft-list li {
+    margin-bottom: 2px;
+  }
+  .profile-text {
+    margin: 0 0 6px;
+    color: #273240;
+    font-size: 8.1pt;
+    line-height: 1.38;
+  }
+  .job {
+    margin-bottom: 5px;
+  }
+  .job-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .job-title {
+    font-weight: 700;
+    font-size: 8.3pt;
+    color: #162436;
+  }
+  .job-date {
+    font-size: 7.5pt;
+    color: #475569;
+    white-space: nowrap;
+  }
+  .job-org {
+    font-weight: 600;
+    font-size: 7.7pt;
+    color: #2b4c6f;
+    margin-bottom: 1.5px;
+  }
+  .job-bullets {
+    margin: 0;
+    padding-left: 13px;
+    font-size: 7.55pt;
+    color: #334155;
+  }
+  .job-bullets li {
+    margin-bottom: 1px;
+  }
+  .proj {
+    margin-bottom: 3.5px;
+  }
+  .proj-title {
+    font-weight: 700;
+    font-size: 7.9pt;
+    color: #162436;
+  }
+  .proj-desc {
+    font-size: 7.45pt;
+    color: #334155;
+    margin: 0.5px 0;
+  }
+  .proj-tech {
+    font-size: 7.1pt;
+    color: #2b4c6f;
+    font-weight: 600;
+  }
+  .sig-footer {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px solid #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.4pt;
+    color: #475569;
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Divo Khairul Rahim Tarjono</h1>
-  <div class="role">Full-Stack- &amp; Systems Engineer (Mid-Level) · Fokus: AI Engineering &amp; DACH</div>
-  <div class="contact">
-    Jakarta Timur, Indonesien (Geb. 13.12.2002) · +62 812-8000-4392 · divo732@gmail.com / divokhairulrahimtarjono@gmail.com<br />
-    devdivo.my.id · belegflow-ai.vercel.app · github.com/divorahim13 · linkedin.com/in/divo-khairul-rahim-t-63227517b
+
+<div class="header">
+  <div class="header-text">
+    <h1>Divo Khairul Rahim Tarjono</h1>
+    <div class="role">Full-Stack- &amp; Systems Engineer (Mid-Level) · AI Engineering &amp; DACH</div>
+    <div class="goal">Fokus: Freelance-Projekte (DACH) &amp; Anwendungsentwicklung · Portfolio: devdivo.my.id</div>
   </div>
-</header>
-
-<h2>Kurzprofil</h2>
-<p>Full-Stack- &amp; Systems Engineer (Mid-Level) mit über 2,5 Jahren Berufserfahrung in Web- und Desktop-Anwendungen (Next.js, TypeScript, React.js, NestJS, Tauri, Cloudflare Workers &amp; D1) sowie aktiver Weiterbildung im Bereich AI Engineering (lokale CUDA-LLMs, RAG-Pipelines, agentische Workflows, BiRefNet, Whisper) und Blender-3D. Aktuell im Abschluss des Informatikstudiums. Deutsch: B1 bestanden (09/2026), derzeit B2-Kurs (240 Std., Ziel Goethe-Zertifikat B2 2027). Uneingeschränkt umzugs- und remote-bereit.</p>
-
-<h2>Berufserfahrung</h2>
-<div class="entry">
-  <div class="top"><span class="org">Freiberuflicher Full-Stack-Entwickler &amp; KI-/3D-Systementwickler — Selbstständig</span><span class="year">seit 2025 – heute</span></div>
-  <p>Umsetzung von <strong>BelegFlow AI</strong> (DSGVO-konforme Rechnungs-OCR, EN 16931 / XRechnung 3.0 XML, DATEV SKR03/04 CSV &amp; B2B-Kundenportal auf Next.js 15), Kundenwebsites (<strong>CV. Samudera Abadi Teknik</strong> Next.js/Tailwind; <strong>Fatir Teknik</strong> Next.js 15 SEO), Eigenprojekt POS-Architektur &amp; F&amp;B-Verwaltung (Cloudflare D1 Prototyp), <strong>DeutschPintar</strong> (16.240+ Karten), <strong>DIV v1.1.0</strong> (MIT-Compiler, 314K req/s), <strong>DeutschPlayer</strong> (Whisper CUDA), <strong>BG Remover Local</strong> (BiRefNet), <strong>Lintas Download</strong> (Tauri/Rust) &amp; <strong>RONDA BARENG</strong> (Godot + Blender).</p>
-</div>
-<div class="entry">
-  <div class="top"><span class="org">Full Stack Web Developer — PT. Katalis Datesa Prima (Jakarta, Vollzeit)</span><span class="year">01/2023 – 07/2025</span></div>
-  <p>Unternehmenswebsite als zentraler Labor-Produktkatalog; plattformübergreifende <strong>Tauri-Desktop-Mikroskop-Anwendung</strong> (Bildaufnahme, Annotation &amp; Analyse in Laborpraktika); internes <strong>Warenwirtschaftssystem</strong> (Next.js, TypeScript, NestJS) in Echtzeit integriert mit der Mikroskop-App; Docker-Containerisierung für Web &amp; Desktop.</p>
-</div>
-<div class="entry">
-  <div class="top"><span class="org">Graphic Designer &amp; Frontend Developer (Teilzeit) — PT. Riska Harry Tour &amp; Travel (West Java)</span><span class="year">04/2021 – 09/2022</span></div>
-  <p>Gestaltung visueller Markenassets (Digital &amp; Print) sowie Umsetzung responsiver Reisebuchungs-Oberflächen mit HTML, CSS und Bootstrap.</p>
+  <img class="photo" src="./profile_photo.jpg" alt="Divo Khairul Rahim Tarjono" />
 </div>
 
-<h2>Bildungsweg &amp; Sprachnachweise</h2>
-<div class="grid">
-  <div class="entry">
-    <div class="top"><span class="org">Bachelor of Computer Science</span><span class="year">05/2022 – heute</span></div>
-    <div class="sub">BINUS University Online Learning · Thesis: Edge D1 SRS (2.718,26× schneller, 99,993% Payload-Reduktion)</div>
-  </div>
-  <div class="entry">
-    <div class="top"><span class="org">Fachrichtung Informationstechnologie</span><span class="year">Abschluss 2021</span></div>
-    <div class="sub">SMK Prestasi Prima · Berufsbildende Sekundarschule, Jakarta</div>
-  </div>
-  <div class="entry">
-    <div class="top"><span class="org">B1-Abschlussprüfung bestanden</span><span class="year">09/2026</span></div>
-    <div class="sub">Magna Education, Jakarta (interne Prüfung) · Englisch B1 · Indonesisch (Muttersprache)</div>
-  </div>
-  <div class="entry">
-    <div class="top"><span class="org">Deutschkurs B2 (240 Std.)</span><span class="year">10/2026 – 01/2027</span></div>
-    <div class="sub">Magna Education, Jakarta · Ziel: Goethe-Zertifikat B2 (2027)</div>
-  </div>
+<div class="columns">
+  <aside class="sidebar">
+    <h2>Kontakt</h2>
+    <ul class="contact-list">
+      <li><span class="ico">⌂</span><span>Jakarta Timur, Indonesien</span></li>
+      <li><span class="ico">☎</span><span>+62 812-8000-4392</span></li>
+      <li><span class="ico">✉</span><span>divo732@gmail.com<br/>divokhairulrahimtarjono@gmail.com</span></li>
+      <li><span class="ico">◈</span><span>devdivo.my.id<br/>belegflow-ai.vercel.app</span></li>
+      <li><span class="ico">in</span><span>linkedin.com/in/divo-khairul-rahim-t-63227517b</span></li>
+      <li><span class="ico">⌥</span><span>github.com/divorahim13</span></li>
+    </ul>
+
+    <h2>Persönliche Daten</h2>
+    <p class="kv">Geburtsdatum: 13.12.2002</p>
+    <p class="kv">Nationalität: Indonesisch</p>
+
+    <h2>Sprachkenntnisse</h2>
+    <div class="lang-row">
+      <div class="lang-top"><span>Indonesisch</span><span class="pill">Muttersprache</span></div>
+    </div>
+    <div class="lang-row">
+      <div class="lang-top"><span>Deutsch</span><span class="pill">B1</span></div>
+      <div class="lang-sub">derzeit B2-Kurs (240 Std.), Goethe B2 geplant 2027</div>
+    </div>
+    <div class="lang-row">
+      <div class="lang-top"><span>Englisch</span><span class="pill">Fachtexte &amp; IT</span></div>
+      <div class="lang-sub">Sicher im Lesen technischer Dokumentationen &amp; fachlicher Projektkommunikation</div>
+    </div>
+
+    <h2>Technische Kenntnisse</h2>
+    <div class="skill-group">
+      <div class="skill-cat">Programmiersprachen</div>
+      <div class="chips"><span>TypeScript</span><span>JavaScript</span><span>Rust</span><span>HTML5 / CSS3</span></div>
+    </div>
+    <div class="skill-group">
+      <div class="skill-cat">Frameworks &amp; Technologien</div>
+      <div class="chips"><span>Next.js 15</span><span>React 19</span><span>NestJS</span><span>Tauri 2</span><span>Tailwind CSS</span></div>
+    </div>
+    <div class="skill-group">
+      <div class="skill-cat">Datenbanken &amp; DACH Standards</div>
+      <div class="chips"><span>PostgreSQL / Supabase</span><span>Cloudflare D1</span><span>XRechnung / DATEV</span></div>
+    </div>
+    <div class="skill-group">
+      <div class="skill-cat">KI, OCR &amp; Systeme</div>
+      <div class="chips"><span>Lokale LLMs / RAG</span><span>faster-whisper CUDA</span><span>ComfyUI / BiRefNet</span><span>KI-Agenten</span></div>
+    </div>
+    <div class="skill-group">
+      <div class="skill-cat">Software &amp; Tools</div>
+      <div class="chips"><span>Docker</span><span>Playwright / Vitest</span><span>Git / GitHub</span><span>Vercel</span><span>Blender 5.1</span></div>
+    </div>
+
+    <h2>Sprachnachweise</h2>
+    <div class="cert-item">
+      <div class="cert-title">B1-Abschlussprüfung bestanden</div>
+      <div class="cert-sub">Magna Education, Jakarta · 09/2026 (interne Prüfung)</div>
+    </div>
+    <div class="cert-item">
+      <div class="cert-title">Deutschkurs B2 (240 Std.)</div>
+      <div class="cert-sub">Magna Education, Jakarta · 10/2026 – 01/2027</div>
+    </div>
+
+    <h2>Soft Skills</h2>
+    <ul class="soft-list">
+      <li>Selbstständiges &amp; strukturiertes Arbeiten</li>
+      <li>Analytisches Problemlösen</li>
+      <li>Schnelle Einarbeitung in neue Technologien</li>
+      <li>Zuverlässigkeit &amp; Teamfähigkeit</li>
+    </ul>
+
+    <h2>Interessen</h2>
+    <p class="kv">Softwareentwicklung &amp; KI · 3D · Gaming · Sport</p>
+  </aside>
+
+  <main class="main">
+    <h2>Kurzprofil</h2>
+    <p class="profile-text">
+      Full-Stack- &amp; Systems Engineer (Mid-Level) mit über 2,5 Jahren Erfahrung in der Entwicklung von Web- und Desktop-Anwendungen (Next.js 15, TypeScript, React 19, NestJS, Tauri 2, PostgreSQL, Cloudflare D1) sowie aktiver Weiterbildung im Bereich AI Engineering (lokale CUDA-LLMs, RAG-Pipelines, dokumentenbasierte OCR-Workflows). Aktuell im Abschluss des Informatikstudiums. Deutsch: B1 bestanden (09/2026), derzeit B2-Kurs. Uneingeschränkt bereit für Remote-DACH-Projekte &amp; Umzug.
+    </p>
+
+    <h2>Berufserfahrung</h2>
+    <div class="job">
+      <div class="job-head">
+        <span class="job-title">Full Stack Web Developer</span>
+        <span class="job-date">01/2023 – 07/2025</span>
+      </div>
+      <div class="job-org">PT. Katalis Datesa Prima · Jakarta, Indonesien · Vollzeit</div>
+      <ul class="job-bullets">
+        <li>Entwickelte und pflegte die Unternehmenswebsite als zentralen Produktkatalog für Laborausstattung und Lehrmaterialien.</li>
+        <li>Konzipierte eine plattformübergreifende Desktop-Mikroskop-Anwendung mit Tauri für Bildaufnahme, Annotation und Analyse in Laborpraktika.</li>
+        <li>Entwickelte ein internes Warenwirtschaftssystem (Next.js, TypeScript, NestJS) in Echtzeit integriert mit der Mikroskop-Anwendung.</li>
+        <li>Implementierte Docker zur Containerisierung und Sicherstellung konsistenter Deployments für Web- und Desktop-Systeme.</li>
+      </ul>
+    </div>
+
+    <div class="job">
+      <div class="job-head">
+        <span class="job-title">Graphic Designer &amp; Frontend Developer</span>
+        <span class="job-date">04/2021 – 09/2022</span>
+      </div>
+      <div class="job-org">PT. Riska Harry Tour &amp; Travel · West Java, Indonesien</div>
+      <ul class="job-bullets">
+        <li>Gestaltete visuelle Markenassets für digitale und Print-Kanäle und pflegte ein einheitliches Erscheinungsbild.</li>
+        <li>Setzte als Frontend Developer (Teilzeit) Designkonzepte mit HTML, CSS und Bootstrap in responsive Weboberflächen um.</li>
+      </ul>
+    </div>
+
+    <h2>Praktische Erfahrungen</h2>
+    <div class="job">
+      <div class="job-head">
+        <span class="job-title">Freiberuflicher Full-Stack-, KI- &amp; Systems-Entwickler</span>
+        <span class="job-date">seit 2025 – heute</span>
+      </div>
+      <div class="job-org">Selbstständig · Jakarta / Remote DACH</div>
+      <ul class="job-bullets">
+        <li>Realisierung produktiver Kundenwebsites (CV. Samudera Abadi Teknik, Fatir Teknik) von der Anforderungsanalyse bis zum Live-Deployment.</li>
+        <li>Entwicklung eigener DACH- und SaaS-Flaggschiffe (BelegFlow AI, DeutschPintar, DIV Compiler) inkl. Playwright-/Vitest-Qualitätssicherung sowie eines POS- &amp; F&amp;B-Architekturprototyps (Eigenprojekt).</li>
+      </ul>
+    </div>
+
+    <h2>Ausgewählte Projekte</h2>
+    <div class="proj">
+      <div class="proj-title">BelegFlow AI · DSGVO-Rechnungs-OCR, XRechnung &amp; DATEV (belegflow-ai.vercel.app)</div>
+      <p class="proj-desc">DACH B2B-Plattform mit Browser-WASM-OCR, ISO-Mod-97-IBAN-Prüfung, EN-16931-/XRechnung-3.0-XML-Export, DATEV-Buchungsstapel (SKR03/04) &amp; Kundenportal.</p>
+      <div class="proj-tech">Next.js 15 · TypeScript Strict · Zod · Tesseract WASM · Playwright</div>
+    </div>
+    <div class="proj">
+      <div class="proj-title">DeutschPintar · Produktive EdTech-SaaS (deutschpintar.my.id)</div>
+      <p class="proj-desc">Live-Lernplattform (A1–B2) mit 16.240+ Karten, 36 CBT-Prüfungssets &amp; Bachelor-Thesis-optimierter D1-Datenbank (2.718× schnellere Abfragen).</p>
+      <div class="proj-tech">React 19 · Cloudflare D1 &amp; Pages · SM-2 SRS</div>
+    </div>
+    <div class="proj">
+      <div class="proj-title">Kundenwebsites: CV. Samudera Abadi Teknik &amp; Fatir Teknik</div>
+      <p class="proj-desc">Corporate-Website für HVAC/MEP-Kontraktor sowie SEO-optimierte Vermietungsplattform für Baumaschinen.</p>
+      <div class="proj-tech">Next.js 15 (App Router) · React · Tailwind CSS</div>
+    </div>
+    <div class="proj">
+      <div class="proj-title">System- &amp; KI-Engineering: DIV Lang v1.1 · DeutschPlayer · Lintas Download · POS-Prototyp</div>
+      <p class="proj-desc">MIT-Systemcompiler (314K req/s), lokale CUDA-Whisper- &amp; BiRefNet-Tools, Tauri-Downloader (21/21 Tests) sowie Eigenprojekt zur POS-/F&amp;B-Verwaltung.</p>
+      <div class="proj-tech">Rust / LLVM · Tauri 2 · Python CUDA · Cloudflare Workers</div>
+    </div>
+
+    <h2>Bildungsweg</h2>
+    <div class="job">
+      <div class="job-head">
+        <span class="job-title">Bachelor of Computer Science</span>
+        <span class="job-date">05/2022 – heute</span>
+      </div>
+      <div class="job-org">BINUS University Online Learning · Jakarta, Indonesien</div>
+    </div>
+    <div class="job" style="margin-bottom:0;">
+      <div class="job-head">
+        <span class="job-title">Fachrichtung Informationstechnologie</span>
+        <span class="job-date">Abschluss 2021</span>
+      </div>
+      <div class="job-org">SMK Prestasi Prima · Berufsbildende Sekundarschule, Jakarta</div>
+    </div>
+  </main>
 </div>
 
-<h2>Technische Kenntnisse</h2>
-<div class="chips">
-  <span>TypeScript</span><span>JavaScript</span><span>Rust</span><span>Next.js 15</span><span>React 19</span><span>NestJS</span><span>Tauri 2</span><span>Tailwind CSS</span><span>XRechnung / DATEV</span><span>Zod &amp; Playwright</span><span>PostgreSQL / Supabase</span><span>Cloudflare D1 &amp; Workers</span><span>Docker</span><span>Lokale LLMs &amp; RAG</span><span>faster-whisper CUDA</span><span>Blender 5.1 &amp; Godot 4</span><span>Git / GitHub</span>
+<div class="sig-footer">
+  <span>Jakarta, 11.12.2026</span>
+  <span>Divo Khairul Rahim Tarjono</span>
 </div>
 
-<footer>
-  <span>Jakarta Timur · Divo Khairul Rahim Tarjono</span>
-  <span>Aktualisiert aus Lebenslauf (11/2026) &amp; Portfolio-Stand 12/2026</span>
-</footer>
 </body>
 </html>
