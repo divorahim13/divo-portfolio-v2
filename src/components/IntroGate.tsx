@@ -86,11 +86,11 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const smoothPtrRef = useRef({ x: -999, y: -999, vx: 0, vy: 0, inside: false });
   const radiusThresholdRef = useRef<number>(180);
   const tunedRef = useRef(!motionEnabled);
+  const ignitedRef = useRef(false);
+  const sweepStartTimeRef = useRef<number | null>(null);
   const leavingRef = useRef(false);
   const leaveStartRef = useRef(-1);
   const enterTimerRef = useRef<number | null>(null);
-  const audioBlockedRef = useRef(audioBlocked);
-  audioBlockedRef.current = audioBlocked;
   const onIntroStartRef = useRef(onIntroStart);
   onIntroStartRef.current = onIntroStart;
   const onSectorUnlockRef = useRef(onSectorUnlock);
@@ -106,6 +106,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const onEnterRef = useRef(onEnter);
   onEnterRef.current = onEnter;
 
+  const [ignited, setIgnited] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
   const triggerEnter = () => {
@@ -115,6 +116,22 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     setLeaving(true);
     onTransitionStartRef.current?.();
     enterTimerRef.current = window.setTimeout(() => onEnterRef.current(), 520);
+  };
+
+  const igniteOrEnter = () => {
+    if (!ignitedRef.current) {
+      ignitedRef.current = true;
+      sweepStartTimeRef.current = performance.now();
+      setIgnited(true);
+      onUnlockAudioRef.current?.();
+      return;
+    }
+    if (
+      sweepStartTimeRef.current !== null &&
+      performance.now() - sweepStartTimeRef.current >= 420
+    ) {
+      triggerEnter();
+    }
   };
 
   useEffect(() => {
@@ -172,6 +189,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     let cachedDpr = 1;
     let introSoundFired = false;
     let tunedFired = false;
+    let autoEnterFired = false;
     let raf = 0;
     let disposed = false;
 
@@ -371,28 +389,40 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       baseRadii[6] = rSpokeStart + minDim * 0.65;
       baseRadii[7] = maxR + 24;
 
-      const elapsed = motionEnabled ? now - startTime : 4200;
-      const sweepDone = elapsed >= sweepDuration;
-      const sweepP = sweepDone ? 1 : easeInOutCubic(elapsed / sweepDuration);
+      const sweepStarted = ignitedRef.current && sweepStartTimeRef.current !== null;
+      const elapsed = sweepStarted
+        ? motionEnabled
+          ? Math.max(0, now - (sweepStartTimeRef.current ?? now))
+          : sweepDuration + 600
+        : -1;
+      const sweepDone = sweepStarted && elapsed >= sweepDuration;
+      const sweepP = !sweepStarted ? 0 : sweepDone ? 1 : easeInOutCubic(elapsed / sweepDuration);
       const sweepAngle = -Math.PI / 2 + sweepP * Math.PI * 2;
 
-      if (!introSoundFired && elapsed >= 20) {
+      if (sweepStarted && !introSoundFired) {
         introSoundFired = true;
         onIntroStartRef.current?.();
       }
 
-      if (!tunedFired && elapsed >= 2100) {
+      if (sweepStarted && !tunedFired && elapsed >= 2100) {
         tunedFired = true;
         tunedRef.current = true;
         onTuneReadyRef.current?.();
       }
 
-      for (let i = 0; i < SPOKES; i++) {
-        if (sweepDone || sweepP * SPOKES >= i + 0.15) {
-          if (unlockTimes[i] < 0) {
-            unlockTimes[i] = now;
-            if (!sweepDone) {
-              onSectorUnlockRef.current?.(i);
+      if (sweepStarted && !autoEnterFired && elapsed >= sweepDuration + 420) {
+        autoEnterFired = true;
+        triggerEnter();
+      }
+
+      if (sweepStarted) {
+        for (let i = 0; i < SPOKES; i++) {
+          if (sweepDone || sweepP * SPOKES >= i + 0.15) {
+            if (unlockTimes[i] < 0) {
+              unlockTimes[i] = now;
+              if (!sweepDone) {
+                onSectorUnlockRef.current?.(i);
+              }
             }
           }
         }
@@ -652,15 +682,15 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         }
       }
 
-      // 4. Batched dimmed radial silk spokes (1 single stroke!)
+      // 4. Batched dimmed radial silk spokes (1 single stroke — faintly visible in standby too!)
       ctx.beginPath();
       for (let s = 0; s < SPOKES; s++) {
-        if (unlockTimes[s] < 0 && unlockTimes[(s + SPOKES - 1) % SPOKES] < 0) continue;
+        if (sweepStarted && unlockTimes[s] < 0 && unlockTimes[(s + SPOKES - 1) % SPOKES] < 0) continue;
         const adjGlow = Math.max(glow[s], glow[(s + SPOKES - 1) % SPOKES]);
         if (adjGlow > 0.14) continue;
         traceSpokeForward(s, true);
       }
-      ctx.strokeStyle = 'rgba(242, 242, 239, 0.14)';
+      ctx.strokeStyle = sweepStarted ? 'rgba(242, 242, 239, 0.14)' : 'rgba(242, 242, 239, 0.055)';
       ctx.lineWidth = 0.95;
       ctx.stroke();
 
@@ -711,10 +741,17 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         const rTickMinor = rTickInner + Math.max(7, minDim * 0.011);
         for (let i = 0; i < totalTicks; i++) {
           const wedgeIdx = Math.floor(((i + 6) % totalTicks) / 12);
-          if (unlockTimes[wedgeIdx] < 0) continue;
+          const lit = !sweepStarted ? false : unlockTimes[wedgeIdx] >= 0;
+          if (sweepStarted && !lit) continue;
           const a = -Math.PI / 2 + (i / totalTicks) * Math.PI * 2;
           const isMajor = i % 12 === 0;
-          ctx.strokeStyle = isMajor ? 'rgba(242, 242, 239, 0.62)' : 'rgba(242, 242, 239, 0.26)';
+          ctx.strokeStyle = !sweepStarted
+            ? isMajor
+              ? 'rgba(242, 242, 239, 0.34)'
+              : 'rgba(242, 242, 239, 0.13)'
+            : isMajor
+              ? 'rgba(242, 242, 239, 0.62)'
+              : 'rgba(242, 242, 239, 0.26)';
           ctx.lineWidth = isMajor ? 1.4 : 1;
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(a) * rTickInner, cy + Math.sin(a) * rTickInner);
@@ -754,9 +791,9 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.restore();
       });
 
-      // 9. Curved orange 'CLICK TO TUNE IN' arc beneath 12 o'clock orb
-      if (elapsed >= 2250) {
-        const tuneAge = motionEnabled ? Math.min(1, (elapsed - 2250) / 700) : 1;
+      // 9. Curved orange ignition / tune-in arc beneath 12 o'clock orb
+      if (!sweepStarted || elapsed >= 2250) {
+        const tuneAge = !sweepStarted ? 1 : motionEnabled ? Math.min(1, (elapsed - 2250) / 700) : 1;
         const promptStr = scrambleText(tuneInLabel.toUpperCase(), tuneAge);
         const charAngle = 0.048;
         const totalSpan = Math.max(0, (promptStr.length - 1) * charAngle);
@@ -775,15 +812,16 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         ctx.globalAlpha = 1;
       }
 
-      // 10. Vermilion orb & expanding concentric sonar rings at 12 o'clock
-      const orbAngle = sweepDone ? -Math.PI / 2 : sweepAngle;
+      // 10. Vermilion orb & expanding concentric sonar rings at 12 o'clock (or sweeping perimeter)
+      const orbAngle = !sweepStarted || sweepDone ? -Math.PI / 2 : sweepAngle;
       const orbTrackR = (rTickInner + rTickMajor) * 0.52;
       const ox = cx + Math.cos(orbAngle) * orbTrackR;
       const oy = cy + Math.sin(orbAngle) * orbTrackR;
 
-      if (sweepDone && motionEnabled) {
+      if ((!sweepStarted || sweepDone) && motionEnabled) {
+        const pulseOrigin = sweepStarted ? elapsed - sweepDuration : now - startTime;
         for (let k = 0; k < 2; k++) {
-          const phase = ((elapsed - sweepDuration) * 0.00072 + k * 0.5) % 1;
+          const phase = (pulseOrigin * 0.00072 + k * 0.5) % 1;
           const pulseR = 6 + phase * 26;
           const alpha = Math.pow(1 - phase, 1.55) * 0.62;
           ctx.beginPath();
@@ -844,6 +882,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     const dy = e.clientY - cy;
     const dist = Math.hypot(dx, dy);
 
+    if (!ignitedRef.current) {
+      hoveredWedgeRef.current = -1;
+      rawPtrRef.current = { x: e.clientX, y: e.clientY, inside: true };
+      return;
+    }
+
     if (dist < radiusThresholdRef.current) {
       hoveredWedgeRef.current = -1;
       rawPtrRef.current = { x: e.clientX, y: e.clientY, inside: false };
@@ -872,12 +916,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       const activeEl = document.activeElement;
       if (activeEl && activeEl.closest('.dock')) return;
       e.preventDefault();
-      triggerEnter();
+      igniteOrEnter();
     };
     const handleWheel = (e: WheelEvent) => {
       if (!tunedRef.current) return;
       if (e.deltaY > 28) {
-        triggerEnter();
+        igniteOrEnter();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -891,17 +935,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     };
   }, [motionEnabled]);
 
-  const handleGateClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const cx = window.innerWidth * 0.5;
-    const cy = window.innerHeight * 0.5;
-    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-    // When cold-load audio is suspended by browser autoplay policy, clicking the outer
-    // spider web unlocks audio & plays the sweep right on IntroGate without skipping ahead.
-    if (audioBlockedRef.current && dist > radiusThresholdRef.current * 1.15) {
-      onUnlockAudioRef.current?.();
-      return;
-    }
-    triggerEnter();
+  const handleGateClick = () => {
+    igniteOrEnter();
   };
 
   return (
@@ -919,7 +954,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          triggerEnter();
+          igniteOrEnter();
         }
       }}
     >
@@ -928,20 +963,11 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         <div className="gate__name">
           {PROFILE.firstName} <strong>{PROFILE.lastName}</strong>
         </div>
+        {!ignited && !leaving && (
+          <div className="gate__subhint">{hintLabel}</div>
+        )}
       </div>
-      {audioBlocked && !leaving && audioHintLabel && (
-        <button
-          type="button"
-          className="gate__audio-hint"
-          onClick={(e) => {
-            e.stopPropagation();
-            onUnlockAudioRef.current?.();
-          }}
-        >
-          <span className="gate__audio-dot" aria-hidden="true" />
-          <span>{audioHintLabel}</span>
-        </button>
-      )}
+      {audioBlocked && !leaving && audioHintLabel ? null : null}
     </div>
   );
 };

@@ -47,9 +47,11 @@ class SoundEngine {
   private lastDetentMs = 0;
   private onRunningCallbacks: Array<() => void> = [];
   private gateBootPlayed = false;
+  private pendingGateSweep = false;
 
   public resetGateBoot(): void {
     this.gateBootPlayed = false;
+    this.pendingGateSweep = false;
   }
 
   public isContextSuspended(): boolean {
@@ -84,6 +86,10 @@ class SoundEngine {
       }
       if (this.bedSources.length === 0) {
         this.startAmbientBed(ctx);
+      }
+      if (this.pendingGateSweep && !this.gateBootPlayed) {
+        this.pendingGateSweep = false;
+        this.playGateIntroSweep();
       }
     }
     for (const cb of this.onRunningCallbacks) {
@@ -602,11 +608,16 @@ class SoundEngine {
     }
   }
 
-  /** Dial load sweep intro rush (plays automatically if ctx running, or immediately on wake). */
+  /** Dial load sweep intro rush (plays immediately if running, or fires the moment ctx wakes). */
   public playGateIntroSweep(): void {
     if (!this.enabled || this.gateBootPlayed) return;
     const ctx = this.ensureContext();
-    if (!ctx || !this.master || ctx.state !== 'running') return;
+    if (!ctx || !this.master) return;
+    if (ctx.state !== 'running') {
+      this.pendingGateSweep = true;
+      return;
+    }
+    this.pendingGateSweep = false;
     this.gateBootPlayed = true;
     try {
       const now = ctx.currentTime;

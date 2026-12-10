@@ -249,8 +249,6 @@ export const App: React.FC = () => {
     setSoundOn(true);
     soundEngine.setEnabled(true);
     setAudioSuspended(soundEngine.isContextSuspended());
-    if (gateOpenRef.current) soundEngine.playGateIntroSweep();
-    else soundEngine.playTick(720);
   };
 
   const handleToggleSound = () => {
@@ -283,8 +281,6 @@ export const App: React.FC = () => {
 
     const unsubAudio = soundEngine.onAudioRunning(() => {
       setAudioSuspended(false);
-      if (userMutedRef.current || !gateOpenRef.current) return;
-      soundEngine.playGateIntroSweep();
     });
 
     const unlock = () => {
