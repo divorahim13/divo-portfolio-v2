@@ -125,7 +125,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
       'Labels: Live = public production, Shipped = tested build/research, Client = commercial brand work, Blueprint = ready-to-customize architecture with demo KPIs for Indonesian SMEs & global clients.',
     availabilityBadge: 'Available Q4 2026 · Freelance & German Ausbildung Track',
     contactBio:
-      'Junior Full-Stack Web Developer (2.5+ yrs web & Tauri desktop experience, NestJS, Next.js, local CUDA AI, Blender 3D). B.Sc. CS at BINUS, B1 German certified (B2 course 240h in progress).',
+      'Mid-Level Full-Stack & Systems Engineer (2.5+ yrs web & Tauri desktop, NestJS, Next.js, local CUDA & Blender 3D), currently advancing into AI Engineering (LLMs, RAG & agents). B.Sc. CS BINUS, B1 German certified (B2 course 240h).',
     metaBasedLabel: 'Based in',
     metaLangLabel: 'Languages',
     metaLangValue: 'Indonesian (Native), German (B1 · B2 Course), English (B1)',
@@ -218,7 +218,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
       'Label: Live = tayang publik, Shipped = build/riset teruji, Client = brand komersial, Blueprint = arsitektur siap bangun dengan estimasi KPI demo untuk UMKM & klien global.',
     availabilityBadge: 'Tersedia Q4 2026 · Freelance & Jalur Ausbildung Jerman',
     contactBio:
-      'Junior Full-Stack Web Developer (2,5+ tahun pengalaman web & desktop Tauri, NestJS, Next.js, AI CUDA lokal, 3D Blender). Mahasiswa S1 TI BINUS, lulus ujian Jerman B1 (Magna Education, sedang kursus B2 240 jam).',
+      'Mid-Level Full-Stack & Systems Engineer (2,5+ tahun pengalaman web & desktop Tauri, NestJS, Next.js, CUDA & 3D Blender), aktif mendalami AI Engineering (LLM, RAG & agen). Mahasiswa S1 TI BINUS, lulus Jerman B1 (kursus B2 240 jam).',
     metaBasedLabel: 'Berbasis di',
     metaLangLabel: 'Bahasa',
     metaLangValue: 'Indonesia (Ibu), Jerman (Lulus B1 · Kursus B2), Inggris (B1)',
@@ -311,7 +311,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
       'Status: Live = produktiv, Shipped = getestetes Build, Client = Kundenprojekt, Blueprint = sofort anpassbare Architektur mit Demo-KPIs.',
     availabilityBadge: 'Verfügbar Q4 2026 · Freelance & Ausbildung DACH',
     contactBio:
-      'Junior Full-Stack Web Developer (2,5+ Jahre Web- & Tauri-Desktop-Erfahrung, NestJS, Next.js, lokale KI-Modelle & Blender 3D). Informatik-Studium an der BINUS, Deutsch B1 bestanden (derzeit B2-Kurs 240 Std., Ziel Goethe-B2 2027).',
+      'Full-Stack- & Systems Engineer (Mid-Level · 2,5+ Jahre Web- & Tauri-Desktop-Erfahrung, NestJS, Next.js, Blender 3D), aktuell in aktiver Weiterbildung zum AI Engineer (lokale LLMs, RAG & KI-Agenten). Informatik-Studium BINUS, Deutsch B1 bestanden (B2-Kurs 240 Std.).',
     metaBasedLabel: 'Standort',
     metaLangLabel: 'Sprachen',
     metaLangValue: 'Indonesisch (Muttersprache), Deutsch (B1 · B2-Kurs), Englisch (B1)',

@@ -90,7 +90,7 @@ export const PROFILE = {
   firstName: 'Divo',
   lastName: 'Tarjono',
   fullName: 'Divo Khairul Rahim Tarjono',
-  role: 'Junior Full-Stack, Systems & 3D Engineer',
+  role: 'Mid-Level Full-Stack, Systems & AI Engineer',
   email: 'divo732@gmail.com',
   cvEmail: 'divokhairulrahimtarjono@gmail.com',
   phone: '+62 812-8000-4392',
@@ -1664,25 +1664,25 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
   {
     index: '06/06',
     year: 'Now',
-    role: 'Junior Full-Stack Dev · DACH Track',
-    org: 'B1 Certified (09/2026) · B2 Course 240h (10/2026–01/2027) · Freelance',
+    role: 'Mid-Level Full-Stack & Systems Engineer',
+    org: 'Learning AI Engineering · B1 Passed (09/2026) · B2 Course 240h · DACH',
     summary:
-      'Passed Magna Education German B1 (09/2026), attending B2 intensive course (240h, targeting Goethe B2 2027), completing BINUS B.Sc., and building web/AI systems for DACH Ausbildung & clients.',
+      'Building production web, Tauri desktop & Rust systems while actively advancing into AI Engineering (local CUDA LLMs, RAG & agentic workflows), finishing BINUS B.Sc. and German B2 for DACH projects.',
     kind: 'showcase',
     i18n: {
       id: {
         year: 'Kini',
-        role: 'Junior Full-Stack Dev · Jalur DACH',
-        org: 'Lulus B1 (09/2026) · Kursus B2 240 Jam · Freelance & Ausbildung',
+        role: 'Mid-Level Full-Stack & Systems Engineer',
+        org: 'Belajar AI Engineering · Lulus B1 (09/2026) · Kursus B2 240 Jam',
         summary:
-          'Lulus ujian internal Jerman B1 Magna Education (09/2026), menjalani kursus intensif B2 240 jam (10/2026–01/2027), menyelesaikan S1 BINUS, siap Ausbildung & proyek DACH.',
+          'Membangun sistem web, desktop Tauri & Rust sambil aktif mendalami AI Engineering (LLM CUDA lokal, RAG & workflow agentik), menyelesaikan S1 BINUS dan Jerman B2 untuk proyek DACH.',
       },
       de: {
         year: 'Jetzt',
-        role: 'Junior Full-Stack Web Developer',
-        org: 'B1 bestanden (09/2026) · B2-Kurs 240 Std. · Ausbildung / Freelance',
+        role: 'Full-Stack- & Systems Engineer (Mid-Level)',
+        org: 'Weiterbildung AI Engineering · B1 (09/2026) · B2-Kurs 240 Std.',
         summary:
-          'B1-Abschlussprüfung bei Magna Education bestanden (09/2026), aktuell im B2-Kurs (240 Std., Ziel Goethe-B2 2027), Abschluss des Informatikstudiums — bereit für Umzug & DACH-Projekte.',
+          'Entwicklung produktiver Web-, Tauri- & Systemsoftware bei aktiver Vertiefung in AI Engineering (lokale CUDA-LLMs, RAG & KI-Agenten); B1 bestanden (09/2026), B2-Kurs & Abschluss Informatikstudium.',
       },
     },
   },
