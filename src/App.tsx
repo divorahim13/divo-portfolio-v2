@@ -288,22 +288,33 @@ export const App: React.FC = () => {
     });
 
     const unlock = () => {
-      if (userMutedRef.current) return;
+      if (userMutedRef.current || document.hidden) return;
       setSoundOn(true);
       soundEngine.setEnabled(true);
       setAudioSuspended(soundEngine.isContextSuspended());
     };
-    // Reference parity (skhiladze app.js): resume on pointerdown, keydown, click and touchstart.
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
-    window.addEventListener('click', unlock, { passive: true });
-    window.addEventListener('touchstart', unlock, { passive: true });
+    const onVisChange = () => {
+      if (document.hidden || userMutedRef.current) return;
+      soundEngine.setEnabled(true);
+      setAudioSuspended(soundEngine.isContextSuspended());
+    };
+    // Reference parity (skhiladze app.js): capture-phase wake on all user-activation & tab-focus events.
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('mousedown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+    window.addEventListener('click', unlock, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    window.addEventListener('touchend', unlock, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', onVisChange);
     return () => {
       unsubAudio();
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      window.removeEventListener('click', unlock);
-      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('pointerdown', unlock, { capture: true });
+      window.removeEventListener('mousedown', unlock, { capture: true });
+      window.removeEventListener('keydown', unlock, { capture: true });
+      window.removeEventListener('click', unlock, { capture: true });
+      window.removeEventListener('touchstart', unlock, { capture: true });
+      window.removeEventListener('touchend', unlock, { capture: true });
+      document.removeEventListener('visibilitychange', onVisChange);
     };
   }, []);
 
