@@ -235,6 +235,7 @@ export const FullArchive: React.FC<FullArchiveProps> = ({
                 top: `calc(50% + ${oy.toFixed(1)}px)`,
                 opacity: reveal,
               }}
+              aria-label={`${item.title} — ${item.category}`}
               onMouseEnter={() => handleHover(item, 'left', idx, leftItems.length)}
               onFocus={() => handleHover(item, 'left', idx, leftItems.length)}
               onClick={() => onOpenProject(item)}
@@ -279,6 +280,7 @@ export const FullArchive: React.FC<FullArchiveProps> = ({
                 top: `calc(50% + ${oy.toFixed(1)}px)`,
                 opacity: reveal,
               }}
+              aria-label={`${item.title} — ${item.category}`}
               onMouseEnter={() => handleHover(item, 'right', idx, rightItems.length)}
               onFocus={() => handleHover(item, 'right', idx, rightItems.length)}
               onClick={() => onOpenProject(item)}

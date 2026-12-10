@@ -43,7 +43,9 @@ export const App: React.FC = () => {
   const [activeReel, setActiveReel] = useState(0);
   const [lang, setLang] = useState<Lang>('en');
   const [soundOn, setSoundOn] = useState(false);
-  const [motionEnabled, setMotionEnabled] = useState(true);
+  const [motionEnabled, setMotionEnabled] = useState(() =>
+    typeof window === 'undefined' ? true : !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
@@ -61,6 +63,8 @@ export const App: React.FC = () => {
   const [aboutCardWiping, setAboutCardWiping] = useState(false);
 
   const userMutedRef = useRef(false);
+  const scrollEnergyRef = useRef({ y: 0, t: 0, idle: 0 });
+  const prevSecRef = useRef<NavSection>('top');
   const heroWorkProgressRef = useRef(0);
   const heroCardRectRef = useRef<ScreenRect | null>(null);
   const workFrameRectRef = useRef<ScreenRect | null>(null);
@@ -160,6 +164,16 @@ export const App: React.FC = () => {
       else if (aboutTop <= vh * 0.45) nextSec = 'about';
       else if (workTop <= vh * 0.35) nextSec = 'work';
       setActiveSection(nextSec);
+
+      // Motion-reactive bed brightness from scroll velocity (decays when idle)
+      const nowMs = performance.now();
+      const dy = Math.abs(window.scrollY - scrollEnergyRef.current.y);
+      const dt = Math.max(16, nowMs - scrollEnergyRef.current.t);
+      scrollEnergyRef.current.y = window.scrollY;
+      scrollEnergyRef.current.t = nowMs;
+      soundEngine.setMotionEnergy(Math.min(1, dy / (dt * 0.9)));
+      window.clearTimeout(scrollEnergyRef.current.idle);
+      scrollEnergyRef.current.idle = window.setTimeout(() => soundEngine.setMotionEnergy(0), 220);
     };
     window.addEventListener('scroll', updateScrollState, { passive: true });
     window.addEventListener('resize', updateScrollState, { passive: true });
@@ -169,6 +183,16 @@ export const App: React.FC = () => {
       window.removeEventListener('resize', updateScrollState);
     };
   }, [viewMode]);
+
+  // Soft air shift whenever the scroll spy crosses into a new section
+  useEffect(() => {
+    const order: NavSection[] = ['top', 'work', 'about', 'contact'];
+    const prev = prevSecRef.current;
+    if (prev !== activeSection) {
+      soundEngine.playSectionShift(order.indexOf(activeSection) > order.indexOf(prev) ? 'down' : 'up');
+      prevSecRef.current = activeSection;
+    }
+  }, [activeSection]);
 
   // Honor deep-link section hash on first load (after gate bypass)
   useEffect(() => {

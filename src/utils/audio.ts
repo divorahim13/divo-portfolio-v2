@@ -31,6 +31,8 @@ class SoundEngine {
   private noiseBuf: AudioBuffer | null = null;
   private brownBuf: AudioBuffer | null = null;
   private enabled = false;
+  private airBpRef: BiquadFilterNode | null = null;
+  private sawLpRef: BiquadFilterNode | null = null;
   private tickPhase = 0;
   private lastGateTickMs = 0;
   private lastRackTickMs = 0;
@@ -323,6 +325,7 @@ class SoundEngine {
       airBp.type = 'bandpass';
       airBp.frequency.value = 600;
       airBp.Q.value = 0.7;
+      this.airBpRef = airBp;
       air.connect(airBp);
       airBp.connect(airGain);
       airGain.connect(this.master);
@@ -348,6 +351,7 @@ class SoundEngine {
       sawLp.type = 'lowpass';
       sawLp.frequency.value = 220;
       sawLp.Q.value = 0.8;
+      this.sawLpRef = sawLp;
       const droneLfo = ctx.createOscillator();
       droneLfo.type = 'sine';
       droneLfo.frequency.value = 0.03;
@@ -648,6 +652,38 @@ class SoundEngine {
         this.whoosh(voice, ctx, now, 260, 2600, 1.6, 0.09, 0.5);
       } else {
         this.whoosh(voice, ctx, now, 2600, 220, 1.6, 0.08, 0.5);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Motion-reactive bed brightness: scroll velocity opens air bandpass + drone lowpass (reference pattern: skhiladze on()). */
+  public setMotionEnergy(v: number): void {
+    if (!this.ctx || !this.enabled) return;
+    const e = Math.min(1, Math.max(0, v));
+    const now = this.ctx.currentTime;
+    try {
+      if (this.airBpRef) this.airBpRef.frequency.setTargetAtTime(600 + e * 1500, now, 0.25);
+      if (this.sawLpRef) this.sawLpRef.frequency.setTargetAtTime(220 + e * 900, now, 0.3);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Soft section-change air shift (quieter cousin of playModeWhoosh). */
+  public playSectionShift(dir: 'up' | 'down'): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) return;
+    try {
+      const voice = this.makeVoice(ctx, 0, 0.25);
+      if (!voice) return;
+      const now = ctx.currentTime;
+      if (dir === 'up') {
+        this.whoosh(voice, ctx, now, 180, 1500, 1.2, 0.05, 0.35);
+      } else {
+        this.whoosh(voice, ctx, now, 1500, 180, 1.2, 0.045, 0.35);
       }
     } catch {
       // ignore

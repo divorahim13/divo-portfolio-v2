@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PROFILE } from '../data/projects';
 import type { I18nStrings } from '../data/i18n';
+import { soundEngine } from '../utils/audio';
 
 export type NavSection = 'top' | 'work' | 'about' | 'contact';
 
@@ -65,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
           className={activeSection === 'work' ? 'is-active' : undefined}
           aria-current={activeSection === 'work' ? 'location' : undefined}
           tabIndex={hidden ? -1 : 0}
+          onMouseEnter={() => soundEngine.playTick(640)}
           onClick={(e) => {
             e.preventDefault();
             handleNavClick('work');
@@ -77,6 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
           className={activeSection === 'about' ? 'is-active' : undefined}
           aria-current={activeSection === 'about' ? 'location' : undefined}
           tabIndex={hidden ? -1 : 0}
+          onMouseEnter={() => soundEngine.playTick(640)}
           onClick={(e) => {
             e.preventDefault();
             handleNavClick('about');
@@ -89,6 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
           className={activeSection === 'contact' ? 'is-active' : undefined}
           aria-current={activeSection === 'contact' ? 'location' : undefined}
           tabIndex={hidden ? -1 : 0}
+          onMouseEnter={() => soundEngine.playTick(640)}
           onClick={(e) => {
             e.preventDefault();
             handleNavClick('contact');
