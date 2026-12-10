@@ -186,6 +186,7 @@ export const App: React.FC = () => {
       setSoundOn(true);
       soundEngine.setEnabled(true);
     }
+    soundEngine.playGateTuneClick();
     soundEngine.playGatePortalTransition();
     window.scrollTo({ top: 0, behavior: 'auto' });
     setModeTransition(null);
@@ -237,6 +238,7 @@ export const App: React.FC = () => {
     setSelectedProjectId(null);
     setContactOpen(false);
     soundEngine.playModeSwitch(mode);
+    soundEngine.playModeWhoosh(mode === 'full' ? 'up' : 'down');
     if (mode === viewMode && !modeTransition) {
       window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -337,7 +339,13 @@ export const App: React.FC = () => {
         />
       )}
 
-      <FlockTransition active={flockActive} onDone={() => setFlockActive(false)} />
+      <FlockTransition
+        active={flockActive}
+        onDone={() => {
+          soundEngine.playFlockArrival();
+          setFlockActive(false);
+        }}
+      />
 
       <FullModeTransition
         transition={modeTransition}
@@ -411,7 +419,7 @@ export const App: React.FC = () => {
             items={localizedProjects}
             leaving={modeTransition?.dir === 'to-featured'}
             onOpenProject={handleOpenProject}
-            onTick={() => soundEngine.playTick(690)}
+            onTick={(idx) => soundEngine.playArchiveDetent(idx ?? 0)}
           />
         )}
 

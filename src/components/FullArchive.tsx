@@ -8,7 +8,7 @@ interface FullArchiveProps {
   items: ProjectItem[];
   leaving?: boolean;
   onOpenProject: (item: ProjectItem) => void;
-  onTick?: () => void;
+  onTick?: (idx?: number) => void;
 }
 
 export const FullArchive: React.FC<FullArchiveProps> = ({
@@ -188,7 +188,7 @@ export const FullArchive: React.FC<FullArchiveProps> = ({
     setHovered(item);
     setPreviewItem(item);
     setHoverAngle(getItemAngle(side, idx, total));
-    onTick?.();
+    onTick?.(idx);
   };
 
   const handleClearHover = () => {
