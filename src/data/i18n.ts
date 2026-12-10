@@ -1,8 +1,10 @@
 export type Lang = 'en' | 'id' | 'de';
 
 export interface I18nStrings {
+  gateIgniteLabel: string;
   gateTuneIn: string;
   gateHint: string;
+  gateReadyHint: string;
   gateAudioHint: string;
   gateSkip: string;
   navWork: string;
@@ -92,8 +94,10 @@ export interface I18nStrings {
 
 export const TRANSLATIONS: Record<Lang, I18nStrings> = {
   en: {
-    gateTuneIn: 'CLICK TO IGNITE',
-    gateHint: '1 CLICK FOR AUDIO & 3D EXPERIENCE',
+    gateIgniteLabel: 'CLICK TO IGNITE',
+    gateTuneIn: 'CLICK TO TUNE IN',
+    gateHint: 'CLICK 1× FOR AUDIO & RADIAL INTRO',
+    gateReadyHint: 'EXPLORE THE WEB · CLICK AGAIN TO ENTER',
     gateAudioHint: '',
     gateSkip: 'Enter',
     navWork: 'Work',
@@ -185,8 +189,10 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     footerLegal: 'Imprint & Privacy',
   },
   id: {
-    gateTuneIn: 'KLIK UNTUK MULAI',
-    gateHint: '1 KLIK · AUDIO & ANIMASI 3D',
+    gateIgniteLabel: 'KLIK UNTUK MULAI',
+    gateTuneIn: 'KLIK UNTUK MASUK',
+    gateHint: 'KLIK 1× UNTUK NYALAKAN AUDIO & INTRO',
+    gateReadyHint: 'ARAHKAN KE JARING · KLIK LAGI UNTUK MASUK',
     gateAudioHint: '',
     gateSkip: 'Masuk',
     navWork: 'Karya',
@@ -278,8 +284,10 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     footerLegal: 'Impressum & Privasi',
   },
   de: {
-    gateTuneIn: 'KLICKEN ZUM STARTEN',
-    gateHint: '1 KLICK · AUDIO & 3D-ERLEBNIS',
+    gateIgniteLabel: 'KLICKEN ZUM STARTEN',
+    gateTuneIn: 'KLICKEN ZUM ÖFFNEN',
+    gateHint: '1× KLICKEN FÜR AUDIO & RADIAL-INTRO',
+    gateReadyHint: 'NETZ ENTDECKEN · ERNEUT KLICKEN ZUM ÖFFNEN',
     gateAudioHint: '',
     gateSkip: 'Eintreten',
     navWork: 'Projekte',

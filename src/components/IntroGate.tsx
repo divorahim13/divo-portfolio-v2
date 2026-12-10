@@ -21,12 +21,12 @@ const SPOKES = 12;
 const RINGS = 8; // k=0 pinned at dial dot, k=1..5 spiral threads, k=6 outer ring, k=7 off-screen edge
 
 interface IntroGateProps {
+  igniteLabel: string;
   tuneInLabel: string;
   hintLabel: string;
-  audioHintLabel?: string;
+  readyHintLabel: string;
   renders?: string[];
   motionEnabled: boolean;
-  audioBlocked?: boolean;
   onIntroStart?: () => void;
   onSectorUnlock?: (idx: number) => void;
   onTuneReady?: () => void;
@@ -66,11 +66,11 @@ function makeScaledThumb(img: HTMLImageElement): HTMLCanvasElement | null {
 }
 
 export const IntroGate: React.FC<IntroGateProps> = ({
+  igniteLabel,
   tuneInLabel,
   hintLabel,
-  audioHintLabel,
+  readyHintLabel,
   motionEnabled,
-  audioBlocked = false,
   onIntroStart,
   onSectorUnlock,
   onTuneReady,
@@ -107,6 +107,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   onEnterRef.current = onEnter;
 
   const [ignited, setIgnited] = useState(false);
+  const [tunedUi, setTunedUi] = useState(!motionEnabled);
   const [leaving, setLeaving] = useState(false);
 
   const triggerEnter = () => {
@@ -128,7 +129,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     }
     if (
       sweepStartTimeRef.current !== null &&
-      performance.now() - sweepStartTimeRef.current >= 420
+      performance.now() - sweepStartTimeRef.current >= 500
     ) {
       triggerEnter();
     }
@@ -189,7 +190,6 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     let cachedDpr = 1;
     let introSoundFired = false;
     let tunedFired = false;
-    let autoEnterFired = false;
     let raf = 0;
     let disposed = false;
 
@@ -407,12 +407,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       if (sweepStarted && !tunedFired && elapsed >= 2100) {
         tunedFired = true;
         tunedRef.current = true;
+        setTunedUi(true);
         onTuneReadyRef.current?.();
-      }
-
-      if (sweepStarted && !autoEnterFired && elapsed >= sweepDuration + 420) {
-        autoEnterFired = true;
-        triggerEnter();
       }
 
       if (sweepStarted) {
@@ -792,9 +788,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       });
 
       // 9. Curved orange ignition / tune-in arc beneath 12 o'clock orb
-      if (!sweepStarted || elapsed >= 2250) {
-        const tuneAge = !sweepStarted ? 1 : motionEnabled ? Math.min(1, (elapsed - 2250) / 700) : 1;
-        const promptStr = scrambleText(tuneInLabel.toUpperCase(), tuneAge);
+      if (!sweepStarted || elapsed >= 2100) {
+        const arcLabel = !sweepStarted ? igniteLabel : tuneInLabel;
+        const tuneAge = !sweepStarted ? 1 : motionEnabled ? Math.min(1, (elapsed - 2100) / 700) : 1;
+        const promptStr = scrambleText(arcLabel.toUpperCase(), tuneAge);
         const charAngle = 0.048;
         const totalSpan = Math.max(0, (promptStr.length - 1) * charAngle);
         const arcFont = Math.max(9.5, Math.min(11.5, minDim * 0.0125));
@@ -873,7 +870,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
       disposed = true;
       cancelAnimationFrame(raf);
     };
-  }, [motionEnabled, tuneInLabel]);
+  }, [motionEnabled, igniteLabel, tuneInLabel]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const cx = window.innerWidth * 0.5;
@@ -963,11 +960,9 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         <div className="gate__name">
           {PROFILE.firstName} <strong>{PROFILE.lastName}</strong>
         </div>
-        {!ignited && !leaving && (
-          <div className="gate__subhint">{hintLabel}</div>
-        )}
+        {!ignited && !leaving && <div className="gate__subhint">{hintLabel}</div>}
+        {ignited && tunedUi && !leaving && <div className="gate__subhint">{readyHintLabel}</div>}
       </div>
-      {audioBlocked && !leaving && audioHintLabel ? null : null}
     </div>
   );
 };

@@ -425,12 +425,12 @@ export const App: React.FC = () => {
 
       {gateOpen && (
         <IntroGate
+          igniteLabel={t.gateIgniteLabel}
           tuneInLabel={t.gateTuneIn}
           hintLabel={t.gateHint}
-          audioHintLabel={t.gateAudioHint}
+          readyHintLabel={t.gateReadyHint}
           renders={gateRenders}
           motionEnabled={motionEnabled}
-          audioBlocked={soundOn && audioSuspended}
           onIntroStart={() => soundEngine.playGateIntroSweep()}
           onSectorUnlock={(idx) => soundEngine.playGateSectorUnlock(idx)}
           onTuneReady={() => {
