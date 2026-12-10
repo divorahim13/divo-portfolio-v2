@@ -1593,6 +1593,11 @@ a {
   opacity: 0.16;
 }
 
+/* Particle handoff: card 01 reveals left-to-right in sync with the flock scanbar */
+.ax__stage.is-wiping .ax__card--first {
+  clip-path: inset(0 calc((1 - var(--card0-wipe, 1)) * 100%) 0 0 round 14px);
+}
+
 .ax__word {
   font-family: var(--font-display);
   font-size: clamp(34px, 6vw, 72px);

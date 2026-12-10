@@ -221,6 +221,10 @@ export const AboutExact: React.FC<AboutExactProps> = ({
       // and hides for the rest of the story (reference shows no arrows inside #about).
       const wa = Math.min(1, Math.max(0, 1 - rect.top / (vh * 1.1)));
       if (workAboutProgressRef) workAboutProgressRef.current = wa;
+      // Particle handoff: while the flock scanbar wipes card 01 (wa 0.55..0.985) the DOM
+      // card reveals in sync via clip-path; afterwards the plain card takes over.
+      const st = stageRef.current;
+      if (st) st.classList.toggle('is-wiping', wa > 0.55 && wa < 0.985);
 
       const strokes = strokesRef.current;
       const s = storyTime(p, n);
@@ -484,7 +488,7 @@ export const AboutExact: React.FC<AboutExactProps> = ({
               const i18n = ch.i18n?.de ?? ch.i18n?.id;
               return (
                 <article
-                  className={`ax__card${ANCHORS[i].dir < 0 ? ' lf' : ''}`}
+                  className={`ax__card${i === 0 ? ' ax__card--first' : ''}${ANCHORS[i].dir < 0 ? ' lf' : ''}`}
                   key={ch.index}
                   ref={(el) => { cardRefs.current[i] = el; }}
                 >
