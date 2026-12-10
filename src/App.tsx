@@ -247,6 +247,22 @@ export const App: React.FC = () => {
     if (next) soundEngine.playTick(720);
   };
 
+  // Chrome autoplay policy: audio only unlocks inside a user gesture. Enable sound on the
+  // first pointerdown/keydown anywhere so gate hover-ticks and the bed are audible right away.
+  useEffect(() => {
+    const unlock = () => {
+      if (userMutedRef.current) return;
+      setSoundOn(true);
+      soundEngine.setEnabled(true);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
   const applyViewModeSwap = (mode: 'featured' | 'full') => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     setActiveReel(0);

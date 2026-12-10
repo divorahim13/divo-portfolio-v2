@@ -16,6 +16,14 @@ export interface I18nStrings {
   workEyebrow: string;
   workToolsLabel: string;
   aboutEyebrow: string;
+  aboutLead: string;
+  aboutFactBaseLabel: string;
+  aboutFactBaseValue: string;
+  aboutFactLangsLabel: string;
+  aboutFactLangsValue: string;
+  aboutFactModeLabel: string;
+  aboutFactModeValue: string;
+  aboutClosing: string;
   aboutNow: string;
   fullIntroSub: string;
   fullRightTitle: string;
@@ -98,6 +106,15 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     workEyebrow: 'What I make',
     workToolsLabel: 'Tools:',
     aboutEyebrow: 'About',
+    aboutLead:
+      'From idea to release in one hand: architecture, implementation, 3D assets and operations — so a project does not just launch, it lasts.',
+    aboutFactBaseLabel: 'Based',
+    aboutFactBaseValue: 'Indonesia · remote worldwide',
+    aboutFactLangsLabel: 'Languages',
+    aboutFactLangsValue: 'Indonesian · English · German (learning)',
+    aboutFactModeLabel: 'Availability',
+    aboutFactModeValue: 'Open for DACH projects',
+    aboutClosing: 'One commit at a time — until it ships.',
     aboutNow: 'Now',
     fullIntroSub: 'Point at a project to preview, click to inspect case study',
     fullRightTitle: 'SHIPPED & CLIENT WORK',
@@ -181,6 +198,15 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     workEyebrow: 'Yang saya bangun',
     workToolsLabel: 'Alat:',
     aboutEyebrow: 'Tentang',
+    aboutLead:
+      'Dari ide sampai rilis dari satu tangan: arsitektur, implementasi, aset 3D, dan operasional — supaya proyek tidak hanya launching, tapi bertahan.',
+    aboutFactBaseLabel: 'Basis',
+    aboutFactBaseValue: 'Indonesia · remote worldwide',
+    aboutFactLangsLabel: 'Bahasa',
+    aboutFactLangsValue: 'Indonesia · Inggris · Jerman (dalam belajar)',
+    aboutFactModeLabel: 'Ketersediaan',
+    aboutFactModeValue: 'Terbuka untuk proyek DACH',
+    aboutClosing: 'Satu commit demi satu commit — sampai live.',
     aboutNow: 'Kini',
     fullIntroSub: 'Arahkan ke proyek untuk pratinjau, klik untuk bedah studi kasus',
     fullRightTitle: 'PRODUK NYATA & KLIEN',
@@ -264,6 +290,15 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
     workEyebrow: 'Was ich entwickle',
     workToolsLabel: 'Werkzeuge:',
     aboutEyebrow: 'Werdegang',
+    aboutLead:
+      'Vom Idee bis zum Release aus einer Hand: Architektur, Implementierung, 3D-Assets und Betrieb — damit ein Projekt nicht nur startet, sondern trägt.',
+    aboutFactBaseLabel: 'Standort',
+    aboutFactBaseValue: 'Indonesien · remote weltweit',
+    aboutFactLangsLabel: 'Sprachen',
+    aboutFactLangsValue: 'Indonesisch · Englisch · Deutsch (im Aufbau)',
+    aboutFactModeLabel: 'Verfügbarkeit',
+    aboutFactModeValue: 'Offen für DACH-Projekte',
+    aboutClosing: 'Ein Commit nach dem anderen — bis es live steht.',
     aboutNow: 'Jetzt',
     fullIntroSub: 'Zeigen Sie auf ein Projekt für die Vorschau · Ein Klick öffnet die Fallstudie',
     fullRightTitle: 'PRODUKTIV & KUNDEN',

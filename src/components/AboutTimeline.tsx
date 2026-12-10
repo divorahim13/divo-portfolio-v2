@@ -505,6 +505,25 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
           </div>
         </div>
       </div>
+
+      <div className="about-outro">
+        <p className="about-outro__lead">{t.aboutLead}</p>
+        <ul className="about-outro__facts">
+          <li>
+            <small>{t.aboutFactBaseLabel}</small>
+            <strong>{t.aboutFactBaseValue}</strong>
+          </li>
+          <li>
+            <small>{t.aboutFactLangsLabel}</small>
+            <strong>{t.aboutFactLangsValue}</strong>
+          </li>
+          <li>
+            <small>{t.aboutFactModeLabel}</small>
+            <strong>{t.aboutFactModeValue}</strong>
+          </li>
+        </ul>
+        <p className="about-outro__closing">{t.aboutClosing}</p>
+      </div>
     </section>
   );
 };

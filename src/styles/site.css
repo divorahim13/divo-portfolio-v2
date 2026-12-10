@@ -1217,6 +1217,63 @@ a {
   min-height: 540vh;
 }
 
+/* About outro: positioning statement + fact strip + closing aphorism (reference: skhiladze.com #about) */
+.about-outro {
+  position: relative;
+  z-index: 22;
+  padding: clamp(72px, 14vh, 160px) clamp(20px, 4vw, 56px) clamp(80px, 12vh, 140px);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.about-outro__lead {
+  max-width: 62ch;
+  margin: 0 0 clamp(36px, 5vh, 56px);
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.45;
+  color: #f2f2ef;
+}
+
+.about-outro__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 28px;
+  max-width: 960px;
+  margin: 0 0 clamp(40px, 6vh, 64px);
+  padding: 0;
+  list-style: none;
+}
+
+.about-outro__facts small {
+  display: block;
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(242, 242, 239, 0.5);
+}
+
+.about-outro__facts strong {
+  font-size: 15px;
+  font-weight: 500;
+  color: #f2f2ef;
+}
+
+.about-outro__closing {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(242, 242, 239, 0.72);
+}
+
+.about-outro__closing::before {
+  content: '●';
+  margin-right: 10px;
+  color: #fb5e28;
+}
+
 .op__sticky {
   position: sticky;
   top: 0;
