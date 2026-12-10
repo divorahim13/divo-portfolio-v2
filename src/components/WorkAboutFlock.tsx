@@ -235,6 +235,11 @@ export const WorkAboutFlock: React.FC<WorkAboutFlockProps> = ({
       lastNow = now;
 
       const targetWa = clamp01(progressRef.current);
+      // Reference shows no arrow flock inside #about: fade the flock out early in the
+      // work->about morph so only the peel/transition keeps arrows, then AboutExact owns
+      // the visuals (spine, node, cards).
+      const flockFade = smoothWa < 0.3 ? 1 : Math.max(0, 1 - (smoothWa - 0.3) / 0.15);
+      canvas.style.opacity = flockFade.toFixed(3);
       if (Math.abs(targetWa - smoothWa) > 0.55) {
         smoothWa = targetWa;
         velWa = 0;
