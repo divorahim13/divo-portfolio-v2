@@ -150,7 +150,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     telemetryTag: 'SHOWREEL · RUST · CLOUDFLARE · CUDA · BLENDER 5.1',
     summary:
-      'Unified showcase spanning native compiler engineering, production SaaS serving 50+ learners, RTX 5070 Ti local AI tools, multi-outlet F&B POS, and real-time 3D worlds.',
+      'Unified showcase spanning native compiler engineering, production SaaS serving 50+ learners, RTX 5070 Ti local AI tools, POS & F&B system architecture, and real-time 3D worlds.',
     architecture:
       'Every project is executed end-to-end by one engineer—spanning system design, database normalization, native codegen, web/desktop UIs, and procedural 3D pipelines.',
     highlights: [
@@ -169,7 +169,7 @@ export const PROJECTS: ProjectItem[] = [
         role: 'Arsitek Tunggal & Engineer 3D',
         duration: 'Rentang 2024 – 2026',
         summary:
-          'Kurasi menyeluruh mulai dari compiler native, SaaS produksi untuk 50+ pelajar, aplikasi AI GPU RTX 5070 Ti lokal, kasir POS multi-cabang, hingga game 3D.',
+          'Kurasi menyeluruh mulai dari compiler native, SaaS produksi untuk 50+ pelajar, aplikasi AI GPU RTX 5070 Ti lokal, arsitektur POS & pengolahan F&B, hingga game 3D.',
         architecture:
           'Setiap proyek dikerjakan end-to-end secara mandiri: desain arsitektur, normalisasi database, codegen native, UI web/desktop, dan pipeline aset 3D Blender.',
       },
@@ -179,7 +179,7 @@ export const PROJECTS: ProjectItem[] = [
         role: 'Solo-Architekt & 3D-Entwickler',
         duration: 'Zeitraum 2024 – 2026',
         summary:
-          'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, Filial-Kassensysteme und 3D-Spiele.',
+          'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, POS- & F&B-Systemarchitektur und 3D-Spiele.',
         architecture:
           'Alle Projekte vollständig eigenständig umgesetzt: Architektur, Datenbanknormalisierung, native Codegen, UI/UX und Blender-3D-Pipelines.',
       },
@@ -661,42 +661,42 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     id: 'cafe-management',
-    title: 'Cafe Management POS',
-    category: 'Multi-Outlet F&B · Android',
-    status: 'Client',
+    title: 'Cafe POS & F&B Architecture',
+    category: 'POS Architecture · F&B Prototype',
+    status: 'Shipped',
     year: '2025',
     image: './renders/cafe_pos.png',
     gallery: ['./renders/cafe_pos.png', './renders/fintech_saas.png'],
     darkSafe: true,
-    client: 'Commercial F&B Group (10 Outlets)',
-    role: 'Full-Stack & Android Capacitor Dev',
-    duration: '12 Weeks · Live Across 10 Branches',
+    client: 'Personal Architecture Project (Non-Commercial)',
+    role: 'POS Architect & Full-Stack Dev',
+    duration: 'Personal Prototype',
     kpis: [
-      { value: '10 Outlets', label: 'Active Synced Branches' },
       { value: '3-Tier RBAC', label: 'Owner · Manager · Cashier' },
       { value: '<80 ms', label: 'Edge Worker Query p95' },
+      { value: 'F&B Model', label: 'Menu, Shift & Ledger Sync' },
     ],
-    telemetryTag: '10 ACTIVE OUTLETS · CAPACITOR ANDROID + CLOUDFLARE D1',
+    telemetryTag: 'PERSONAL PROTOTYPE · CAPACITOR POS + CLOUDFLARE D1',
     summary:
-      'Cross-platform Android POS and owner analytics dashboard deployed across 10 active F&B outlets with granular RBAC.',
+      'Personal POS architecture and F&B operations prototype designed with React Capacitor and Cloudflare D1—modeling cashier workflows, RBAC, and F&B inventory without live commercial store orders.',
     architecture:
-      'React frontend wrapped in Capacitor for Android cashiers communicating over Hono.js microservices on Cloudflare Workers and D1.',
+      'React frontend wrapped in Capacitor for POS terminal prototypes communicating over Hono.js microservices on Cloudflare Workers and D1.',
     highlights: [
-      'Strict Owner, Branch Manager, and Cashier permission boundaries across 10 branches',
-      'Real-time outlet revenue telemetry, menu auditing, and sub-second edge queries',
+      'Designed strict Owner, Manager, and Cashier permission boundaries as a modular POS blueprint',
+      'Explored F&B menu structuring, shift summaries, and sub-second edge queries on Cloudflare D1',
     ],
     stack: ['React', 'Capacitor Android', 'Cloudflare Workers', 'Hono', 'Cloudflare D1', 'RBAC'],
     arcSide: 'right',
     i18n: {
       id: {
-        category: 'F&B Multi-Cabang · Android',
-        client: 'Grup F&B Komersial (10 Outlet)',
-        summary: 'Sistem kasir POS Android (Capacitor) & dashboard analitik owner untuk 10 cabang aktif dengan RBAC ketat di atas Cloudflare Workers & D1.',
+        category: 'Arsitektur POS · Pengolahan F&B',
+        client: 'Proyek Pribadi / Prototipe Non-Komersial',
+        summary: 'Proyek pribadi perancangan arsitektur POS (Capacitor) & pengolahan F&B dengan RBAC ketat di atas Cloudflare Workers & D1 — fokus desain sistem tanpa order/transaksi ritel aktif.',
       },
       de: {
-        category: 'Filial-Kassensystem · Android',
-        client: 'Gastronomie-Gruppe (10 Filialen)',
-        summary: 'Plattformübergreifende Android-POS-Kasse und Analyse-Plattform für 10 aktive Gastronomie-Filialen mit Cloudflare Workers & D1.',
+        category: 'POS-Architektur · F&B-Verwaltung',
+        client: 'Eigenprojekt / Architektur-Prototyp',
+        summary: 'Eigenprojekt zur POS-Architektur (Capacitor) und F&B-Verwaltung mit Cloudflare Workers & D1 — Konzept- und Systemprototyp ohne Live-Bestellbetrieb.',
       },
     },
   },
@@ -1416,21 +1416,21 @@ export const SERVICES: ServiceItem[] = [
   },
   {
     num: '02',
-    title: 'POS, retail & F&B operations',
+    title: 'POS architecture & F&B management systems',
     summary:
-      'Custom Android Capacitor POS terminals, QR table self-ordering, live lobby queues, profit-split accounting, and real-time multi-branch owner dashboards.',
+      'POS terminal architecture with Capacitor, F&B menu & shift workflows, live lobby queues, profit-split accounting, and structured owner dashboards.',
     relatedIds: ['cafe-management', 'mlbb-vip-manager', 'bp-qr-order', 'bp-export-b2b'],
     previewId: 'cafe-management',
     i18n: {
       id: {
-        title: 'Kasir POS, ritel & operasional F&B',
+        title: 'Arsitektur POS & pengolahan F&B',
         summary:
-          'Sistem kasir Android Capacitor, QR self-order meja, antrean lobby live, bagi hasil otomatis, dan dashboard pemilik multi-cabang real-time.',
+          'Perancangan arsitektur sistem POS (Capacitor), manajemen menu & operasional F&B, antrean lobby live, bagi hasil otomatis, serta konsep QR self-order.',
       },
       de: {
-        title: 'POS-Kassen, Handel & Gastronomie',
+        title: 'POS-Architektur & F&B-Verwaltung',
         summary:
-          'Maßgeschneiderte Android-POS-Kassen, Tisch-QR-Bestellung, Live-Warteschlangen, Gewinnauswertungen und Filial-Dashboards.',
+          'Konzeption und Entwicklung von POS-Systemarchitekturen, F&B-Prozessverwaltung, Live-Warteschlangen, Gewinnauswertungen und modularen Dashboards.',
       },
     },
   },
@@ -1580,27 +1580,27 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
     index: '03/06',
     year: 'seit 2025',
     role: 'Freelance Full-Stack & POS Architect',
-    org: 'Selbstständig · Samudera Abadi Teknik · Fatir Teknik · 10-Branch POS',
+    org: 'Selbstständig · Samudera Abadi Teknik · Fatir Teknik · POS & F&B Architecture',
     summary:
-      'Shipped CV. Samudera Abadi Teknik (HVAC/MEP Next.js site), Fatir Teknik (SEO Next.js 15 machinery rental), Android Capacitor POS across 10 F&B outlets, and hospitality client portals.',
+      'Shipped CV. Samudera Abadi Teknik (HVAC/MEP Next.js site) and Fatir Teknik (Next.js 15 SEO machinery rental); designed a personal POS architecture & F&B management prototype (Capacitor + Cloudflare D1, non-commercial).',
     kind: 'status',
-    statusBadge: 'CV Clients + 10 F&B Branches Live',
+    statusBadge: 'CV Clients + Personal POS/F&B Prototype',
     i18n: {
       id: {
         year: 'sejak 2025',
         role: 'Freelancer Full-Stack & Arsitek POS',
-        org: 'Mandiri · Samudera Abadi Teknik · Fatir Teknik · POS 10 Cabang',
+        org: 'Mandiri · Samudera Abadi Teknik · Fatir Teknik · Arsitektur POS & F&B',
         summary:
-          'Menangani requirement hingga deploy untuk CV. Samudera Abadi Teknik (Next.js), Fatir Teknik (Next.js 15 SEO sewa alat berat), kasir POS Android 10 cabang F&B, & web brand klien.',
-        statusBadge: 'Klien CV + 10 Outlet F&B Aktif',
+          'Menangani klien CV. Samudera Abadi Teknik (Next.js) & Fatir Teknik (Next.js 15 SEO sewa alat berat), serta merancang arsitektur kasir POS & pengolahan F&B sebagai proyek pribadi (prototipe non-komersial, tanpa transaksi live).',
+        statusBadge: 'Klien CV + Proyek Pribadi POS & F&B',
       },
       de: {
         year: 'seit 2025',
-        role: 'Freiberuflicher Full-Stack-Entwickler',
-        org: 'Selbstständig · Samudera Abadi · Fatir Teknik · 10-Filial-POS',
+        role: 'Freiberuflicher Full-Stack-Entwickler & POS-Architekt',
+        org: 'Selbstständig · Samudera Abadi · Fatir Teknik · POS- & F&B-Architektur',
         summary:
-          'Eigenverantwortliche Umsetzung von CV. Samudera Abadi Teknik (HVAC/MEP), Fatir Teknik (Next.js 15 SEO-Vermietung), Android-POS für 10 Gastronomie-Filialen & Marken-Websites.',
-        statusBadge: 'Kundenprojekte + 10 Filialen Live',
+          'Produktiv umgesetzt: CV. Samudera Abadi Teknik (HVAC/MEP) & Fatir Teknik (Next.js 15 SEO-Vermietung). Ergänzend: Eigenprojekt zur POS-Architektur & F&B-Verwaltung (Cloudflare D1, Prototyp ohne Live-Kassenbetrieb).',
+        statusBadge: 'Kundenprojekte + POS/F&B-Eigenprojekt',
       },
     },
   },
