@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { TRANSLATIONS, type Lang } from './data/i18n';
 import {
   DARK_GATE_IMAGES,
@@ -16,17 +16,20 @@ import { IntroGate } from './components/IntroGate';
 import { FlockTransition } from './components/FlockTransition';
 import { Header, type NavSection } from './components/Header';
 import { FixedDocks } from './components/FixedDocks';
-import { HeroVault } from './components/HeroVault';
-import { HeroWorkFlock, type ScreenRect } from './components/HeroWorkFlock';
+import type { ScreenRect } from './components/HeroWorkFlock';
 import { FullArchive } from './components/FullArchive';
 import { FullModeTransition, type ModeTransitionSpec } from './components/FullModeTransition';
 import { WorkSection } from './components/WorkSection';
-import { WorkAboutFlock } from './components/WorkAboutFlock';
 import { AboutTimeline } from './components/AboutTimeline';
 import { ContactFinale } from './components/ContactFinale';
 import { ProjectLightbox } from './components/ProjectLightbox';
 import { ContactModal } from './components/ContactModal';
 import { LegalModal } from './components/LegalModal';
+
+// Code-split the Three.js-heavy stations so initial JS stays lean (Core Web Vitals for DE users)
+const HeroVault = React.lazy(() => import('./components/HeroVault').then((m) => ({ default: m.HeroVault })));
+const HeroWorkFlock = React.lazy(() => import('./components/HeroWorkFlock').then((m) => ({ default: m.HeroWorkFlock })));
+const WorkAboutFlock = React.lazy(() => import('./components/WorkAboutFlock').then((m) => ({ default: m.WorkAboutFlock })));
 
 export const App: React.FC = () => {
   const initialHash =
@@ -380,18 +383,21 @@ export const App: React.FC = () => {
         onDone={() => setModeTransition(null)}
       />
 
-      <HeroWorkFlock
-        active={viewMode === 'featured' && !gateOpen && !workExitingToAbout}
-        motionEnabled={motionEnabled}
-        sourceImage={lastHeroImage}
-        targetImage={firstWorkImage}
-        progressRef={heroWorkProgressRef}
-        srcRectRef={heroCardRectRef}
-        dstRectRef={workFrameRectRef}
-        onFlockDoneChange={setWorkFlockDone}
-      />
+      <Suspense fallback={null}>
+        <HeroWorkFlock
+          active={viewMode === 'featured' && !gateOpen && !workExitingToAbout}
+          motionEnabled={motionEnabled}
+          sourceImage={lastHeroImage}
+          targetImage={firstWorkImage}
+          progressRef={heroWorkProgressRef}
+          srcRectRef={heroCardRectRef}
+          dstRectRef={workFrameRectRef}
+          onFlockDoneChange={setWorkFlockDone}
+        />
+      </Suspense>
 
-      <WorkAboutFlock
+      <Suspense fallback={null}>
+        <WorkAboutFlock
         active={!gateOpen}
         motionEnabled={motionEnabled}
         sourceImage={lastWorkImage}
@@ -412,6 +418,7 @@ export const App: React.FC = () => {
         }}
         onPeelTrigger={() => soundEngine.playWorkToAboutPeel()}
       />
+      </Suspense>
 
       <Header
         t={t}
@@ -425,6 +432,7 @@ export const App: React.FC = () => {
 
       <main>
         {viewMode === 'featured' ? (
+          <Suspense fallback={null}>
           <HeroVault
             reels={localizedFeatured}
             activeIndex={activeReel}
@@ -439,6 +447,7 @@ export const App: React.FC = () => {
             onOpenProject={handleOpenProject}
             onRackHoverTick={(isTop) => soundEngine.playRackSlide(isTop)}
           />
+          </Suspense>
         ) : (
           <FullArchive
             t={t}
