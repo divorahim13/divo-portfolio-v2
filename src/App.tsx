@@ -69,13 +69,7 @@ export const App: React.FC = () => {
   const [aboutPinnedEarly, setAboutPinnedEarly] = useState(false);
   const [aboutCardWiping, setAboutCardWiping] = useState(false);
   const gateOpenRef = useRef(true);
-  const lastGateSweepAtRef = useRef(-2000);
-  const playGateSweepOnce = () => {
-    const now = performance.now();
-    if (now - lastGateSweepAtRef.current < 1800) return;
-    lastGateSweepAtRef.current = now;
-    soundEngine.playGateIntroSweep();
-  };
+  const [audioSuspended, setAudioSuspended] = useState(true);
 
   const userMutedRef = useRef(false);
   const scrollEnergyRef = useRef({ y: 0, t: 0, idle: 0 });
@@ -250,37 +244,60 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const unlockGateAudio = () => {
+    userMutedRef.current = false;
+    setSoundOn(true);
+    soundEngine.setEnabled(true);
+    setAudioSuspended(soundEngine.isContextSuspended());
+    if (gateOpenRef.current) soundEngine.playGateIntroSweep();
+    else soundEngine.playTick(720);
+  };
+
   const handleToggleSound = () => {
+    // When browser blocked cold-load autoplay (`audioSuspended`), clicking the Sound pill
+    // wakes the AudioContext instead of muting it off.
+    if (soundOn && soundEngine.isContextSuspended()) {
+      unlockGateAudio();
+      return;
+    }
     const next = !soundOn;
     userMutedRef.current = !next;
     setSoundOn(next);
     soundEngine.setEnabled(next);
+    setAudioSuspended(next ? soundEngine.isContextSuspended() : false);
     if (next) soundEngine.playTick(720);
   };
 
   // Mirror skhiladze.com's intro audio: prepare the context at load (starts suspended unless
-  // autoplay is permitted) and resume on the first pointerdown/keydown anywhere, so gate
-  // hover-ticks and the bed are audible from the very first interaction.
+  // autoplay is permitted) and resume on the first pointerdown/keydown/touchstart anywhere.
   useEffect(() => {
     gateOpenRef.current = gateOpen;
+    if (gateOpen) {
+      soundEngine.resetGateBoot();
+    }
   }, [gateOpen]);
 
   useEffect(() => {
     if (!userMutedRef.current) soundEngine.setEnabled(true);
+    setAudioSuspended(soundEngine.isContextSuspended());
+
     const unsubAudio = soundEngine.onAudioRunning(() => {
+      setAudioSuspended(false);
       if (userMutedRef.current || !gateOpenRef.current) return;
-      playGateSweepOnce();
+      soundEngine.playGateIntroSweep();
     });
+
     const unlock = () => {
       if (userMutedRef.current) return;
       setSoundOn(true);
       soundEngine.setEnabled(true);
+      setAudioSuspended(soundEngine.isContextSuspended());
     };
     // Reference parity (skhiladze app.js): resume on pointerdown, keydown, click and touchstart.
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-    window.addEventListener('click', unlock, { once: true });
-    window.addEventListener('touchstart', unlock, { once: true, passive: true });
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    window.addEventListener('click', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
     return () => {
       unsubAudio();
       window.removeEventListener('pointerdown', unlock);
@@ -403,14 +420,17 @@ export const App: React.FC = () => {
         <IntroGate
           tuneInLabel={t.gateTuneIn}
           hintLabel={t.gateHint}
+          audioHintLabel={t.gateAudioHint}
           renders={gateRenders}
           motionEnabled={motionEnabled}
-          onIntroStart={playGateSweepOnce}
+          audioBlocked={soundOn && audioSuspended}
+          onIntroStart={() => soundEngine.playGateIntroSweep()}
           onSectorUnlock={(idx) => soundEngine.playGateSectorUnlock(idx)}
           onTuneReady={() => {
             setGateTuned(true);
             soundEngine.playGateTuneReady();
           }}
+          onUnlockAudio={unlockGateAudio}
           onWedgeHover={(idx) => soundEngine.playGateSweepTick(idx)}
           onTransitionStart={handleGateTransitionStart}
           onEnter={handleEnterGate}
@@ -565,6 +585,7 @@ export const App: React.FC = () => {
         t={t}
         lang={lang}
         soundOn={soundOn}
+        soundBlocked={soundOn && audioSuspended}
         hideDock={gateOpen && !gateTuned}
         hideFab={gateOpen || atContact || viewMode === 'full'}
         hideSideTab={gateOpen}

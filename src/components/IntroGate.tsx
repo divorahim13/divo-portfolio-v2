@@ -23,11 +23,14 @@ const RINGS = 8; // k=0 pinned at dial dot, k=1..5 spiral threads, k=6 outer rin
 interface IntroGateProps {
   tuneInLabel: string;
   hintLabel: string;
+  audioHintLabel?: string;
   renders?: string[];
   motionEnabled: boolean;
+  audioBlocked?: boolean;
   onIntroStart?: () => void;
   onSectorUnlock?: (idx: number) => void;
   onTuneReady?: () => void;
+  onUnlockAudio?: () => void;
   onTransitionStart?: () => void;
   onWedgeHover?: (idx: number) => void;
   onEnter: () => void;
@@ -65,10 +68,13 @@ function makeScaledThumb(img: HTMLImageElement): HTMLCanvasElement | null {
 export const IntroGate: React.FC<IntroGateProps> = ({
   tuneInLabel,
   hintLabel,
+  audioHintLabel,
   motionEnabled,
+  audioBlocked = false,
   onIntroStart,
   onSectorUnlock,
   onTuneReady,
+  onUnlockAudio,
   onTransitionStart,
   onWedgeHover,
   onEnter,
@@ -83,12 +89,16 @@ export const IntroGate: React.FC<IntroGateProps> = ({
   const leavingRef = useRef(false);
   const leaveStartRef = useRef(-1);
   const enterTimerRef = useRef<number | null>(null);
+  const audioBlockedRef = useRef(audioBlocked);
+  audioBlockedRef.current = audioBlocked;
   const onIntroStartRef = useRef(onIntroStart);
   onIntroStartRef.current = onIntroStart;
   const onSectorUnlockRef = useRef(onSectorUnlock);
   onSectorUnlockRef.current = onSectorUnlock;
   const onTuneReadyRef = useRef(onTuneReady);
   onTuneReadyRef.current = onTuneReady;
+  const onUnlockAudioRef = useRef(onUnlockAudio);
+  onUnlockAudioRef.current = onUnlockAudio;
   const onTransitionStartRef = useRef(onTransitionStart);
   onTransitionStartRef.current = onTransitionStart;
   const onWedgeHoverRef = useRef(onWedgeHover);
@@ -881,6 +891,19 @@ export const IntroGate: React.FC<IntroGateProps> = ({
     };
   }, [motionEnabled]);
 
+  const handleGateClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const cx = window.innerWidth * 0.5;
+    const cy = window.innerHeight * 0.5;
+    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    // When cold-load audio is suspended by browser autoplay policy, clicking the outer
+    // spider web unlocks audio & plays the sweep right on IntroGate without skipping ahead.
+    if (audioBlockedRef.current && dist > radiusThresholdRef.current * 1.15) {
+      onUnlockAudioRef.current?.();
+      return;
+    }
+    triggerEnter();
+  };
+
   return (
     <div
       className={`gate${leaving ? ' is-leaving' : ''}`}
@@ -889,7 +912,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({
         hoveredWedgeRef.current = -1;
         rawPtrRef.current = { x: -999, y: -999, inside: false };
       }}
-      onClick={triggerEnter}
+      onClick={handleGateClick}
       role="button"
       tabIndex={0}
       aria-label={`${tuneInLabel} — ${hintLabel}`}
@@ -906,6 +929,19 @@ export const IntroGate: React.FC<IntroGateProps> = ({
           {PROFILE.firstName} <strong>{PROFILE.lastName}</strong>
         </div>
       </div>
+      {audioBlocked && !leaving && audioHintLabel && (
+        <button
+          type="button"
+          className="gate__audio-hint"
+          onClick={(e) => {
+            e.stopPropagation();
+            onUnlockAudioRef.current?.();
+          }}
+        >
+          <span className="gate__audio-dot" aria-hidden="true" />
+          <span>{audioHintLabel}</span>
+        </button>
+      )}
     </div>
   );
 };

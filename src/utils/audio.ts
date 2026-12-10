@@ -48,6 +48,14 @@ class SoundEngine {
   private onRunningCallbacks: Array<() => void> = [];
   private gateBootPlayed = false;
 
+  public resetGateBoot(): void {
+    this.gateBootPlayed = false;
+  }
+
+  public isContextSuspended(): boolean {
+    return !this.ctx || this.ctx.state !== 'running';
+  }
+
   public onAudioRunning(cb: () => void): () => void {
     this.onRunningCallbacks.push(cb);
     if (this.ctx && this.ctx.state === 'running') {
@@ -64,7 +72,7 @@ class SoundEngine {
     const now = ctx.currentTime;
     if (this.master) {
       this.master.gain.cancelScheduledValues(now);
-      this.master.gain.setTargetAtTime(this.enabled ? 0.42 : 0.0, now, 0.06);
+      this.master.gain.setTargetAtTime(this.enabled ? 0.48 : 0.0, now, 0.018);
     }
     if (this.enabled) {
       // Clear any stale nodes scheduled while suspended (currentTime === 0) and start clean
@@ -594,18 +602,32 @@ class SoundEngine {
     }
   }
 
-  /** Dial load sweep intro rush (plays automatically if ctx running, or upon wake). */
+  /** Dial load sweep intro rush (plays automatically if ctx running, or immediately on wake). */
   public playGateIntroSweep(): void {
     if (!this.enabled || this.gateBootPlayed) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.master || ctx.state !== 'running') return;
     this.gateBootPlayed = true;
     try {
-      const voice = this.makeVoice(ctx, 0, 0.42);
-      if (!voice) return;
       const now = ctx.currentTime;
-      this.whoosh(voice, ctx, now, 320, 1400, 1.4, 0.075, 1.45);
-      this.blip(voice, ctx, now + 0.08, 'sine', midiHz(57), midiHz(69), 0.045, 0.7, 0.5);
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(0.48, now, 0.015);
+
+      const centerVoice = this.makeVoice(ctx, 0, 0.45);
+      if (!centerVoice) return;
+      this.thump(centerVoice, ctx, now, 118, 42, 0.24, 0.38);
+      this.whoosh(centerVoice, ctx, now, 240, 2100, 1.5, 0.22, 1.9);
+
+      // Rotating 6-step stereo spiderweb silk harmonic cascade over the 2.2s sweep
+      const delays = [0.05, 0.28, 0.54, 0.84, 1.18, 1.54];
+      delays.forEach((d, k) => {
+        const pan = Math.sin((k / delays.length) * Math.PI * 2) * 0.65;
+        const v = this.makeVoice(ctx, pan, 0.42);
+        if (!v) return;
+        const note = PENTA[k % PENTA.length] + (k >= 4 ? 12 : 0);
+        this.noiseBurst(v, ctx, now + d, 2600 + k * 240, 1.5, 0.055, 0.016);
+        this.metalStrike(v, ctx, now + d, midiHz(note), 0.085, 0.34);
+      });
     } catch {
       // ignore
     }
@@ -617,13 +639,13 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx || !this.master || ctx.state !== 'running') return;
     try {
-      const pan = Math.sin((sectorIdx / 12) * Math.PI * 2) * 0.55;
-      const voice = this.makeVoice(ctx, pan, 0.36);
+      const pan = Math.sin((sectorIdx / 12) * Math.PI * 2) * 0.65;
+      const voice = this.makeVoice(ctx, pan, 0.38);
       if (!voice) return;
       const now = ctx.currentTime;
       const note = PENTA[sectorIdx % PENTA.length] + 12;
-      this.noiseBurst(voice, ctx, now, 2800 + sectorIdx * 120, 1.6, 0.028, 0.012);
-      this.metalStrike(voice, ctx, now, midiHz(note), 0.024, 0.14);
+      this.noiseBurst(voice, ctx, now, 2800 + sectorIdx * 140, 1.6, 0.072, 0.016);
+      this.metalStrike(voice, ctx, now, midiHz(note), 0.072, 0.2);
     } catch {
       // ignore
     }
@@ -635,12 +657,12 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx || !this.master || ctx.state !== 'running') return;
     try {
-      const voice = this.makeVoice(ctx, 0, 0.48);
+      const voice = this.makeVoice(ctx, 0, 0.5);
       if (!voice) return;
       const now = ctx.currentTime;
-      this.thump(voice, ctx, now, 110, 52, 0.11, 0.18);
-      this.metalStrike(voice, ctx, now + 0.02, midiHz(69), 0.036, 0.45);
-      this.blip(voice, ctx, now + 0.06, 'sine', midiHz(76), midiHz(76), 0.042, 0.55, 0.02);
+      this.thump(voice, ctx, now, 118, 52, 0.22, 0.26);
+      this.metalStrike(voice, ctx, now + 0.02, midiHz(69), 0.09, 0.55);
+      this.blip(voice, ctx, now + 0.06, 'sine', midiHz(81), midiHz(81), 0.085, 0.65, 0.02);
     } catch {
       // ignore
     }
@@ -654,13 +676,13 @@ class SoundEngine {
     this.lastGateTickMs = perfNow;
 
     const ctx = this.ensureContext();
-    if (!ctx || !this.master) return;
+    if (!ctx || !this.master || ctx.state !== 'running') return;
     try {
-      const voice = this.makeVoice(ctx, 0, 0.25);
+      const voice = this.makeVoice(ctx, 0, 0.28);
       if (!voice) return;
       const now = ctx.currentTime;
-      this.noiseBurst(voice, ctx, now, 2400, 1.4, 0.045, 0.014);
-      this.metalStrike(voice, ctx, now, midiHz(PENTA[wedgeIdx % PENTA.length] + 12), 0.032, 0.09);
+      this.noiseBurst(voice, ctx, now, 2400, 1.4, 0.075, 0.016);
+      this.metalStrike(voice, ctx, now, midiHz(PENTA[wedgeIdx % PENTA.length] + 12), 0.058, 0.12);
     } catch {
       // ignore
     }

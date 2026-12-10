@@ -3,6 +3,7 @@ export type Lang = 'en' | 'id' | 'de';
 export interface I18nStrings {
   gateTuneIn: string;
   gateHint: string;
+  gateAudioHint: string;
   gateSkip: string;
   navWork: string;
   navAbout: string;
@@ -93,6 +94,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
   en: {
     gateTuneIn: 'CLICK TO TUNE IN',
     gateHint: 'SCROLL OR MOVE TO EXPLORE · CLICK CENTER TO ENTER',
+    gateAudioHint: 'Click here to enable intro audio · Center to enter',
     gateSkip: 'Enter',
     navWork: 'Work',
     navAbout: 'About',
@@ -185,6 +187,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
   id: {
     gateTuneIn: 'KLIK UNTUK MASUK',
     gateHint: 'GESER KURSOR UNTUK TELUSUR · KLIK TENGAH UNTUK MASUK',
+    gateAudioHint: 'Klik untuk nyalakan suara intro · Tengah untuk masuk',
     gateSkip: 'Masuk',
     navWork: 'Karya',
     navAbout: 'Tentang',
@@ -277,6 +280,7 @@ export const TRANSLATIONS: Record<Lang, I18nStrings> = {
   de: {
     gateTuneIn: 'KLICKEN ZUM STARTEN',
     gateHint: 'BEWEGEN ZUM ENTDECKEN · MITTE KLICKEN',
+    gateAudioHint: 'Klicken für Intro-Ton · Mitte für Start',
     gateSkip: 'Eintreten',
     navWork: 'Projekte',
     navAbout: 'Über mich',

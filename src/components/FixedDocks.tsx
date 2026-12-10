@@ -6,6 +6,7 @@ interface FixedDocksProps {
   t: I18nStrings;
   lang: Lang;
   soundOn: boolean;
+  soundBlocked?: boolean;
   hideDock?: boolean;
   hideFab?: boolean;
   hideSideTab?: boolean;
@@ -21,6 +22,7 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
   t,
   lang,
   soundOn,
+  soundBlocked = false,
   hideDock = false,
   hideFab = false,
   hideSideTab = false,
@@ -85,10 +87,10 @@ export const FixedDocks: React.FC<FixedDocksProps> = ({
 
         <button
           type="button"
-          className="dock__sound"
+          className={`dock__sound${soundBlocked ? ' is-blocked' : ''}`}
           onClick={onToggleSound}
-          aria-pressed={soundOn}
-          aria-label={soundOn ? t.soundOn : t.soundOff}
+          aria-pressed={soundOn && !soundBlocked}
+          aria-label={soundBlocked ? t.gateAudioHint : soundOn ? t.soundOn : t.soundOff}
         >
           <canvas ref={eqCanvasRef} className="dock__eq" aria-hidden="true" />
           <span className="dock__sound-label">{soundOn ? t.soundOn : t.soundOff}</span>
