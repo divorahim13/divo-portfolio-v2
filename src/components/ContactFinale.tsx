@@ -342,7 +342,6 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
   };
 
   const channels = [
-    { key: 'LinkedIn', label: PROFILE.linkedinLabel },
     { key: 'Upwork', label: PROFILE.upworkLabel },
     { key: 'Telegram', label: 'Telegram' },
     { key: 'WhatsApp', label: 'WhatsApp' },
@@ -419,6 +418,10 @@ export const ContactFinale: React.FC<ContactFinaleProps> = ({
 
           <a href={PROFILE.githubUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
             GitHub &#8599;
+          </a>
+
+          <a href={PROFILE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="finale__link">
+            LinkedIn &#8599;
           </a>
 
           <a href={PROFILE.deutschPintarUrl} target="_blank" rel="noopener noreferrer" className="finale__link">

@@ -90,19 +90,22 @@ export const PROFILE = {
   firstName: 'Divo',
   lastName: 'Tarjono',
   fullName: 'Divo Khairul Rahim Tarjono',
-  role: 'Solo Full-Stack, Systems & 3D Engineer',
+  role: 'Junior Full-Stack, Systems & 3D Engineer',
   email: 'divo732@gmail.com',
+  cvEmail: 'divokhairulrahimtarjono@gmail.com',
+  phone: '+62 812-8000-4392',
   githubUrl: 'https://github.com/divorahim13',
+  linkedinUrl: 'https://www.linkedin.com/in/divo-khairul-rahim-t-63227517b',
   deutschPintarUrl: 'https://deutschpintar.my.id',
   divUrl: 'https://divorahim13.github.io/div/',
   location: 'East Jakarta, Indonesia',
   timezone: 'UTC+7',
-  education: 'Computer Science Undergraduate — BINUS Online Learning',
-  // Replaceable demo channel labels — swap URLs/handles cleanly before final deploy:
+  birthDate: '13.12.2002',
+  education: 'B.Sc. Computer Science (05/2022–Present) — BINUS Online · IT (SMK Prestasi Prima, 2021)',
   linkedinLabel: 'LinkedIn',
   upworkLabel: 'Upwork',
   telegramHandle: '@divotarjono (Demo)',
-  whatsappHandle: '+62 812-0000-0000 (Demo)',
+  whatsappHandle: '+62 812-8000-4392',
 };
 
 export const GATE_DISCIPLINES = [
@@ -130,9 +133,10 @@ export const PROJECTS: ProjectItem[] = [
     year: '2026',
     image: './renders/showreel_hero.png',
     gallery: [
-      './renders/showreel_hero.png',
       './renders/div_lang_live.png',
       './renders/deutschpintar_live.png',
+      './renders/bg_remover.png',
+      './renders/deutschplayer.png',
       './renders/ronda_bareng.png',
     ],
     darkSafe: true,
@@ -239,8 +243,8 @@ export const PROJECTS: ProjectItem[] = [
     image: './renders/deutschpintar_live.png',
     gallery: [
       './renders/deutschpintar_live.png',
-      './renders/deutschpintar_cards.png',
-      './renders/edge_srs_dark.png',
+      './renders/deutschpintar_admin_live.png',
+      './renders/deutschpintar_quiz.png',
     ],
     darkSafe: true,
     client: 'Production SaaS · B2C Indonesia',
@@ -334,7 +338,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'Shipped',
     year: '2026',
     image: './renders/bg_remover.png',
-    gallery: ['./renders/bg_remover.png', './renders/ai_automation.png'],
+    gallery: ['./renders/bg_remover.png'],
     darkSafe: true,
     client: 'Offline Studio Tooling',
     role: 'AI Systems & React Engineer',
@@ -543,7 +547,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'AI Infrastructure · DIV',
     status: 'Shipped',
     year: '2026',
-    image: './renders/div_lang.png',
+    image: './renders/div_lang_live.png',
     darkSafe: true,
     kpis: [
       { value: '25 KB', label: 'Native EXE Size' },
@@ -579,7 +583,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'High-Throughput Edge · DIV',
     status: 'Shipped',
     year: '2026',
-    image: './renders/lintas_dl.png',
+    image: './renders/div_lang_live.png',
     darkSafe: true,
     kpis: [
       { value: '258,556/s', label: 'ShortGate RPS' },
@@ -615,9 +619,9 @@ export const PROJECTS: ProjectItem[] = [
     category: 'BINUS CS Research',
     status: 'Shipped',
     year: '2026',
-    image: './renders/edge_srs_dark.png',
+    image: './renders/deutschpintar_bench.png',
     gallery: [
-      './renders/edge_srs_dark.png',
+      './renders/deutschpintar_bench.png',
       './renders/deutschpintar_live.png',
       './renders/deutschpintar_arch.png',
     ],
@@ -732,11 +736,11 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Interactive German Drills',
     status: 'Shipped',
     year: '2026',
-    image: './renders/deutschpintar_live.png',
+    image: './renders/kapitel11_live.png',
     gallery: [
-      './renders/deutschpintar_live.png',
       './renders/kapitel11_live.png',
       './renders/kapitel8_live.png',
+      './renders/deutschpintar_quiz.png',
     ],
     darkSafe: true,
     telemetryTag: 'KAPITEL 8 & 11 · NETZWERK NEU B1 · GRAMMAR & RECALL',
@@ -790,6 +794,97 @@ export const PROJECTS: ProjectItem[] = [
         category: 'Kommerzielle Kundenwebsites',
         client: '4 Marken (Gastronomie & Studio)',
         summary: 'Vier umgesetzte Marken-Websites: Kataloji Coffee, Kabita Coffee, Relatives Coffee & Crew Cuts Barbershop mit modernem Editorial-Design.',
+      },
+    },
+  },
+
+  {
+    id: 'katalis-microscope-erp',
+    title: 'Microscope KDP & ERP',
+    category: 'Tauri Desktop + NestJS ERP',
+    status: 'Client',
+    year: '2023–2025',
+    image: './renders/mikroskop_kdp_live.png',
+    gallery: ['./renders/mikroskop_kdp_live.png'],
+    darkSafe: false,
+    client: 'PT. Katalis Datesa Prima · Lab Education',
+    role: 'Full-Stack Web & Desktop Developer',
+    duration: '01/2023 – 07/2025 (Full-Time)',
+    kpis: [
+      { value: 'Tauri + TS', label: 'Lab Microscopy Desktop' },
+      { value: 'NestJS ERP', label: 'Real-Time Inventory' },
+      { value: 'Docker', label: 'Containerized Deployments' },
+    ],
+    telemetryTag: 'PT. KATALIS DATESA PRIMA · TAURI MICROSCOPE · NEXT.JS + NESTJS ERP',
+    summary:
+      'Cross-platform Tauri desktop microscope application for lab image capture, annotation & PDF measurement reports integrated with a Next.js + NestJS real-time inventory ERP and containerized via Docker.',
+    architecture:
+      'Tauri desktop microscopy client + 10-chapter interactive SOP manual paired with NestJS backend APIs, PostgreSQL inventory sync, and Docker multi-institution deployments.',
+    highlights: [
+      'Cross-platform Tauri desktop microscope app for capture, scale calibration & visual annotation',
+      'Integrated internal ERP (Next.js, TypeScript, NestJS) for real-time lab stock monitoring',
+      'Maintained central corporate product catalog for lab equipment & Dockerized delivery pipeline',
+    ],
+    stack: ['Tauri', 'TypeScript', 'Next.js', 'NestJS', 'PostgreSQL', 'Docker'],
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Desktop Tauri + ERP NestJS',
+        client: 'PT. Katalis Datesa Prima (Penuh Waktu)',
+        role: 'Full-Stack Web & Desktop Developer',
+        summary:
+          'Aplikasi desktop mikroskop Tauri lintas platform (tangkap gambar, kalibrasi skala & anotasi lab) terintegrasi dengan sistem ERP stok real-time Next.js + NestJS dan container Docker.',
+      },
+      de: {
+        category: 'Tauri Desktop + NestJS ERP',
+        client: 'PT. Katalis Datesa Prima (Vollzeit)',
+        role: 'Full Stack Web Developer',
+        summary:
+          'Plattformübergreifende Tauri-Desktop-Mikroskop-Anwendung (Bildaufnahme, Annotation & Analyse), integriert mit einem internen NestJS-/Next.js-Warenwirtschaftssystem und Docker-Deployments.',
+      },
+    },
+  },
+  {
+    id: 'samudera-fatir-suite',
+    title: 'Samudera Abadi & Fatir Teknik',
+    category: 'Commercial CV Clients',
+    status: 'Client',
+    year: '2025–2026',
+    image: './renders/client_web.png',
+    gallery: ['./renders/client_web.png', './renders/mikroskop_kdp_live.png'],
+    darkSafe: true,
+    client: 'CV. Samudera Abadi Teknik & Fatir Teknik',
+    role: 'Freelance Full-Stack Web Developer',
+    duration: 'seit 2025 · End-to-End Delivery',
+    kpis: [
+      { value: 'HVAC / MEP', label: 'CV. Samudera Corporate' },
+      { value: 'Next.js 15', label: 'Fatir Teknik SEO Rental' },
+      { value: 'End-to-End', label: 'Concept to Live Deploy' },
+    ],
+    telemetryTag: 'CV. SAMUDERA ABADI TEKNIK · FATIR TEKNIK · NEXT.JS 15 APP ROUTER',
+    summary:
+      'Production client websites shipped independently from requirements analysis to live deployment: corporate portal for HVAC & MEP contractor CV. Samudera Abadi Teknik and SEO-optimized construction machinery rental landing page for Fatir Teknik.',
+    architecture:
+      'Next.js 15 App Router + React.js + TypeScript + Tailwind CSS structured for fast LCP, local search indexing, and clean service inquiry conversion.',
+    highlights: [
+      'CV. Samudera Abadi Teknik — corporate web portal for HVAC & MEP contractor (Next.js, Tailwind CSS)',
+      'Fatir Teknik — SEO-optimized construction machinery rental landing page (Next.js 15 App Router, TypeScript)',
+    ],
+    stack: ['Next.js 15', 'React.js', 'TypeScript', 'Tailwind CSS', 'SEO'],
+    arcSide: 'right',
+    i18n: {
+      id: {
+        category: 'Website Klien Komersial (CV)',
+        role: 'Freelance Full-Stack Developer',
+        summary:
+          'Website klien produksi dari desain hingga rilis live: situs korporat kontraktor HVAC & MEP CV. Samudera Abadi Teknik dan landing page sewa alat berat SEO Fatir Teknik (Next.js 15 App Router).',
+      },
+      de: {
+        category: 'Freiberufliche Kundenprojekte',
+        role: 'Freiberuflicher Full-Stack-Entwickler',
+        summary:
+          'Produktiv umgesetzte Kundenwebsites vom Entwurf bis Live-Deployment: Unternehmenswebsite für CV. Samudera Abadi Teknik (HVAC/MEP) und SEO-Vermietungsplattform Fatir Teknik (Next.js 15 App Router).',
       },
     },
   },
@@ -1425,81 +1520,87 @@ export const SERVICES: ServiceItem[] = [
 export const TIMELINE_CHAPTERS: TimelineChapter[] = [
   {
     index: '01/06',
-    year: '2021',
-    role: 'Frontend Developer & Graphic Designer',
-    org: 'PT. Riska Harry Tour & Travel (Apr 2021 – Sep 2022)',
+    year: '04/2021–09/2022',
+    role: 'Graphic Designer & Frontend Developer',
+    org: 'PT. Riska Harry Tour & Travel (West Java) · SMK Prestasi Prima IT 2021',
     summary:
-      'Revamped customer-facing travel booking interfaces, responsive design tokens, and brand marketing visuals to lift mobile conversion rates.',
+      'Following my IT vocational graduation (SMK Prestasi Prima, 2021), designed digital & print travel brand assets and implemented responsive web interfaces in CSS and Bootstrap.',
     kind: 'bars',
     metrics: [
+      { label: 'Frontend', pct: 74 },
       { label: 'UI/UX', pct: 72 },
-      { label: 'Frontend', pct: 68 },
-      { label: 'Branding', pct: 60 },
+      { label: 'Branding', pct: 68 },
     ],
     i18n: {
       id: {
-        role: 'Frontend Developer & Desainer Grafis',
-        org: 'PT. Riska Harry Tour & Travel (Apr 2021 – Sep 2022)',
+        year: '04/2021–09/2022',
+        role: 'Desainer Grafis & Frontend Developer',
+        org: 'PT. Riska Harry Tour & Travel (Jawa Barat) · Lulusan SMK TI 2021',
         summary:
-          'Merancang ulang antarmuka pemesanan wisata responsif serta aset visual kampanye untuk meningkatkan konversi pengguna mobile.',
+          'Usai lulus SMK Prestasi Prima jurusan TI (2021), merancang aset visual digital & cetak serta membangun antarmuka web responsif menggunakan CSS dan Bootstrap (paruh waktu).',
       },
       de: {
-        role: 'Frontend-Entwickler & Grafikdesigner',
-        org: 'PT. Riska Harry Tour & Travel (Apr 2021 – Sep 2022)',
+        year: '04/2021–09/2022',
+        role: 'Graphic Designer & Frontend Developer',
+        org: 'PT. Riska Harry Tour & Travel (West Java) · SMK TI 2021',
         summary:
-          'Neugestaltung responsiver Reisebuchungs-Oberflächen und visueller Markenauftritte zur Steigerung mobiler Buchungsraten.',
+          'Nach dem IT-Schulabschluss (SMK Prestasi Prima, 2021) Gestaltung digitaler & gedruckter Markenassets sowie Umsetzung responsiver Weboberflächen mit CSS und Bootstrap (Teilzeit).',
       },
     },
   },
   {
     index: '02/06',
-    year: '2023',
-    role: 'Full-Stack Developer',
-    org: 'PT. Katalis Datesa Prima (Jan 2023 – Jul 2025)',
+    year: '01/2023–07/2025',
+    role: 'Full-Stack Web & Desktop Developer',
+    org: 'PT. Katalis Datesa Prima (Jakarta, Full-Time) · B.Sc. BINUS (05/2022–Now)',
     summary:
-      'Led internal & public web platforms in React, Next.js, Node.js, and PostgreSQL—establishing maintainable APIs and clean end-to-end delivery.',
+      'Built the central lab-equipment catalog site, a cross-platform Tauri desktop microscope app for capture/annotation, an integrated Next.js + NestJS inventory ERP, and Docker deployments.',
     kind: 'pipeline',
-    pipelineSteps: ['Idea', 'Design', 'Code', 'Release'],
+    pipelineSteps: ['Tauri App', 'NestJS ERP', 'Docker', 'Lab Rollout'],
     i18n: {
       id: {
-        role: 'Full-Stack Developer',
-        org: 'PT. Katalis Datesa Prima (Jan 2023 – Jul 2025)',
+        year: '01/2023–07/2025',
+        role: 'Full-Stack Web & Desktop Developer',
+        org: 'PT. Katalis Datesa Prima (Jakarta, Full-Time) · S1 BINUS (05/2022–Kini)',
         summary:
-          'Mengembangkan platform web internal dan publik memakai React, Next.js, Node.js, serta PostgreSQL dari rancangan API hingga rilis penuh.',
-        pipelineSteps: ['Ide', 'Desain', 'Kode', 'Rilis'],
+          'Membangun situs katalog peralatan lab, aplikasi desktop mikroskop Tauri untuk capture & anotasi, sistem ERP stok Next.js + NestJS, serta deployment Docker sambil kuliah S1 TI BINUS.',
+        pipelineSteps: ['App Tauri', 'ERP NestJS', 'Docker', 'Rilis Lab'],
       },
       de: {
-        role: 'Full-Stack-Entwickler',
-        org: 'PT. Katalis Datesa Prima (Jan 2023 – Jul 2025)',
+        year: '01/2023–07/2025',
+        role: 'Full Stack Web Developer',
+        org: 'PT. Katalis Datesa Prima (Jakarta, Vollzeit) · B.Sc. BINUS (seit 05/2022)',
         summary:
-          'Verantwortung für interne und öffentliche Webplattformen mit React, Next.js, Node.js und PostgreSQL über den gesamten Produktzyklus.',
-        pipelineSteps: ['Idee', 'Design', 'Code', 'Release'],
+          'Entwicklung des zentralen Labor-Produktkatalogs, einer Tauri-Desktop-Mikroskop-App (Aufnahme & Annotation), eines internen Next.js-/NestJS-Warenwirtschaftssystems und Docker-Deployments.',
+        pipelineSteps: ['Tauri-App', 'NestJS-ERP', 'Docker', 'Labor-Rollout'],
       },
     },
   },
   {
     index: '03/06',
-    year: '2025',
-    role: 'Independent Architect & Multi-Outlet POS',
-    org: '10 Active F&B Outlets + Client Web Ecosystem',
+    year: 'seit 2025',
+    role: 'Freelance Full-Stack & POS Architect',
+    org: 'Selbstständig · Samudera Abadi Teknik · Fatir Teknik · 10-Branch POS',
     summary:
-      'Shipped cross-platform Capacitor Android POS with Cloudflare Workers + D1 across 10 branches alongside sites for Kataloji, Kabita, Relatives, & Crew Cuts.',
+      'Shipped CV. Samudera Abadi Teknik (HVAC/MEP Next.js site), Fatir Teknik (SEO Next.js 15 machinery rental), Android Capacitor POS across 10 F&B outlets, and hospitality client portals.',
     kind: 'status',
-    statusBadge: '10 Active F&B Branches · RBAC Live',
+    statusBadge: 'CV Clients + 10 F&B Branches Live',
     i18n: {
       id: {
-        role: 'Arsitek Independen & POS Multi-Cabang',
-        org: '10 Outlet F&B Aktif + Ekosistem Web Klien',
+        year: 'sejak 2025',
+        role: 'Freelancer Full-Stack & Arsitek POS',
+        org: 'Mandiri · Samudera Abadi Teknik · Fatir Teknik · POS 10 Cabang',
         summary:
-          'Merilis kasir POS Android Capacitor di atas Cloudflare Workers + D1 untuk 10 cabang aktif bersama situs komersial Kataloji, Kabita, Relatives & Crew Cuts.',
-        statusBadge: '10 Cabang F&B Aktif · RBAC Live',
+          'Menangani requirement hingga deploy untuk CV. Samudera Abadi Teknik (Next.js), Fatir Teknik (Next.js 15 SEO sewa alat berat), kasir POS Android 10 cabang F&B, & web brand klien.',
+        statusBadge: 'Klien CV + 10 Outlet F&B Aktif',
       },
       de: {
-        role: 'Selbstständiger Architekt & Filial-POS',
-        org: '10 Aktive Gastronomie-Filialen + Kundenprojekte',
+        year: 'seit 2025',
+        role: 'Freiberuflicher Full-Stack-Entwickler',
+        org: 'Selbstständig · Samudera Abadi · Fatir Teknik · 10-Filial-POS',
         summary:
-          'Auslieferung eines Android-Kassensystems mit Cloudflare Workers + D1 für 10 aktive Filialen sowie Marken-Websites.',
-        statusBadge: '10 Aktive Filialen · RBAC Live',
+          'Eigenverantwortliche Umsetzung von CV. Samudera Abadi Teknik (HVAC/MEP), Fatir Teknik (Next.js 15 SEO-Vermietung), Android-POS für 10 Gastronomie-Filialen & Marken-Websites.',
+        statusBadge: 'Kundenprojekte + 10 Filialen Live',
       },
     },
   },
@@ -1507,26 +1608,28 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
     index: '04/06',
     year: '2025–2026',
     role: 'Production SaaS & BINUS CS Thesis',
-    org: 'DeutschPintar (16,240+ Cards) + Edge D1 Research',
+    org: 'DeutschPintar (16,240+ Cards) + Edge D1 Research (BINUS)',
     summary:
-      'Scaled DeutschPintar to 16,240+ flashcards & 36 CBT packs while proving up to 2,718.26x query speedup and 99.993% payload drop across 51 live users.',
+      'Scaled deutschpintar.my.id to 16,240+ flashcards, 36 Goethe CBT sets & 936 audio drills while proving up to 2,718.26x query speedup and 99.993% payload reduction across 51 live users.',
     kind: 'split',
     splitLeft: { label: 'Before', value: '1.89 MB JSON Blob' },
     splitRight: { label: 'After', value: 'Normalized D1 · 99.993% ↓' },
     i18n: {
       id: {
+        year: '2025–2026',
         role: 'SaaS Produksi & Skripsi BINUS CS',
-        org: 'DeutschPintar (16.240+ Kartu) + Riset Edge D1',
+        org: 'DeutschPintar (16.240+ Kartu) + Riset Edge D1 (BINUS)',
         summary:
-          'Membesarkan DeutschPintar ke 16.240+ kartu & 36 paket CBT serta membuktikan percepatan kueri 2.718,26x dan pengurangan payload 99,993%.',
+          'Membesarkan deutschpintar.my.id ke 16.240+ kartu & 36 paket CBT serta membuktikan percepatan kueri 2.718,26x dan pengurangan payload 99,993% di 51 pengguna aktif.',
         splitLeft: { label: 'Sebelum', value: '1,89 MB JSON Blob' },
         splitRight: { label: 'Sesudah', value: 'D1 Ternormalisasi · 99,993% ↓' },
       },
       de: {
+        year: '2025–2026',
         role: 'Produktive SaaS & BINUS-Thesis',
-        org: 'DeutschPintar (16.240+ Karten) + Edge-D1-Forschung',
+        org: 'DeutschPintar (16.240+ Karten) + Edge-D1-Forschung (BINUS)',
         summary:
-          'Skalierung auf 16.240+ Lernkarten & 36 CBT-Tests bei nachgewiesener 2.718,26x-Abfragebeschleunigung und 99,993% Payload-Reduktion.',
+          'Skalierung auf 16.240+ Lernkarten & 36 CBT-Tests bei nachgewiesener 2.718,26x-Abfragebeschleunigung und 99,993% Payload-Reduktion im Produktivbetrieb.',
         splitLeft: { label: 'Vorher', value: '1,89 MB JSON-Blob' },
         splitRight: { label: 'Nachher', value: 'Normalisiertes D1 · 99,993% ↓' },
       },
@@ -1535,49 +1638,51 @@ export const TIMELINE_CHAPTERS: TimelineChapter[] = [
   {
     index: '05/06',
     year: '2026',
-    role: 'Systems, CUDA AI & 3D Engine Builder',
-    org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
+    role: 'Systems, Local GPU AI & 3D Builds',
+    org: 'DIV v1.1.0 · DeutschPlayer · BG Remover · Lintas · RONDA',
     summary:
-      'Shipped MIT DIV v1.1.0 compiler (314K req/s, live WASM32), PySide6+Whisper DeutschPlayer, 21/21-tested Tauri downloader, BiRefNet CUDA 13, and 3D Godot co-op.',
+      'Shipped MIT DIV v1.1.0 compiler (314K req/s, WASM32), PySide6+Whisper CUDA DeutschPlayer, local BiRefNet BG Remover (0.797s), 21/21-tested Tauri Lintas Download, & Godot 4+Blender 3D co-op.',
     kind: 'chips',
-    chips: ['DIV v1.1 (314K req/s)', 'DeutschPlayer GPU', 'Tauri 21/21 Tests', 'Godot + Blender 5.1'],
+    chips: ['DIV v1.1 (314K req/s)', 'DeutschPlayer GPU', 'BG Remover CUDA', 'Lintas & Godot 3D'],
     i18n: {
       id: {
-        role: 'Pembangun Sistem, AI CUDA & 3D',
-        org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
+        year: '2026',
+        role: 'Sistem, AI GPU Lokal & Engine 3D',
+        org: 'DIV v1.1.0 · DeutschPlayer · BG Remover · Lintas · RONDA',
         summary:
-          'Merilis compiler MIT DIV v1.1.0 (314K req/s + WASM), pemutar video AI DeutschPlayer, Lintas Download (21/21 tes), dan game ko-op 3D Godot.',
+          'Merilis compiler DIV v1.1.0 (314K req/s + WASM), DeutschPlayer Whisper GPU, BG Remover BiRefNet (0,797 dtk), Lintas Download Tauri (21/21 tes), & game 3D Godot+Blender.',
       },
       de: {
+        year: '2026',
         role: 'System-, CUDA-KI- & 3D-Entwickler',
-        org: 'DIV v1.1.0 · DeutschPlayer · Lintas · RONDA BARENG',
+        org: 'DIV v1.1.0 · DeutschPlayer · BG Remover · Lintas · RONDA',
         summary:
-          'Release des DIV-Compilers (314K req/s, WASM32), DeutschPlayer (Whisper GPU), Tauri-Downloader (21/21 Tests) & Godot-3D-Koop.',
+          'Release des DIV-Compilers (314K req/s, WASM32), DeutschPlayer (Whisper GPU), BG Remover BiRefNet (0,797s), Tauri-Downloader (21/21 Tests) & Godot-Blender-3D.',
       },
     },
   },
   {
     index: '06/06',
     year: 'Now',
-    role: 'Full-Stack, AI & 3D Systems Engineer',
-    org: 'Freelance · Global Upwork · German Ausbildung Track',
+    role: 'Junior Full-Stack Dev · DACH Track',
+    org: 'B1 Certified (09/2026) · B2 Course 240h (10/2026–01/2027) · Freelance',
     summary:
-      'One engineer executing architecture, edge backends, AI automation, and Blender 3D experiences for Indonesian businesses & international clients—while targeting German B2.',
+      'Passed Magna Education German B1 (09/2026), attending B2 intensive course (240h, targeting Goethe B2 2027), completing BINUS B.Sc., and building web/AI systems for DACH Ausbildung & clients.',
     kind: 'showcase',
     i18n: {
       id: {
         year: 'Kini',
-        role: 'Engineer Full-Stack, AI & Sistem 3D',
-        org: 'Freelance · Upwork Global · Jalur Ausbildung Jerman',
+        role: 'Junior Full-Stack Dev · Jalur DACH',
+        org: 'Lulus B1 (09/2026) · Kursus B2 240 Jam · Freelance & Ausbildung',
         summary:
-          'Satu engineer yang mengeksekusi arsitektur, backend edge, otomasi AI, dan aset 3D Blender untuk bisnis Indonesia serta klien internasional.',
+          'Lulus ujian internal Jerman B1 Magna Education (09/2026), menjalani kursus intensif B2 240 jam (10/2026–01/2027), menyelesaikan S1 BINUS, siap Ausbildung & proyek DACH.',
       },
       de: {
         year: 'Jetzt',
-        role: 'Full-Stack-, KI- & 3D-Systementwickler',
-        org: 'Freelance · Internationales Upwork · Ausbildung Deutschland',
+        role: 'Junior Full-Stack Web Developer',
+        org: 'B1 bestanden (09/2026) · B2-Kurs 240 Std. · Ausbildung / Freelance',
         summary:
-          'Ganzheitliche Entwicklung von Websystemen, Edge-APIs, KI-Pipelines und Blender-3D für Unternehmen weltweit – auf dem Weg zu Deutsch B2.',
+          'B1-Abschlussprüfung bei Magna Education bestanden (09/2026), aktuell im B2-Kurs (240 Std., Ziel Goethe-B2 2027), Abschluss des Informatikstudiums — bereit für Umzug & DACH-Projekte.',
       },
     },
   },
