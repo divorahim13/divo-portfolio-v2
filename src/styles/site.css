@@ -1392,8 +1392,11 @@ a {
   transition: border-color 0.25s ease;
 }
 
+/* Reference parity (skhiladze #about): active card keeps a neutral hairline,
+   the focus cue is the glowing spine node — not an orange card border. */
 .op__card.is-current {
-  border-color: rgba(251, 94, 40, 0.42);
+  border-color: rgba(242, 242, 239, 0.16);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.66);
 }
 
 .op__card--flush-right {
@@ -1449,17 +1452,77 @@ a {
   color: var(--muted);
 }
 
+/* Reference parity: thin track, bright fill, orange value dot at the fill end. */
 .op__bar-track {
-  height: 3px;
+  position: relative;
+  height: 2px;
   border-radius: 999px;
-  background: rgba(242, 242, 239, 0.1);
-  overflow: hidden;
+  background: rgba(242, 242, 239, 0.16);
 }
 
 .op__bar-fill {
-  height: 100%;
+  position: relative;
+  height: 2px;
   border-radius: 999px;
+  background: rgba(242, 242, 239, 0.85);
+}
+
+.op__bar-fill::after {
+  content: '';
+  position: absolute;
+  right: -3.5px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(251, 94, 40, 0.65);
+}
+
+/* Reference parity: pipeline as dot-on-line with labels beneath (Idea → Design → Code → Release). */
+.op__flow {
+  position: relative;
+  margin-top: 20px;
+  display: flex;
+}
+
+.op__flow::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 3px;
+  height: 1px;
+  background: rgba(242, 242, 239, 0.28);
+}
+
+.op__flow-step {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.op__flow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: var(--ink);
+  box-shadow: 0 0 0 3px rgba(13, 16, 22, 1);
+}
+
+.op__flow-step.is-last .op__flow-dot {
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(251, 94, 40, 0.7);
+}
+
+.op__flow-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .op__pipeline {

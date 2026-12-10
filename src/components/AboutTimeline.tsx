@@ -164,7 +164,9 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
         if (!card) continue;
         const dy = i * effectivePitch - camY;
         const distUnits = Math.abs(i - clampedTrack);
-        const travelOpacity = Math.max(0.14, 1 - distUnits * 0.52);
+        // Reference parity: neighbouring chapters stay readable (skhiladze keeps both
+        // adjacent cards fully legible), instead of fading to near-invisible.
+        const travelOpacity = Math.max(0.42, 1 - distUnits * 0.34);
         const cardOpacity = travelOpacity + (1 - travelOpacity) * zoomT;
         card.style.transform = `translate3d(0, calc(-50% + ${dy.toFixed(2)}px), 0)`;
         card.style.opacity = cardOpacity.toFixed(3);
@@ -439,10 +441,16 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
                     )}
 
                     {ch.kind === 'pipeline' && ch.pipelineSteps && (
-                      <div className="op__pipeline">
-                        {ch.pipelineSteps.map((step) => (
-                          <span key={step} className="op__chip">
-                            {step}
+                      <div className="op__flow" aria-label={ch.pipelineSteps.join(' → ')}>
+                        {ch.pipelineSteps.map((step, stepIdx) => (
+                          <span
+                            key={step}
+                            className={`op__flow-step${
+                              stepIdx === ch.pipelineSteps!.length - 1 ? ' is-last' : ''
+                            }`}
+                          >
+                            <span className="op__flow-dot" aria-hidden="true" />
+                            <span className="op__flow-label">{step}</span>
                           </span>
                         ))}
                       </div>
