@@ -1253,7 +1253,7 @@ a {
 
 .ax__track {
   position: relative;
-  height: calc(250vh + 100svh);
+  height: calc(290vh + 100svh);
 }
 
 .ax__stage {
@@ -1345,7 +1345,7 @@ a {
   position: absolute;
   top: 0;
   left: 0;
-  width: min(430px, 42%);
+  width: min(410px, calc(50vw - 64px));
   background: rgba(17, 21, 30, 0.96);
   border: 1px solid rgba(242, 242, 239, 0.09);
   border-radius: 14px;
@@ -1719,6 +1719,11 @@ a {
     position: sticky;
   }
 
+  .ax__planes {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, transparent 155px, #000 235px, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0px, transparent 155px, #000 235px, #000 100%);
+  }
+
   .ax__card {
     width: min(320px, calc(100vw - 64px));
     padding: 16px;
@@ -1892,7 +1897,7 @@ a {
   position: absolute;
   top: 50%;
   z-index: 3;
-  width: min(430px, 42%);
+  width: min(410px, calc(50vw - 64px));
   background: rgba(16, 20, 29, 0.94);
   border: 1px solid var(--line);
   border-radius: 14px;

@@ -27,30 +27,30 @@ export interface AboutExactProps {
 
 /* ---------- Reference world geometry (ported from skhiladze app.js) ---------- */
 
-const WORLD_H = 1720;
-const Q = 86; // col branch curve amplitude
+const WORLD_H = 2520;
+const Q = 76; // col branch curve amplitude
 const HH = 52; // app branch curve amplitude
 
 type Seg = [number, number] | ['L', number, number] | ['C', number, number, number, number, number, number];
 
-/** Entry stem ends at ch0 (y=100); each subsequent stroke connects chapter i-1 to chapter i. */
+/** Entry stem ends at ch0 (y=120); each subsequent stroke connects chapter i-1 to chapter i. */
 const STROKES: { d: Seg[]; gapDots?: boolean }[] = [
-  { d: [[0, -90], ['L', 0, 100]] }, // entry stem ending at ch0
-  { d: [[0, 100], ['L', 0, 200], ['C', 0, 240, Q, 240, Q, 280], ['L', Q, 420]] }, // ch0 -> ch1
-  { d: [[Q, 420], ['L', Q, 560], ['C', Q, 600, 0, 600, 0, 640], ['L', 0, 750]] }, // ch1 -> ch2
-  { d: [[0, 750], ['L', 0, 1020]], gapDots: true }, // ch2 -> ch3 (dotted bridge)
-  { d: [[0, 1020], ['L', 0, 1110], ['C', 0, 1135, HH, 1135, HH, 1160], ['L', HH, 1245]] }, // ch3 -> ch4
-  { d: [[HH, 1245], ['L', HH, 1330], ['C', HH, 1355, 0, 1355, 0, 1380], ['L', 0, 1600]] }, // ch4 -> ch5
+  { d: [[0, -90], ['L', 0, 120]] }, // entry stem ending at ch0
+  { d: [[0, 120], ['L', 0, 290], ['C', 0, 340, Q, 340, Q, 390], ['L', Q, 540]] }, // ch0 -> ch1
+  { d: [[Q, 540], ['L', Q, 690], ['C', Q, 740, 0, 740, 0, 790], ['L', 0, 960]] }, // ch1 -> ch2
+  { d: [[0, 960], ['L', 0, 1400]], gapDots: true }, // ch2 -> ch3 (dotted bridge)
+  { d: [[0, 1400], ['L', 0, 1560], ['C', 0, 1605, HH, 1605, HH, 1650], ['L', HH, 1840]] }, // ch3 -> ch4
+  { d: [[HH, 1840], ['L', HH, 2000], ['C', HH, 2045, 0, 2045, 0, 2090], ['L', 0, 2320]] }, // ch4 -> ch5
 ];
 
 /** Card anchors in world coords aligned with the spine's x at each chapter y. */
 const ANCHORS = [
-  { x: 0, y: 100, dir: 1 }, // ch0 -> right
-  { x: Q, y: 420, dir: -1 }, // ch1 -> left
-  { x: 0, y: 750, dir: 1 }, // ch2 -> right
-  { x: 0, y: 1020, dir: -1 }, // ch3 -> left
-  { x: HH, y: 1245, dir: 1 }, // ch4 -> right
-  { x: 0, y: 1600, dir: -1 }, // ch5 -> left
+  { x: 0, y: 120, dir: 1 }, // ch0 -> right
+  { x: Q, y: 540, dir: -1 }, // ch1 -> left
+  { x: 0, y: 960, dir: 1 }, // ch2 -> right
+  { x: 0, y: 1400, dir: -1 }, // ch3 -> left
+  { x: HH, y: 1840, dir: 1 }, // ch4 -> right
+  { x: 0, y: 2320, dir: -1 }, // ch5 -> left
 ];
 
 type Pt = [number, number];
@@ -222,7 +222,8 @@ export const AboutExact: React.FC<AboutExactProps> = ({
       const tip = pointAt(strokes, tipLen);
 
       const isNarrow = w < 720;
-      const sc = isNarrow ? Math.max(0.45, Math.min(0.62, h / 1180)) : Math.max(0.42, Math.min(0.72, h / 1250));
+      const sc = isNarrow ? Math.max(0.45, Math.min(0.62, h / 1180)) : Math.max(0.45, Math.min(0.72, h / 1250));
+      const scY = isNarrow ? Math.max(0.96, h / 820) : sc;
       const spineX = isNarrow ? 26 : w * 0.5;
 
       const sm = smoothRef.current;
@@ -236,7 +237,7 @@ export const AboutExact: React.FC<AboutExactProps> = ({
 
       const toScreen = (pt: Pt): Pt => [
         spineX + (isNarrow ? pt[0] * 0.35 : pt[0]) * sc,
-        h * 0.58 + (pt[1] - cam) * sc,
+        h * 0.58 + (pt[1] - cam) * scY,
       ];
 
       /* ---- canvas: faint full line + drawn portion + ticks ---- */
@@ -302,13 +303,13 @@ export const AboutExact: React.FC<AboutExactProps> = ({
           ctx.strokeStyle = 'rgba(242,242,239,0.5)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(sx - (isNarrow ? 4 : 6 * dir), sy);
-          ctx.lineTo(sx + (isNarrow ? 14 : 18 * dir), sy);
+          ctx.moveTo(sx - (isNarrow ? 4 : 8 * dir), sy);
+          ctx.lineTo(sx + (isNarrow ? 14 : 24 * dir), sy);
           ctx.stroke();
           if (!isNarrow) {
             ctx.fillStyle = 'rgba(242,242,239,0.78)';
-            ctx.textAlign = dir > 0 ? 'left' : 'right';
-            ctx.fillText(chapters[i].year, sx + 26 * dir, sy + 4);
+            ctx.textAlign = dir > 0 ? 'right' : 'left';
+            ctx.fillText(chapters[i].year, sx - 14 * dir, sy + 4);
           }
         }
       }
@@ -333,15 +334,19 @@ export const AboutExact: React.FC<AboutExactProps> = ({
         }
       }
 
-      /* ---- cards: world-anchored ---- */
+      /* ---- cards: world-anchored with clear center channel ---- */
       for (let i = 0; i < n; i++) {
         const card = cardRefs.current[i];
         if (!card) continue;
         const a = ANCHORS[i];
         const cw = card.offsetWidth || (isNarrow ? Math.min(320, w - 58) : 380);
         const dir = isNarrow ? 1 : a.dir;
-        const offsetWorldX = isNarrow ? 34 : dir * 26;
-        const [cx, cy] = toScreen([a.x + offsetWorldX, a.y]);
+        const anchorWorldX = isNarrow
+          ? 34 + Math.max(0, a.x) * 0.25
+          : dir > 0
+            ? Math.max(0, a.x) + 34
+            : Math.min(0, a.x) - 34;
+        const [cx, cy] = toScreen([anchorWorldX, a.y]);
         const rawX = dir > 0 ? cx : cx - cw;
         const x = isNarrow ? Math.min(Math.max(46, rawX), Math.max(46, w - cw - 14)) : rawX;
         const y = cy - card.offsetHeight * 0.5;
