@@ -188,6 +188,61 @@ export const PROJECTS: ProjectItem[] = [
     },
   },
   {
+    id: 'wissenskern-de',
+    title: 'WissensKern DE · PDF/UA',
+    category: 'Next.js 15 · BITV 2.0 · PDF/UA-1 Engine',
+    status: 'Live',
+    year: '2026',
+    image: './renders/wissenskern_live.png',
+    gallery: ['./renders/wissenskern_live.png', './renders/wissenskern_pdfstudio.png'],
+    darkSafe: true,
+    client: 'German Public & Enterprise Knowledge Hub',
+    role: 'Frontend & PDF/UA Systems Engineer',
+    duration: 'Live on Vercel · DE / EN / ID',
+    kpis: [
+      { value: 'PDF/UA-1', label: 'Server StructTreeRoot + XMP' },
+      { value: '0 Axe Fails', label: 'BITV 2.0 / WCAG 2.1 AA' },
+      { value: 'HTTP 304', label: 'SHA-256 ETag + OpenAPI 3.1' },
+    ],
+    telemetryTag: 'WISSENSKERN DE · NEXT.JS 15 · PDF/UA-1 · BITV 2.0 · ETAG',
+    summary:
+      'Accessible 3-pane central knowledge platform (Payload-sharp architecture + KERN UX) featuring Headless REST/JSON APIs with SHA-256 ETag caching, Live Editorial authoring, WCAG 2.1 AA Design System contrast verifier, and a server-side binary Tagged PDF/UA-1 compiler (StructTreeRoot, ParentTree, /Lang, XMP pdfuaid:part=1).',
+    architecture:
+      'Next.js 15 App Router + React 19 + strict TypeScript + Tailwind v4 CSS elevation tokens ([data-theme="light|dark"]), pdf-lib StructTreeBuilder, Zod contracts, Vitest, @axe-core/playwright WCAG E2E, and multi-stage Docker CI.',
+    highlights: [
+      'Server-side ISO 14289-1 binary PDF/UA-1 generator with interactive StructTreeRoot & Matterhorn inspector',
+      '0 WCAG 2.1 AA violations verified via automated @axe-core/playwright across desktop, tablet & mobile',
+      'Live Headless Editorial PATCH sync, ⌘K Command Palette, 3-language support (DE/EN/ID) & Docker CI',
+    ],
+    stack: ['Next.js 15', 'React 19', 'TypeScript Strict', 'PDF/UA (pdf-lib)', 'WCAG / BITV 2.0', 'Zod', 'Axe Playwright', 'Docker'],
+    liveUrl: 'https://wissenskern-de.vercel.app',
+    githubUrl: 'https://github.com/divorahim13/wissenskern-de',
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Next.js 15 · BITV 2.0 · Mesin PDF/UA-1',
+        client: 'Portal Pengetahuan Standar Jerman · Live',
+        role: 'Engineer Web-Frontend & Sistem PDF/UA',
+        duration: 'Live di Vercel · DE / EN / ID',
+        summary:
+          'Platform pengetahuan pusat 3-panel bergaya arsitektural tajam (Payload-style + KERN UX) dengan REST/JSON API & caching HTTP ETag (304), editor Headless langsung, kalkulator kontras Design System, serta compiler biner Tagged PDF/UA-1 server-side.',
+        architecture:
+          'Next.js 15 App Router, React 19, TypeScript Strict, pdf-lib StructTreeBuilder, kontrak Zod, Vitest, audit otomatis @axe-core/playwright (0 pelanggaran WCAG 2.1 AA), serta Docker & GitHub Actions CI.',
+      },
+      de: {
+        category: 'Next.js 15 · BITV 2.0 · PDF/UA-1 Engine',
+        client: 'Behörden- & Enterprise-Wissensplattform',
+        role: 'Web-Frontend- & PDF/UA-Entwickler',
+        duration: 'Live auf Vercel · DE / EN / ID',
+        summary:
+          'Barrierefreie zentrale Wissensplattform (Payload-Designstruktur + KERN UX) mit Headless-REST/JSON-APIs, SHA-256 ETag-Caching (304), Live-Redaktion, Design-System-Kontrastprüfer und serverseitigem Tagged PDF/UA-1 Compiler (StructTreeRoot, ParentTree, /Lang, XMP).',
+        architecture:
+          'Next.js 15 App Router, React 19, TypeScript Strict, [data-theme] Elevation Tokens, pdf-lib StructTreeBuilder, Zod, Vitest, @axe-core/playwright (0 WCAG-Verstöße) sowie Docker & CI/CD.',
+      },
+    },
+  },
+  {
     id: 'mainfracht-vue',
     title: 'MainFracht.Vue · Leitstand',
     category: 'Vue 3 · TypeScript · Ergonomic GUI-PoC',
