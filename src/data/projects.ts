@@ -133,19 +133,19 @@ export const PROJECTS: ProjectItem[] = [
     year: '2026',
     image: './renders/showreel_hero.png',
     gallery: [
+      './renders/standort_live.png',
       './renders/blokwerk_live.png',
       './renders/kassenkern_live.png',
       './renders/bahntakt_live.png',
       './renders/belegflow_live.png',
       './renders/div_lang_live.png',
-      './renders/deutschpintar_live.png',
     ],
     darkSafe: true,
     client: 'Portfolio Keynote Selection',
     role: 'Lead Solo Architect & 3D Engineer',
     duration: '2024 – 2026 Span',
     kpis: [
-      { value: '11 DACH Live', label: 'Next.js 15 Flagships' },
+      { value: '12 DACH Live', label: 'Next.js 15 Flagships' },
       { value: '314K req/s', label: 'HTTP Reactor Peak' },
       { value: '16,240+', label: 'Live SaaS Flashcards' },
     ],
@@ -155,7 +155,7 @@ export const PROJECTS: ProjectItem[] = [
     architecture:
       'Every project is executed end-to-end by one engineer—spanning system design, headless CMS schemas, database normalization, native codegen, web/desktop UIs, and procedural 3D pipelines.',
     highlights: [
-      'DACH B2B Live Flagships: BlokWerk Studio (Storyblok Headless CMS), KassenKern DE (GKV SQL/ETL), BahnTakt UI & BelegFlow AI',
+      'DACH B2B Live Flagships: StandortSuche DE (Supabase PostGIS + MapLibre), BlokWerk Studio (Headless CMS), KassenKern DE & BahnTakt UI',
       'DIV v1.1.0 compiler & HTTP reactor benchmarked at 314,357 req/s @ 128 connections',
       'DeutschPintar production platform serving 16,240+ German flashcards & 36 CBT exam packs',
     ],
@@ -183,6 +183,61 @@ export const PROJECTS: ProjectItem[] = [
           'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, POS- & F&B-Systemarchitektur und 3D-Spiele.',
         architecture:
           'Alle Projekte vollständig eigenständig umgesetzt: Architektur, Datenbanknormalisierung, native Codegen, UI/UX und Blender-3D-Pipelines.',
+      },
+    },
+  },
+  {
+    id: 'standortsuche-de',
+    title: 'StandortSuche DE · PostGIS',
+    category: 'PostgreSQL PostGIS · MapLibre GIS',
+    status: 'Live',
+    year: '2026',
+    image: './renders/standort_live.png',
+    gallery: ['./renders/standort_live.png', './renders/standort_audit.png'],
+    darkSafe: true,
+    client: 'Frankfurt Geo-SaaS · Live Production DB',
+    role: 'Full-Stack Geo & PostgreSQL Engineer',
+    duration: 'Live on Vercel + Supabase (eu-central-1)',
+    kpis: [
+      { value: 'PostGIS 40+', label: 'Rhein-Main Sites + GiST' },
+      { value: 'ST_DWithin', label: 'Live Radius & OSRM Route' },
+      { value: 'HMAC + Audit', label: 'Role Auth & CSV Import' },
+    ],
+    telemetryTag: 'STANDORTSUCHE DE · SUPABASE POSTGIS · MAPLIBRE · OPENAPI 3.1',
+    summary:
+      'Production-grade Frankfurt am Main geo-location & site workbench powered by Supabase PostgreSQL + PostGIS (eu-central-1), MapLibre GL OpenStreetMap vector tiles, live Photon OSM geocoding, OSRM driving duration estimates, HMAC admin auth, CSV batch import, and PostgreSQL audit logging.',
+    architecture:
+      'Next.js 15 App Router with strict TypeScript spatial domain logic, Zod-validated REST & OpenAPI 3.1 endpoints, parameterized PostGIS RPCs (ST_DWithin, ST_Distance, ST_MakePoint, GiST index), scoped RLS, Vitest & Playwright E2E.',
+    highlights: [
+      '40 seeded Frankfurt & Rhein-Main hubs queried in real time via PostGIS ST_DWithin + KNN spatial index',
+      'Live German address autocomplete (Photon OSM), OSRM driving time estimates & RFC 7946 GeoJSON export',
+      'Stateless HMAC Admin session gating CREATE/UPDATE/CSV_IMPORT/DELETE with persistent geo_audit_logs',
+    ],
+    stack: ['Next.js 15', 'TypeScript Strict', 'Supabase PostGIS', 'MapLibre GL', 'OpenAPI 3.1', 'Zod', 'Playwright'],
+    liveUrl: 'https://standortsuche-de.vercel.app',
+    githubUrl: 'https://github.com/divorahim13/standortsuche-de',
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'PostgreSQL PostGIS · Peta MapLibre',
+        client: 'Platform Geo Frankfurt · Supabase Live',
+        role: 'Engineer Full-Stack Geo & PostgreSQL',
+        duration: 'Live di Vercel + Supabase (eu-central-1)',
+        summary:
+          'Platform pencarian lokasi & radius Frankfurt bertenaga PostgreSQL + PostGIS nyata di Supabase (40 titik Rhein-Main, index GiST), peta MapLibre GL, pencarian alamat Photon OSM, estimasi rute OSRM, Admin HMAC auth, CSV import, & Audit Log.',
+        architecture:
+          'Next.js 15 App Router, REST API TypeScript ketat tervalidasi Zod + OpenAPI 3.1, RPC PostGIS terparameterisasi, RLS ketat, serta teruji Vitest & Playwright E2E.',
+      },
+      de: {
+        category: 'PostgreSQL PostGIS · MapLibre GIS',
+        client: 'Frankfurt Geo-Plattform · Supabase Live',
+        role: 'Full-Stack-Geo- & PostgreSQL-Engineer',
+        duration: 'Live auf Vercel + Supabase (eu-central-1)',
+        summary:
+          'Produktive Frankfurt-/Rhein-Main-Standortplattform mit Supabase PostgreSQL + PostGIS (40 Standorte, GiST-Index), MapLibre GL, Photon-OSM-Adresssuche, OSRM-Fahrzeit, HMAC Admin-Login, CSV-Batch-Import und Audit-Log.',
+        architecture:
+          'Next.js 15 App Router mit strikter TypeScript-Domainlogik, Zod-REST-/OpenAPI-3.1-Routen, parametrisierten PostGIS-RPCs (ST_DWithin, ST_Distance), RLS sowie Vitest & Playwright E2E.',
       },
     },
   },
