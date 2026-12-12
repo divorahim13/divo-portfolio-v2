@@ -8,6 +8,7 @@ Interactive Three.js & React 19 trilingual (EN / ID / DE) portfolio featuring a 
 
 ## Featured Live DACH Platforms
 
+- **StandortSuche DE (PostgreSQL/PostGIS & Geodaten)** — https://standortsuche-de.vercel.app
 - **BlokWerk Studio (MODUL® Berlin)** — https://blokwerk-studio.vercel.app
 - **KassenKern DE (§301 GKV Claims)** — https://kassenkern-de.vercel.app
 - **BahnTakt UI (DACH Fleet Cockpit)** — https://bahntakt-ui.vercel.app
