@@ -133,6 +133,7 @@ export const PROJECTS: ProjectItem[] = [
     year: '2026',
     image: './renders/showreel_hero.png',
     gallery: [
+      './renders/mainfracht_live.png',
       './renders/standort_live.png',
       './renders/blokwerk_live.png',
       './renders/kassenkern_live.png',
@@ -183,6 +184,61 @@ export const PROJECTS: ProjectItem[] = [
           'Gesamtüberblick über native Compiler-Entwicklung, produktive SaaS-Plattform, lokale RTX-5070-Ti-KI-Tools, POS- & F&B-Systemarchitektur und 3D-Spiele.',
         architecture:
           'Alle Projekte vollständig eigenständig umgesetzt: Architektur, Datenbanknormalisierung, native Codegen, UI/UX und Blender-3D-Pipelines.',
+      },
+    },
+  },
+  {
+    id: 'mainfracht-vue',
+    title: 'MainFracht.Vue · Leitstand',
+    category: 'Vue 3 · TypeScript · Ergonomic GUI-PoC',
+    status: 'Live',
+    year: '2026',
+    image: './renders/mainfracht_live.png',
+    gallery: ['./renders/mainfracht_live.png', './renders/mainfracht_terminal.png'],
+    darkSafe: false,
+    client: 'Frankfurt Rhein-Main Logistics · GUI-PoC',
+    role: 'Vue.js & UI/UX Frontend Engineer',
+    duration: 'Live on Vercel · DE / EN / ID',
+    kpis: [
+      { value: 'Vue 3 + TS', label: 'Pinia & Tailwind v4' },
+      { value: 'REST + Zod', label: 'OpenAPI 3.1 & Tor R1–R8' },
+      { value: '10/10 QA', label: 'Vitest + Playwright E2E' },
+    ],
+    telemetryTag: 'MAINFRACHT VUE · VUE 3 STRICT TS · ERGONOMY POC · REST API',
+    summary:
+      'Ergonomic logistics yard & dock bay control tower (Frankfurt FRA-01) engineered with Vue 3 Composition API, strict TypeScript, Pinia state, Zod-validated REST endpoints, exception-first dispatch queue, and live Disponent Classic vs High-Contrast Terminal Touch ergonomics switching.',
+    architecture:
+      'Shared pure TypeScript dispatch domain & REST handlers serving both Vite middleware and Vercel Serverless Functions (/api/shipments, /api/docks, /api/health, /api/openapi), verified with Vitest, @vue/test-utils, ESLint, and Playwright across 1280/768/390 viewports.',
+    highlights: [
+      'Live GUI-PoC Ergonomy Mode toggling instantly between dense dispatcher tables and 48px+ touch cards',
+      'Exception-first dock bay assignment (Tor R1–R8) validating tonnage, maintenance blocks & cold-chain zones',
+      'Live HTTP audit inspector Drawer, 3-language switcher (DE/EN/ID), and GitHub Actions CI pipeline',
+    ],
+    stack: ['Vue 3', 'TypeScript Strict', 'Pinia', 'Vue Router', 'Tailwind v4', 'Zod', 'Vitest', 'Playwright'],
+    liveUrl: 'https://mainfracht-vue.vercel.app',
+    githubUrl: 'https://github.com/divorahim13/mainfracht-vue',
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Vue 3 · TypeScript · GUI-PoC Logistik',
+        client: 'Logistik Frankfurt Rhein-Main · GUI-PoC Live',
+        role: 'Engineer Frontend Vue.js & UI/UX',
+        duration: 'Live di Vercel · DE / EN / ID',
+        summary:
+          'Pusat kontrol yard & dermaga truk (Frankfurt FRA-01) dibangun dengan Vue 3 Composition API, TypeScript ketat, Pinia, REST API tervalidasi Zod, antrean prioritas keterlambatan, dan mode Ergonomi Disponent vs Tablet Terminal Sentuh.',
+        architecture:
+          'Handler REST & domain TypeScript bersama untuk Vite dan Vercel Serverless Functions (/api/shipments, /api/docks, /api/health, /api/openapi), teruji Vitest, @vue/test-utils, & Playwright.',
+      },
+      de: {
+        category: 'Vue 3 · TypeScript · Ergonomie GUI-PoC',
+        client: 'Logistik Frankfurt Rhein-Main · GUI-PoC Live',
+        role: 'Vue.js- & UI/UX-Frontend-Entwickler',
+        duration: 'Live auf Vercel · DE / EN / ID',
+        summary:
+          'Ergonomischer Yard- & Rampen-Leitstand (Hub Frankfurt FRA-01) mit Vue 3 Composition API, striktem TypeScript, Pinia, Zod-validierter REST-API, Exception-First-Queue und Live-Umschaltung zwischen Disponent Classic und Rampen-Terminal Touch-PoC.',
+        architecture:
+          'Gemeinsame TypeScript-Domain- & REST-Handler für Vite-Middleware und Vercel Functions (/api/shipments, /api/docks, /api/health, /api/openapi), verifiziert mit Vitest, @vue/test-utils & Playwright.',
       },
     },
   },
