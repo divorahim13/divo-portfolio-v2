@@ -2,6 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, ServiceItem } from '../data/projects';
 import type { ScreenRect } from './HeroWorkFlock';
+import { TechIcon } from './TechIcon';
+
+const FEATURED_TOOL_CHIPS = [
+  'TypeScript',
+  'React 19',
+  'Next.js 15',
+  'Vue 3',
+  'Python',
+  'FastAPI',
+  'PostgreSQL 16',
+  'SciPy',
+  'Apache ECharts',
+  'Rust',
+  'Cloudflare D1',
+  'Three.js',
+  'Blender 5.1',
+  'Godot 4.7',
+  'Playwright',
+  'Docker',
+];
 
 interface WorkSectionProps {
   t: I18nStrings;
@@ -465,14 +485,21 @@ export const WorkSection: React.FC<WorkSectionProps> = ({
               })}
             </div>
 
-            <p
+            <div
               className="make__tools"
               data-arrive=""
               style={{ '--ai': services.length + 1 } as React.CSSProperties}
             >
-              <strong>{t.workToolsLabel}</strong> TypeScript, React 19, Next.js, Cloudflare Workers &amp; D1, Rust, DIV
-              Lang, Python CUDA, Blender 5.1, Three.js, Godot 4.7, PostgreSQL, Docker.
-            </p>
+              <strong>{t.workToolsLabel}</strong>
+              <div className="make__tools-grid">
+                {FEATURED_TOOL_CHIPS.map((tool) => (
+                  <span key={tool} className="make__tool-chip">
+                    <TechIcon name={tool} size={14} />
+                    <span>{tool}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="make__frame-col">

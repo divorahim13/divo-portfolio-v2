@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, TimelineChapter } from '../data/projects';
 import type { ScreenRect } from './HeroWorkFlock';
+import { TechIcon } from './TechIcon';
 
 /**
  * Faithful port of skhiladze.com's #about section (their `nc()` controller):
@@ -434,7 +435,10 @@ export const AboutExact: React.FC<AboutExactProps> = ({
         return (
           <div className="ax__flow-tags">
             {(ch.chips ?? []).map((c, k) => (
-              <span className="ax__chip" key={k}>{c}</span>
+              <span className="ax__chip" key={k}>
+                <TechIcon name={c} size={13} />
+                <span>{c}</span>
+              </span>
             ))}
           </div>
         );

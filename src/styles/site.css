@@ -1179,9 +1179,43 @@ a {
 
 .make__tools {
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.35;
+}
+
+.make__tools strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.make__tools-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.make__tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.tech-logo-img,
+.tech-logo-svg {
+  flex: 0 0 auto;
+  display: block;
+  object-fit: contain;
 }
 
 .make__frame-col {
@@ -1543,6 +1577,9 @@ a {
 }
 
 .ax__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -2091,6 +2128,9 @@ a {
 }
 
 .op__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -2670,13 +2710,22 @@ a {
 }
 
 .viewer__tag {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--bg-2);
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.viewer__tag:hover {
+  border-color: var(--line-hi);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .viewer__links {

@@ -188,6 +188,78 @@ export const PROJECTS: ProjectItem[] = [
     },
   },
   {
+    id: 'speicherwerk',
+    title: 'SpeicherWerk · BESS SaaS',
+    category: 'Next.js · Python FastAPI · SciPy MILP · Postgres RLS',
+    status: 'Live',
+    year: '2026',
+    image: './renders/speicherwerk_live.png',
+    gallery: ['./renders/speicherwerk_live.png', './renders/speicherwerk_workspace.png'],
+    darkSafe: true,
+    client: 'DACH Energy Storage & Grid Dispatch Demo',
+    role: 'Full-Stack, MILP & Cloud Architect',
+    duration: 'Live on Custom Domain · DE / EN',
+    kpis: [
+      { value: '65 + 11 E2E', label: 'Pytest + Axe WCAG 2.1 AA' },
+      { value: 'HiGHS MILP', label: 'SciPy + SMARD DE-LU Live' },
+      { value: 'Postgres RLS', label: 'Auth0 OIDC + Grafana OTLP' },
+    ],
+    telemetryTag: 'SPEICHERWERK · PYTHON FASTAPI · NEXT.JS · POSTGRES RLS · ECHARTS',
+    summary:
+      'German BESS battery storage dispatch & reserve scenario SaaS platform comparing 10% vs 30% minimum SoC margins with SciPy HiGHS MILP optimization, live SMARD DE-LU spot prices, ESP32+INA226 telemetry ingest, PDF/CSV audit exports, and isolated Auth0/HRD Sandbox multi-tenant workspaces.',
+    architecture:
+      'Next.js 16 + Apache ECharts frontend on Vercel + Cloudflare Free WAF, Python FastAPI + embedded optimization worker on Railway, PostgreSQL 16 + Row-Level Security on Neon Frankfurt, Auth0 OIDC PKCE + isolated HRD sandbox session, and Grafana Cloud EU OTLP monitoring.',
+    highlights: [
+      'Deterministic SciPy HiGHS MILP dispatch engine covering Berlin DST market days (92/96/100 15-min intervals)',
+      'PostgreSQL 16 Row-Level Security isolation across workspaces plus 1-Click HRD Sandbox auto-login (/workspace?demo=1)',
+      '65/65 Pytest backend + 11/11 Playwright & Axe WCAG 2.1 AA tests passing cleanly across CI & Cloudflare edge',
+    ],
+    stack: [
+      'Next.js',
+      'TypeScript',
+      'Python',
+      'FastAPI',
+      'PostgreSQL 16',
+      'SciPy',
+      'Apache ECharts',
+      'Auth0',
+      'Prometheus',
+      'Grafana',
+      'Cloudflare',
+      'Vercel',
+      'Railway',
+      'Pytest',
+      'Playwright',
+      'Docker',
+    ],
+    liveUrl: 'https://speicherwerk.devdivo.my.id',
+    githubUrl: 'https://github.com/divorahim13/speicherwerk',
+    arcSide: 'right',
+    featured: true,
+    i18n: {
+      id: {
+        category: 'Next.js · Python FastAPI · SciPy MILP · Postgres RLS',
+        client: 'SaaS Optimasi Penyimpanan Baterai Jerman · Live',
+        role: 'Arsitek Full-Stack, MILP & Cloud',
+        duration: 'Live di speicherwerk.devdivo.my.id · DE / EN',
+        summary:
+          'Platform SaaS optimasi jadwal pengisian/pengosongan baterai (BESS) dengan solver SciPy HiGHS MILP, harga listrik resmi Jerman SMARD DE-LU, isolasi PostgreSQL 16 RLS, Auth0 + 1-Klick Sandbox HRD, ekspor PDF/CSV, dan monitoring Grafana Cloud.',
+        architecture:
+          'Frontend Next.js + Apache ECharts di Vercel & Cloudflare, API Python FastAPI + Worker di Railway, PostgreSQL 16 RLS di Neon Frankfurt, Auth0 OIDC, serta 65 Pytest & 11 Playwright Axe WCAG 2.1 AA.',
+      },
+      de: {
+        category: 'Next.js · Python FastAPI · SciPy MILP · Postgres RLS',
+        client: 'BESS-Dispositions-SaaS für DACH-Energiemarkt',
+        role: 'Full-Stack-, MILP- & Cloud-Architekt',
+        duration: 'Live auf speicherwerk.devdivo.my.id · DE / EN',
+        summary:
+          'BESS-Einsatzoptimierungs-SaaS zum Szenariovergleich (10 % vs. 30 % Reserve) mit SciPy HiGHS MILP, SMARD-DE-LU-Spotpreisen, ESP32-Telemetrie, PDF/CSV-Berichten und PostgreSQL-16-RLS-Mandantentrennung inkl. 1-Klick-HRD-Demo.',
+        architecture:
+          'Next.js + Apache ECharts über Vercel & Cloudflare, Python FastAPI + Worker auf Railway, Neon PostgreSQL 16 (RLS), Auth0 OIDC sowie Grafana Cloud OTLP-Observability.',
+      },
+    },
+  },
+  {
     id: 'wissenskern-de',
     title: 'WissensKern DE · PDF/UA',
     category: 'Next.js 15 · BITV 2.0 · PDF/UA-1 Engine',
@@ -1925,8 +1997,8 @@ export const SERVICES: ServiceItem[] = [
     title: 'Full-stack web & SaaS platforms',
     summary:
       'Production React, Next.js & TypeScript web apps backed by Storyblok Headless CMS, Cloudflare D1 or PostgreSQL—engineered with hardened auth, payment webhooks, and high web vitals.',
-    relatedIds: ['blokwerk-studio', 'belegflow-ai', 'kassenkern-de', 'bp-saas-starter'],
-    previewId: 'blokwerk-studio',
+    relatedIds: ['speicherwerk', 'blokwerk-studio', 'belegflow-ai', 'kassenkern-de'],
+    previewId: 'speicherwerk',
     i18n: {
       id: {
         title: 'Platform web full-stack & SaaS',

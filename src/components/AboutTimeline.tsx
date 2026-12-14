@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem, TimelineChapter } from '../data/projects';
+import { TechIcon } from './TechIcon';
 import type { ScreenRect } from './HeroWorkFlock';
 
 export interface AboutTimelineProps {
@@ -480,7 +481,8 @@ export const AboutTimeline: React.FC<AboutTimelineProps> = ({
                       <div className="op__pipeline">
                         {ch.chips.map((chip) => (
                           <span key={chip} className="op__chip">
-                            {chip}
+                            <TechIcon name={chip} size={13} />
+                            <span>{chip}</span>
                           </span>
                         ))}
                       </div>

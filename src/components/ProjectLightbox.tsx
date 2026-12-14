@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { I18nStrings } from '../data/i18n';
 import type { ProjectItem } from '../data/projects';
+import { TechIcon } from './TechIcon';
 
 interface ProjectLightboxProps {
   t: I18nStrings;
@@ -167,7 +168,8 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
             <div className="viewer__tags">
               {project.stack.map((s) => (
                 <span key={s} className="viewer__tag">
-                  {s}
+                  <TechIcon name={s} size={15} />
+                  <span>{s}</span>
                 </span>
               ))}
             </div>
